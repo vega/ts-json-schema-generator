@@ -15,7 +15,16 @@ const args = new Command()
     .option("-i, --id <name>", "$id for generated schema")
     .option("-f, --tsconfig <path>", "Custom tsconfig.json path")
     .addOption(
-        new Option("-e, --expose <expose>", "Type exposing").choices(["all", "none", "export"]).default("export"),
+        new Option("-e, --expose <expose>", 'Type exposing ("all", "none", "export", or comma-separated type names)')
+            .argParser((value: string) =>
+                value === "all" || value === "none" || value === "export"
+                    ? value
+                    : value
+                          .split(",")
+                          .map((v) => v.trim())
+                          .filter(Boolean),
+            )
+            .default("export"),
     )
     .addOption(
         new Option("-j, --jsDoc <extended>", "Read JSDoc annotations")
