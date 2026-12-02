@@ -18,7 +18,7 @@ export function deepMerge(
     const output = { ...structuredClone(a), ...structuredClone(b) };
 
     for (const key in a) {
-        if (b.hasOwnProperty(key)) {
+        if (Object.prototype.hasOwnProperty.call(b, key)) {
             const elementA = a[key as keyof Definition];
             const elementB = b[key as keyof Definition];
 
@@ -36,6 +36,10 @@ export function deepMerge(
                 if (elementA.type == elementB.type) {
                     const enums = mergeConstsAndEnums(elementA, elementB);
                     if (enums != null) {
+                        if (enums.length === 0) {
+                            output[key] = { not: {} };
+                            continue;
+                        }
                         const isSingle = enums.length === 1;
                         (output as any)[key][isSingle ? "const" : "enum"] = isSingle ? enums[0] : enums;
                         delete (output as any)[key][isSingle ? "enum" : "const"];
@@ -82,9 +86,9 @@ export function mergeObjectDefinitions(definition: Definition, other: Definition
         let additionalTypes: RawTypeName[] = [];
         const addAdditionalProps: (addProps: Definition) => void = (addProps: Definition) => {
             if (addProps) {
-                if (addProps.anyOf) {
+                if (addProps.anyOf && Object.keys(addProps).every((key) => key === "anyOf")) {
                     for (const prop of addProps.anyOf as Definition[]) {
-                        if (prop.type) {
+                        if (isBareTypeDefinition(prop)) {
                             additionalTypes = additionalTypes.concat(
                                 Array.isArray(prop.type) ? prop.type : [prop.type],
                             );
@@ -92,7 +96,7 @@ export function mergeObjectDefinitions(definition: Definition, other: Definition
                             additionalProps.push(prop);
                         }
                     }
-                } else if (addProps.type) {
+                } else if (isBareTypeDefinition(addProps)) {
                     additionalTypes = additionalTypes.concat(
                         Array.isArray(addProps.type) ? addProps.type : [addProps.type],
                     );
@@ -145,4 +149,10 @@ export function mergeObjectDefinitions(definition: Definition, other: Definition
     }
 
     return definition;
+}
+
+function isBareTypeDefinition(
+    definition: Definition,
+): definition is Definition & { type: RawTypeName | RawTypeName[] } {
+    return definition.type !== undefined && Object.keys(definition).every((key) => key === "type");
 }
