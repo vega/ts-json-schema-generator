@@ -1,4 +1,5 @@
 import { deepMerge } from "../../src/Utils/deepMerge.js";
+import Ajv from "ajv";
 import { describe, it } from "node:test";
 import assert from "node:assert";
 
@@ -66,6 +67,59 @@ describe("deepMerge", () => {
                 { nested: { type: "object", properties: { b: {} }, required: ["b"] } },
             ),
             { nested: { type: "object", properties: { a: {}, b: {} }, required: ["a", "b"] } },
+        );
+    });
+
+    it("uses a valid failing schema for an empty enum intersection", () => {
+        const properties = deepMerge(
+            { value: { type: "string", const: "left" } },
+            { value: { type: "string", const: "right" } },
+        );
+
+        assert.deepStrictEqual(properties, { value: { not: {} } });
+        assert.doesNotThrow(() => new Ajv().compile({ type: "object", properties }));
+    });
+
+    it("merges nested properties named hasOwnProperty", () => {
+        assert.deepStrictEqual(
+            deepMerge(
+                { nested: { type: "object", properties: { value: { type: "number" } } } },
+                { nested: { type: "object", properties: { hasOwnProperty: { type: "string" } } } },
+            ),
+            {
+                nested: {
+                    type: "object",
+                    properties: { hasOwnProperty: { type: "string" }, value: { type: "number" } },
+                },
+            },
+        );
+    });
+
+    it("preserves constrained nested additional properties", () => {
+        assert.deepStrictEqual(
+            deepMerge(
+                {
+                    nested: {
+                        type: "object",
+                        additionalProperties: { type: "string", enum: ["x", "y"] },
+                        properties: {},
+                    },
+                },
+                {
+                    nested: {
+                        type: "object",
+                        additionalProperties: false,
+                        properties: { fixed: { type: "string", const: "x" } },
+                    },
+                },
+            ),
+            {
+                nested: {
+                    type: "object",
+                    additionalProperties: { type: "string", enum: ["x", "y"] },
+                    properties: { fixed: { type: "string", const: "x" } },
+                },
+            },
         );
     });
 

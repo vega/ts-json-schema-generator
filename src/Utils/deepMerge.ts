@@ -49,7 +49,9 @@ export function deepMerge(
                 if (elementA.type === elementB.type) {
                     const enums = mergeConstsAndEnums(elementA, elementB);
                     if (enums) {
-                        if (enums.length === 1) {
+                        if (enums.length === 0) {
+                            output[key] = { not: {} };
+                        } else if (enums.length === 1) {
                             merged.const = enums[0];
                             delete merged.enum;
                         } else {
@@ -111,6 +113,12 @@ function additionalPropsDefinition(props?: boolean | Definition): props is Defin
     return props !== undefined && props !== true;
 }
 
+function isBareTypeDefinition(
+    definition: Definition,
+): definition is Definition & { type: RawTypeName | RawTypeName[] } {
+    return definition.type !== undefined && Object.keys(definition).every((key) => key === "type");
+}
+
 /** Combines object properties, required keys, and additional-property rules. Mutates definition. */
 export function mergeObjectDefinitions(definition: Definition, other: Definition): Definition {
     definition.properties = deepMerge(other.properties || {}, definition.properties || {});
@@ -129,22 +137,22 @@ export function mergeObjectDefinitions(definition: Definition, other: Definition
         let additionalTypes: RawTypeName[] = [];
         const addAdditionalProps: (addProps: Definition) => void = (addProps: Definition) => {
             if (addProps) {
-                if (addProps.anyOf) {
+                if (addProps.anyOf && Object.keys(addProps).every((key) => key === "anyOf")) {
                     for (const prop of addProps.anyOf) {
-                        if (typeof prop === "object" && prop.type) {
+                        if (typeof prop === "object" && isBareTypeDefinition(prop)) {
                             additionalTypes = additionalTypes.concat(
                                 Array.isArray(prop.type) ? prop.type : [prop.type],
                             );
                         } else {
-                            additionalProps.push(cloneValue(prop));
+                            additionalProps.push(prop);
                         }
                     }
-                } else if (addProps.type) {
+                } else if (isBareTypeDefinition(addProps)) {
                     additionalTypes = additionalTypes.concat(
                         Array.isArray(addProps.type) ? addProps.type : [addProps.type],
                     );
                 } else {
-                    additionalProps.push(cloneValue(addProps));
+                    additionalProps.push(addProps);
                 }
             }
         };
@@ -167,14 +175,14 @@ export function mergeObjectDefinitions(definition: Definition, other: Definition
 
         if (additionalProps.length > 1) {
             definition.additionalProperties = {
-                anyOf: additionalProps,
+                anyOf: additionalProps.map(cloneValue),
             };
         } else if (additionalProps.length === 1) {
             const single = additionalProps[0];
             if (typeof single === "object" && Object.keys(single).length === 0) {
                 delete definition.additionalProperties;
             } else {
-                definition.additionalProperties = single;
+                definition.additionalProperties = cloneValue(single);
             }
         } else {
             definition.additionalProperties = false;
