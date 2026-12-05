@@ -11,9 +11,8 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
     protected readonly typeCaches = new WeakMap<ts.Node, Map<string, BaseType>>();
 
     /**
-     * The parsers of the nodes that were parsed before. The same node is parsed again for every context, for
-     * example for every instantiation of a generic type, and asking every parser whether it supports a node is
-     * not cheap.
+     * The same node is parsed again for every instantiation of a generic type, and asking every parser whether it
+     * supports a node is not cheap. Assumes that `supportsNode` always gives the same answer for a node.
      */
     protected nodeParserCache = new WeakMap<ts.Node, SubNodeParser>();
 

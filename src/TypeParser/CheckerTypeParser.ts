@@ -45,17 +45,11 @@ import { notNever } from "../Utils/notNever.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
 
 /**
- * Creates types from the types of the TypeScript type checker.
- *
  * Named types, such as interfaces, classes, type aliases and enums, are created from their declarations by the node
  * parser, so that they are the same types as when they are referenced in the source code. All other types are
  * created from their structure.
  */
 export class CheckerTypeParser implements TypeParser {
-    /**
-     * The object types that are currently being created. A reference to one of them from one of its own members is
-     * a circular reference.
-     */
     protected circular = new Map<string, ReferenceType>();
 
     public constructor(
@@ -96,7 +90,6 @@ export class CheckerTypeParser implements TypeParser {
             return new ObjectType(`object-${getKey(node, context)}`, [], [], true, true);
         }
 
-        // Types that were created from a type alias are referenced by the alias.
         const aliasSymbol = type.getAliasSymbol();
         if (aliasSymbol) {
             const aliasType = createTypeFromSymbol(this.childNodeParser, aliasSymbol, node, () =>
@@ -122,7 +115,6 @@ export class CheckerTypeParser implements TypeParser {
             return new StringType();
         }
 
-        // Generic types that are not resolved are described by their constraint.
         const constraint = this.typeChecker.getBaseConstraintOfType(type);
         if (constraint && constraint !== type) {
             return this.createType(constraint, node, context);
@@ -133,8 +125,7 @@ export class CheckerTypeParser implements TypeParser {
 
     protected createEnumType(type: Type, node: ts.Node): BaseType {
         const symbol = type.getSymbol();
-        // Enums and their members are created from their declarations. They are not looked up by their names,
-        // because a member can have the name of a type with a special meaning, like `Date`.
+        // Not looked up by name, because a member can have the name of a type with a special meaning, like `Date`.
         const declaration = symbol && getTypeDeclaration(symbol);
 
         if (!declaration) {
@@ -149,7 +140,6 @@ export class CheckerTypeParser implements TypeParser {
         // knows these enums and aliases, so that they can be referenced.
         const origin = type.getOrigin();
         const subTypes = origin?.isUnionType() ? origin.getTypes() : type.getTypes();
-        // `boolean` is the union of `true` and `false`.
         const isBoolean = (subType: Type) => !!(subType.flags & TypeFlags.BooleanLiteral);
         const hasBoolean = subTypes.filter(isBoolean).length === 2;
 
@@ -192,7 +182,6 @@ export class CheckerTypeParser implements TypeParser {
 
         const symbol = type.getSymbol();
 
-        // Classes, interfaces and references to them are created from their declarations.
         if (symbol && (type.isClassOrInterface() || type.isTypeReference())) {
             const namedType = createTypeFromSymbol(this.childNodeParser, symbol, node, () =>
                 this.getTypeArguments(type).map((argument) => this.createType(argument, node, context)),
@@ -203,7 +192,7 @@ export class CheckerTypeParser implements TypeParser {
             }
         }
 
-        // The types of classes and enums themselves, which are written as `typeof Name`.
+        // `typeof Class` and `typeof Enum`
         if (symbol && symbol.flags & (SymbolFlags.Class | SymbolFlags.Enum)) {
             const valueDeclaration = getValueDeclaration(symbol);
 
@@ -235,8 +224,7 @@ export class CheckerTypeParser implements TypeParser {
     }
 
     /**
-     * Returns the type arguments of a reference to a class or an interface. Type arguments for the type parameters
-     * of enclosing declarations and for the `this` type are not included.
+     * Type arguments for the type parameters of enclosing declarations and for the `this` type are left out.
      */
     protected getTypeArguments(type: TsObjectType): readonly Type[] {
         if (!type.isTypeReference()) {

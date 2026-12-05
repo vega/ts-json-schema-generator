@@ -8,9 +8,6 @@ import { BaseError } from "./src/Error/BaseError.js";
 
 import pkg from "./package.json";
 
-/**
- * Finds the closest `tsconfig.json` in the given directory or one of its ancestors.
- */
 function findConfigFile(searchPath: string): string | undefined {
     for (let directory = searchPath; ; directory = dirname(directory)) {
         const fileName = join(directory, "tsconfig.json");

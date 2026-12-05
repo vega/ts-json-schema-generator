@@ -197,13 +197,6 @@ export function createParser(program: Program, config: CompletedConfig, augmento
     return withTopRef(chainNodeParser);
 }
 
-/**
- * Creates a parser for types of the TypeScript type checker, for example for the inferred return type of a function.
- *
- * @param program - The program that the types belong to.
- * @param config - The generator config.
- * @param nodeParser - The parser that is used for the declarations that the types refer to.
- */
 export function createTypeParser(
     program: Program,
     config: CompletedConfig,

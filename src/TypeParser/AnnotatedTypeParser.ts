@@ -8,9 +8,6 @@ import { AnyType } from "../Type/AnyType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import type { TypeParser } from "../TypeParser.js";
 
-/**
- * Adds the annotations of the node that a type was inferred for to the created type.
- */
 export class AnnotatedTypeParser implements TypeParser {
     public constructor(
         protected childTypeParser: TypeParser,

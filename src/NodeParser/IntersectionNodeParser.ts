@@ -31,9 +31,6 @@ export class IntersectionNodeParser implements SubNodeParser {
     }
 }
 
-/**
- * Creates the intersection of the given types.
- */
 export function createIntersectionType(types: BaseType[]): BaseType {
     // if any type is never, the intersection type resolves to never
     if (types.filter((t) => t instanceof NeverType).length) {

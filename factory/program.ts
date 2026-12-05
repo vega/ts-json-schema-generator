@@ -17,19 +17,13 @@ import { BuildError } from "../src/Error/Errors.js";
 
 let defaultApi: API | undefined;
 
-/**
- * Returns the TypeScript API session that is shared by all programs that are created without an explicit session.
- *
- * The session is backed by a child process running the native TypeScript compiler. It is started the first time it is
- * needed and does not keep the Node.js process alive.
- */
 export function getDefaultApi(): API {
     defaultApi ??= new API();
     return defaultApi;
 }
 
 /**
- * Closes the shared TypeScript API session, if there is one. Programs that were created from it can no longer be used.
+ * Programs that were created from the shared session cannot be used afterwards.
  */
 export function closeDefaultApi(): void {
     const api = defaultApi;
@@ -97,13 +91,8 @@ function getTsConfig(config: Config, api: API): { fileNames: readonly string[]; 
 }
 
 /**
- * Creates the TypeScript program for the given config.
- *
- * The program lives in the compiler process until `program.dispose()` is called or the session is closed.
- *
- * @param config - The generator config.
- * @param api - The TypeScript API session to create the program in. Defaults to a session that is shared by all
- * programs created by this function.
+ * The program is not garbage collected. It lives in the compiler process until `program.dispose()` is called or the
+ * session is closed.
  */
 export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
     // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
@@ -122,8 +111,6 @@ export function createProgram(config: CompletedConfig, api: API = getDefaultApi(
     const program = api.createProgram(rootNames, tsconfig.options);
 
     if (!config.skipTypeCheck) {
-        // Same set of diagnostics as `getPreEmitDiagnostics` of the TypeScript 6 API. Declaration diagnostics are
-        // not needed because declarations are never emitted, and the program is not created from a config file.
         const diagnostics = sortAndDeduplicateDiagnostics(
             api
                 .batch(
@@ -136,7 +123,6 @@ export function createProgram(config: CompletedConfig, api: API = getDefaultApi(
         );
 
         if (diagnostics.length) {
-            // Programs are not garbage collected. They live in the compiler process until they are disposed.
             program.dispose();
 
             throw new BuildError({

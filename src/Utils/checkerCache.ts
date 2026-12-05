@@ -30,9 +30,6 @@ function getCache(checker: Checker): CheckerCache {
     return cache;
 }
 
-/**
- * Returns the names of the types that an interface or a type alias refers to, like `Foo` in `Foo<string>`.
- */
 function getReferencedTypeNames(declaration: ts.Node): ts.Node[] {
     const names: ts.Node[] = [];
 
@@ -51,8 +48,6 @@ function getReferencedTypeNames(declaration: ts.Node): ts.Node[] {
 }
 
 /**
- * Cached version of `checker.getSymbolAtLocation(node)`.
- *
  * Most lookups are for the names of type references. The types that a declaration refers to are usually all needed,
  * so the names of all type references of an interface or type alias are looked up with a single request.
  */
@@ -86,9 +81,6 @@ export function getSymbolAtLocation(checker: Checker, node: ts.Node): TsSymbol |
     return symbols[0];
 }
 
-/**
- * Cached version of `checker.getTypeAtLocation(node)`.
- */
 export function getTypeAtLocation(checker: Checker, node: ts.Node): Type {
     const { typesAtLocation } = getCache(checker);
     let type = typesAtLocation.get(node);
@@ -101,9 +93,6 @@ export function getTypeAtLocation(checker: Checker, node: ts.Node): Type {
     return type;
 }
 
-/**
- * Cached version of `checker.getAliasedSymbol(symbol)`.
- */
 export function getAliasedSymbol(checker: Checker, symbol: TsSymbol): TsSymbol {
     const { aliasedSymbols } = getCache(checker);
     let aliasedSymbol = aliasedSymbols.get(symbol);
@@ -116,9 +105,6 @@ export function getAliasedSymbol(checker: Checker, symbol: TsSymbol): TsSymbol {
     return aliasedSymbol;
 }
 
-/**
- * Cached version of `checker.getFullyQualifiedName(symbol)`.
- */
 export function getFullyQualifiedName(checker: Checker, symbol: TsSymbol): string {
     const { fullyQualifiedNames } = getCache(checker);
     let name = fullyQualifiedNames.get(symbol);
