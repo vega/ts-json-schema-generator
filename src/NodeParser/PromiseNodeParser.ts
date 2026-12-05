@@ -9,8 +9,6 @@ import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import { getTypeAtLocation } from "../Utils/checkerCache.js";
 import { getKey } from "../Utils/nodeKey.js";
-import { symbolAtNode } from "../Utils/symbolAtNode.js";
-import { getDeclarations } from "../Utils/symbolDeclarations.js";
 
 /**
  * Needs to be registered before 261, 260, 230, 262 node kinds
@@ -58,10 +56,6 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     protected readAwaitedType(node: ts.Node): Type | undefined {
-        if (this.isNotThenable(node)) {
-            return undefined;
-        }
-
         const type = getTypeAtLocation(this.typeChecker, node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
@@ -86,32 +80,6 @@ export class PromiseNodeParser implements SubNodeParser {
             !this.typeChecker.isTypeAssignableTo(awaitedType, type);
 
         return isPromise ? awaitedType : undefined;
-    }
-
-    /**
-     * Checks whether it is known from the syntax tree that an interface or class is not a promise: None of its
-     * declarations extends another type or declares a `then` member. This avoids two requests to the type checker
-     * for most interfaces.
-     */
-    protected isNotThenable(node: ts.Node): boolean {
-        if (!ts.isInterfaceDeclaration(node) && !ts.isClassDeclaration(node)) {
-            return false;
-        }
-
-        const declarations = getDeclarations(symbolAtNode(node));
-
-        return (
-            declarations.length > 0 &&
-            declarations.every(
-                (declaration) =>
-                    (ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration)) &&
-                    !declaration.heritageClauses?.length &&
-                    declaration.members.every((member: ts.Node & { name?: ts.Node }) => {
-                        const name = member.name;
-                        return !name || ((ts.isIdentifier(name) || ts.isStringLiteral(name)) && name.text !== "then");
-                    }),
-            )
-        );
     }
 
     public createType(
