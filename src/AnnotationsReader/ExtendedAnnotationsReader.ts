@@ -3,7 +3,6 @@ import type * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { getDocumentationComment, getJsDocTags } from "../Utils/jsDocTags.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
-import { symbolAtNode } from "../Utils/symbolAtNode.js";
 import { getFullDescription } from "../Utils/getFullDescription.js";
 import { BasicAnnotationsReader } from "./BasicAnnotationsReader.js";
 
@@ -28,12 +27,7 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
     }
 
     public isNullable(node: ts.Node): boolean {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            return false;
-        }
-
-        const jsDocTags = getJsDocTags(symbol);
+        const jsDocTags = getJsDocTags(node);
         if (!jsDocTags.length) {
             return false;
         }
@@ -42,14 +36,12 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
     }
 
     private getDescriptionAnnotation(node: ts.Node): Annotations | undefined {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
+        const comment = getDocumentationComment(node, this.typeChecker);
+        if (comment === undefined) {
             return undefined;
         }
 
         const annotations: { description?: string; markdownDescription?: string; fullDescription?: string } = {};
-
-        const comment = getDocumentationComment(symbol, this.typeChecker);
 
         if (comment) {
             const markdownDescription = comment.replace(/\r/g, "").trim();
@@ -72,12 +64,7 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
     }
 
     private getTypeAnnotation(node: ts.Node): Annotations | undefined {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            return undefined;
-        }
-
-        const jsDocTags = getJsDocTags(symbol);
+        const jsDocTags = getJsDocTags(node);
         if (!jsDocTags.length) {
             return undefined;
         }
@@ -95,12 +82,7 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
      * See https://tsdoc.org/pages/tags/example/
      */
     private getExampleAnnotation(node: ts.Node): Annotations | undefined {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            return undefined;
-        }
-
-        const jsDocTags = getJsDocTags(symbol);
+        const jsDocTags = getJsDocTags(node);
         if (!jsDocTags.length) {
             return undefined;
         }
