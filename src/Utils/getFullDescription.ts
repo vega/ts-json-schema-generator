@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { getJsDocText } from "./jsDocTags.js";
 
 export function getFullDescription(node: ts.Node): string | undefined {
     const sourceFile = node.getSourceFile();
@@ -11,7 +12,7 @@ export function getFullDescription(node: ts.Node): string | undefined {
     let rawText = "";
 
     for (const jsDoc of jsDocNodes) {
-        rawText += jsDoc.getFullText(sourceFile) + "\n";
+        rawText += (ts.isJSDoc(jsDoc) ? getJsDocText(jsDoc) : jsDoc.getFullText(sourceFile)) + "\n";
     }
 
     rawText = rawText.trim();

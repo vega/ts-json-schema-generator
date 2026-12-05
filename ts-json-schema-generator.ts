@@ -1,13 +1,26 @@
 import { Command, Option } from "commander";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import stableStringify from "safe-stable-stringify";
-import { findConfigFile, sys as tsSys } from "typescript";
 import { createGenerator } from "./factory/generator.js";
 import type { Config } from "./src/Config.js";
 import { BaseError } from "./src/Error/BaseError.js";
 
 import pkg from "./package.json";
+
+function findConfigFile(searchPath: string): string | undefined {
+    for (let directory = searchPath; ; directory = dirname(directory)) {
+        const fileName = join(directory, "tsconfig.json");
+
+        if (existsSync(fileName)) {
+            return fileName;
+        }
+
+        if (dirname(directory) === directory) {
+            return undefined;
+        }
+    }
+}
 
 const args = new Command()
     .option("-p, --path <path>", "Source file path")
@@ -65,8 +78,7 @@ const args = new Command()
 const config: Config = {
     minify: args.minify,
     path: args.path,
-    tsconfig:
-        typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd(), (f) => tsSys.fileExists(f)),
+    tsconfig: typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd()),
     type: args.type,
     schemaId: args.id,
     expose: args.expose,

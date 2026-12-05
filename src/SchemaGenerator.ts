@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
 import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
 import { Context, type NodeParser } from "./NodeParser.js";
@@ -12,11 +13,15 @@ import { AnnotatedType } from "./Type/AnnotatedType.js";
 import { hasJsDocTag } from "./Utils/hasJsDocTag.js";
 import { removeUnreachable } from "./Utils/removeUnreachable.js";
 import { castArray } from "./Utils/castArray.js";
+import { isExported } from "./Utils/isExported.js";
 import { symbolAtNode } from "./Utils/symbolAtNode.js";
+import { getDeclarations } from "./Utils/symbolDeclarations.js";
+import { getFullyQualifiedName } from "./Utils/checkerCache.js";
+import { getLocalFullName } from "./Utils/getLocalFullName.js";
 
 export class SchemaGenerator {
     public constructor(
-        protected readonly program: ts.Program,
+        protected readonly program: Program,
         protected readonly nodeParser: NodeParser,
         protected readonly typeFormatter: TypeFormatter,
         protected readonly config?: Config,
@@ -73,27 +78,25 @@ export class SchemaGenerator {
             return fullNames.map((name) => this.findNamedNode(name));
         }
 
-        const rootFileNames = this.program.getRootFileNames();
-        const rootSourceFiles = this.program
-            .getSourceFiles()
-            .filter((sourceFile) => rootFileNames.includes(sourceFile.fileName));
+        const rootSourceFiles = this.getSourceFiles(this.program.getRootFileNames());
         const rootNodes = new Map<string, ts.Node>();
-        this.appendTypes(rootSourceFiles, this.program.getTypeChecker(), rootNodes);
+        this.appendTypes(rootSourceFiles, this.getTypeChecker(), rootNodes);
         return [...rootNodes.values()];
     }
 
     protected findNamedNode(fullName: string): ts.Node {
-        const typeChecker = this.program.getTypeChecker();
+        const typeChecker = this.getTypeChecker();
         const allTypes = new Map<string, ts.Node>();
         const { projectFiles, externalFiles } = this.partitionFiles();
 
-        this.appendTypes(projectFiles, typeChecker, allTypes);
+        this.appendTypes(this.getSourceFiles(projectFiles), typeChecker, allTypes, fullName);
 
         if (allTypes.has(fullName)) {
             return allTypes.get(fullName)!;
         }
 
-        this.appendTypes(externalFiles, typeChecker, allTypes);
+        // External files are only loaded when the type is not part of the project.
+        this.appendTypes(this.getSourceFiles(externalFiles), typeChecker, allTypes, fullName);
 
         if (allTypes.has(fullName)) {
             return allTypes.get(fullName)!;
@@ -164,16 +167,26 @@ export class SchemaGenerator {
             return definitions;
         }, childDefinitions);
     }
-    protected partitionFiles(): {
-        projectFiles: ts.SourceFile[];
-        externalFiles: ts.SourceFile[];
-    } {
-        const projectFiles = new Array<ts.SourceFile>();
-        const externalFiles = new Array<ts.SourceFile>();
+    protected getTypeChecker(): Checker {
+        return this.program.getProject().checker;
+    }
 
-        for (const sourceFile of this.program.getSourceFiles()) {
-            const destination = sourceFile.fileName.includes("/node_modules/") ? externalFiles : projectFiles;
-            destination.push(sourceFile);
+    protected getSourceFiles(fileNames: readonly string[]): ts.SourceFile[] {
+        return fileNames
+            .map((fileName) => this.program.getSourceFile(fileName))
+            .filter((sourceFile): sourceFile is ts.SourceFile => sourceFile !== undefined);
+    }
+
+    protected partitionFiles(): {
+        projectFiles: string[];
+        externalFiles: string[];
+    } {
+        const projectFiles = new Array<string>();
+        const externalFiles = new Array<string>();
+
+        for (const fileName of this.program.getSourceFileNames()) {
+            const destination = fileName.includes("/node_modules/") ? externalFiles : projectFiles;
+            destination.push(fileName);
         }
 
         return { projectFiles, externalFiles };
@@ -181,21 +194,27 @@ export class SchemaGenerator {
 
     protected appendTypes(
         sourceFiles: readonly ts.SourceFile[],
-        typeChecker: ts.TypeChecker,
+        typeChecker: Checker,
         types: Map<string, ts.Node>,
+        fullName?: string,
     ): void {
         for (const sourceFile of sourceFiles) {
-            this.inspectNode(sourceFile, typeChecker, types);
+            this.inspectNode(sourceFile, typeChecker, types, fullName);
         }
     }
 
-    protected inspectNode(node: ts.Node, typeChecker: ts.TypeChecker, allTypes: Map<string, ts.Node>): void {
+    protected inspectNode(
+        node: ts.Node,
+        typeChecker: Checker,
+        allTypes: Map<string, ts.Node>,
+        fullName?: string,
+    ): void {
         if (ts.isVariableDeclaration(node)) {
             if (
                 node.initializer?.kind === ts.SyntaxKind.ArrowFunction ||
                 node.initializer?.kind === ts.SyntaxKind.FunctionExpression
             ) {
-                this.inspectNode(node.initializer, typeChecker, allTypes);
+                this.inspectNode(node.initializer, typeChecker, allTypes, fullName);
             }
 
             return;
@@ -208,8 +227,9 @@ export class SchemaGenerator {
             ts.isTypeAliasDeclaration(node)
         ) {
             if (
-                (this.config?.expose === "all" || this.isExportType(node)) &&
-                !this.isGenericType(node as ts.TypeAliasDeclaration)
+                !this.hasOtherName(node, fullName) &&
+                !this.isGenericType(node as ts.TypeAliasDeclaration) &&
+                (this.config?.expose === "all" || this.isExportType(node))
             ) {
                 allTypes.set(this.getFullName(node, typeChecker), node);
                 return;
@@ -223,26 +243,28 @@ export class SchemaGenerator {
             ts.isArrowFunction(node) ||
             ts.isConstructorTypeNode(node)
         ) {
-            allTypes.set(this.getFullName(node, typeChecker), node);
+            if (!this.hasOtherName(node, fullName)) {
+                allTypes.set(this.getFullName(node, typeChecker), node);
+            }
             return;
         }
 
         if (ts.isExportSpecifier(node)) {
-            const symbol = typeChecker.getExportSpecifierLocalTargetSymbol(node);
+            const declarations = getDeclarations(typeChecker.getExportSpecifierLocalTargetSymbol(node));
 
-            if (symbol?.declarations?.length === 1) {
-                const declaration = symbol.declarations[0];
+            if (declarations.length === 1) {
+                const declaration = declarations[0];
 
                 if (ts.isImportSpecifier(declaration)) {
                     // Handling the `Foo` in `import { Foo } from "./lib"; export { Foo };`
-                    const type = typeChecker.getTypeAtLocation(declaration);
+                    const typeDeclarations = getDeclarations(typeChecker.getTypeAtLocation(declaration).getSymbol());
 
-                    if (type.symbol?.declarations?.length === 1) {
-                        this.inspectNode(type.symbol.declarations[0], typeChecker, allTypes);
+                    if (typeDeclarations.length === 1) {
+                        this.inspectNode(typeDeclarations[0], typeChecker, allTypes, fullName);
                     }
                 } else {
                     // Handling the `Bar` in `export { Bar } from './lib';`
-                    this.inspectNode(declaration, typeChecker, allTypes);
+                    this.inspectNode(declaration, typeChecker, allTypes, fullName);
                 }
             }
 
@@ -257,7 +279,7 @@ export class SchemaGenerator {
             if (node.exportClause) {
                 // export { Foo } from './lib' or export { Foo };
                 // export * as Foo from './lib' should not import all exports
-                ts.forEachChild(node.exportClause, (subnode) => this.inspectNode(subnode, typeChecker, allTypes));
+                node.exportClause.forEachChild((subnode) => this.inspectNode(subnode, typeChecker, allTypes, fullName));
                 return;
             }
 
@@ -269,58 +291,60 @@ export class SchemaGenerator {
             const symbol = typeChecker.getSymbolAtLocation(node.moduleSpecifier);
 
             // should never hit this (maybe type error in user's code)
-            if (!symbol || !symbol.declarations) {
+            if (!symbol) {
                 return;
             }
 
-            // module augmentation can result in more than one source file
-            for (const source of symbol.declarations) {
-                const sourceSymbol = typeChecker.getSymbolAtLocation(source);
-
-                if (!sourceSymbol) {
-                    return;
-                }
-
-                const moduleExports = typeChecker.getExportsOfModule(sourceSymbol);
-
-                for (const moduleExport of moduleExports) {
-                    const nodes =
-                        moduleExport.declarations ||
-                        (!!moduleExport.valueDeclaration && [moduleExport.valueDeclaration]);
-
-                    // should never hit this (maybe type error in user's code)
-                    if (!nodes) {
-                        return;
-                    }
-
-                    for (const subnodes of nodes) {
-                        this.inspectNode(subnodes, typeChecker, allTypes);
-                    }
+            for (const moduleExport of typeChecker.getExportsOfModule(symbol)) {
+                for (const declaration of getDeclarations(moduleExport)) {
+                    this.inspectNode(declaration, typeChecker, allTypes, fullName);
                 }
             }
 
             return;
         }
 
-        ts.forEachChild(node, (subnode) => this.inspectNode(subnode, typeChecker, allTypes));
+        node.forEachChild((subnode) => this.inspectNode(subnode, typeChecker, allTypes, fullName));
     }
 
     protected isExportType(
         node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.EnumDeclaration | ts.TypeAliasDeclaration,
     ): boolean {
-        if (this.config?.jsDoc !== "none" && hasJsDocTag(node, "internal")) {
+        if (!isExported(node)) {
             return false;
         }
 
-        //@ts-expect-error - internal typescript API
-        return !!node.localSymbol?.exportSymbol;
+        return this.config?.jsDoc === "none" || !hasJsDocTag(node, "internal");
+    }
+
+    /**
+     * Declarations that have another name according to the syntax tree are skipped without asking the type checker
+     * for their names.
+     */
+    protected hasOtherName(node: ts.Node, fullName: string | undefined): boolean {
+        if (fullName === undefined) {
+            return false;
+        }
+
+        const localFullName = getLocalFullName(node);
+        if (localFullName !== undefined) {
+            return localFullName !== fullName;
+        }
+
+        // The fully qualified name of a named declaration ends with its name, for example `Namespace.Name`.
+        const name = (node as ts.Node & { name?: ts.Node }).name;
+        if (name && ts.isIdentifier(name)) {
+            return fullName !== name.text && !fullName.endsWith(`.${name.text}`);
+        }
+
+        return false;
     }
 
     protected isGenericType(node: ts.TypeAliasDeclaration): boolean {
         return !!(node.typeParameters && node.typeParameters.length > 0);
     }
 
-    protected getFullName(node: ts.Declaration, typeChecker: ts.TypeChecker): string {
-        return typeChecker.getFullyQualifiedName(symbolAtNode(node)!).replace(/".*"\./, "");
+    protected getFullName(node: ts.Declaration, typeChecker: Checker): string {
+        return getLocalFullName(node) ?? getFullyQualifiedName(typeChecker, symbolAtNode(node)!).replace(/".*"\./, "");
     }
 }

@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { ArrayType } from "../Type/ArrayType.js";

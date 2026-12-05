@@ -1,6 +1,8 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker, Type } from "typescript/sync";
+import type { TypeParser } from "../TypeParser.js";
 import { ExpectationFailedError } from "../Error/Errors.js";
-import { Context, type NodeParser } from "../NodeParser.js";
+import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -12,9 +14,15 @@ import { getKey } from "../Utils/nodeKey.js";
  */
 export class PromiseNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
-        protected childNodeParser: NodeParser,
+        protected typeChecker: Checker,
+        protected typeParser: TypeParser,
     ) {}
+
+    /**
+     * Checking for a promise takes several requests to the type checker, and the same nodes are checked for every
+     * instantiation of a generic type.
+     */
+    protected awaitedTypes = new WeakMap<ts.Node, Type | undefined>();
 
     public supportsNode(node: ts.Node): boolean {
         if (
@@ -23,51 +31,62 @@ export class PromiseNodeParser implements SubNodeParser {
             // 260  class PromiseClass implements Promise<T>
             !ts.isClassDeclaration(node) &&
             // 230  Promise<T>
-            !ts.isExpressionWithTypeArguments(node) &&
+            !isHeritageClauseElement(node) &&
             // 262  type PromiseAlias = Promise<T>;
             !ts.isTypeAliasDeclaration(node)
         ) {
             return false;
         }
 
+        return !!this.getAwaitedType(node);
+    }
+
+    protected getAwaitedType(node: ts.Node): Type | undefined {
+        if (!this.awaitedTypes.has(node)) {
+            this.awaitedTypes.set(node, this.readAwaitedType(node));
+        }
+
+        return this.awaitedTypes.get(node);
+    }
+
+    protected readAwaitedType(node: ts.Node): Type | undefined {
         const type = this.typeChecker.getTypeAtLocation(node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
 
         // ignores non awaitable types
         if (!awaitedType) {
-            return false;
+            return undefined;
         }
 
         // If the awaited type differs from the original type, the type extends promise
         // Awaited<Promise<T>> -> T (Promise<T> !== T)
         // Awaited<Y> -> Y (Y === Y)
         if (awaitedType === type) {
-            return false;
+            return undefined;
         }
 
         // In types like: A<T> = T, type C = A<1>, C has the same type as A<1> and 1,
         // the awaitedType is NOT the same reference as the type, so a assignability
         // check is needed
-        return (
+        const isPromise =
             !this.typeChecker.isTypeAssignableTo(type, awaitedType) &&
-            !this.typeChecker.isTypeAssignableTo(awaitedType, type)
-        );
+            !this.typeChecker.isTypeAssignableTo(awaitedType, type);
+
+        return isPromise ? awaitedType : undefined;
     }
 
     public createType(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.ExpressionWithTypeArguments | ts.TypeAliasDeclaration,
+        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
         context: Context,
     ): BaseType {
-        const type = this.typeChecker.getTypeAtLocation(node);
-        const awaitedType = this.typeChecker.getAwaitedType(type)!;
-        const awaitedNode = this.typeChecker.typeToTypeNode(awaitedType, undefined, ts.NodeBuilderFlags.IgnoreErrors);
+        const awaitedType = this.getAwaitedType(node);
 
-        if (!awaitedNode) {
-            throw new ExpectationFailedError("Could not find awaited node", node);
+        if (!awaitedType) {
+            throw new ExpectationFailedError("Could not find awaited type", node);
         }
 
-        const baseNode = this.childNodeParser.createType(awaitedNode, new Context(node));
+        const baseNode = this.typeParser.createType(awaitedType, node, new Context(node));
 
         const name = this.getNodeName(node);
 
@@ -82,19 +101,20 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     private getNodeName(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.ExpressionWithTypeArguments | ts.TypeAliasDeclaration,
+        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
     ) {
-        if (ts.isExpressionWithTypeArguments(node)) {
-            if (!ts.isHeritageClause(node.parent)) {
-                throw new ExpectationFailedError(
-                    "Expected ExpressionWithTypeArguments to have a HeritageClause parent",
-                    node.parent,
-                );
-            }
-
-            return node.parent.parent.name?.getText();
+        if (isHeritageClauseElement(node)) {
+            return (node.parent.parent as ts.InterfaceDeclaration | ts.ClassDeclaration).name?.getText();
         }
 
-        return node.name?.getText();
+        return (node as ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration).name?.getText();
     }
+}
+
+function isHeritageClauseElement(node: ts.Node): node is ts.HeritageClauseElement & { parent: ts.HeritageClause } {
+    return (
+        (ts.isExpressionWithTypeArguments(node) || ts.isTypeReferenceNode(node)) &&
+        !!node.parent &&
+        ts.isHeritageClause(node.parent)
+    );
 }

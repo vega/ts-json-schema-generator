@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -12,11 +13,13 @@ import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 export class IndexedAccessTypeNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -26,15 +29,15 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
 
     private createIndexedType(objectType: ts.TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
         if (ts.isTypeReferenceNode(objectType) && indexType instanceof LiteralType) {
-            const declaration = this.typeChecker.getSymbolAtLocation(objectType.typeName)?.declarations?.[0];
+            const declaration = getDeclarations(getSymbolAtLocation(this.typeChecker, objectType.typeName))[0];
 
             if (!declaration || !ts.isTypeAliasDeclaration(declaration) || !ts.isTypeLiteralNode(declaration.type)) {
                 return undefined;
             }
 
             const member = declaration.type.members.find(
-                (m): m is ts.PropertySignature & { type: ts.TypeNode } =>
-                    ts.isPropertySignature(m) &&
+                (m): m is ts.PropertySignatureDeclaration & { type: ts.TypeNode } =>
+                    ts.isPropertySignatureDeclaration(m) &&
                     Boolean(m.type) &&
                     ts.isIdentifier(m.name) &&
                     m.name.text === indexType.getValue(),

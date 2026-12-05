@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import { ExtendedAnnotationsReader } from "../AnnotationsReader/ExtendedAnnotationsReader.js";
 import type { Context } from "../NodeParser.js";
@@ -10,6 +10,14 @@ import { removeUndefined } from "../Utils/removeUndefined.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { AnyType } from "../Type/AnyType.js";
+
+/**
+ * The default library is in the `lib` directory of `typescript` or of a platform package like
+ * `@typescript/typescript-linux-x64`.
+ */
+function isDefaultLibraryFile(node: ts.Node): boolean {
+    return /[/\\]typescript(-[^/\\]+)?[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i.test(node.getSourceFile()?.fileName ?? "");
+}
 
 export class AnnotatedNodeParser implements SubNodeParser {
     public constructor(
@@ -35,7 +43,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
 
         // Don't return annotations for lib types such as Exclude.
         // Sourceless nodes may not have a fileName, just ignore them.
-        if (node.getSourceFile()?.fileName.match(/[/\\]typescript[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i)) {
+        if (isDefaultLibraryFile(node)) {
             let specialCase = false;
 
             // Special case for Exclude<T, U>: use the annotation of T.

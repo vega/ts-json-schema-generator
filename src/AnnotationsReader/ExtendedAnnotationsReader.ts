@@ -1,5 +1,7 @@
 import json5 from "json5";
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
+import { getDocumentationComment, getJsDocTags } from "../Utils/jsDocTags.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
 import { symbolAtNode } from "../Utils/symbolAtNode.js";
 import { getFullDescription } from "../Utils/getFullDescription.js";
@@ -7,7 +9,7 @@ import { BasicAnnotationsReader } from "./BasicAnnotationsReader.js";
 
 export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
     public constructor(
-        private typeChecker: ts.TypeChecker,
+        private typeChecker: Checker,
         extraTags?: Set<string>,
         private markdownDescription?: boolean,
         private fullDescription?: boolean,
@@ -31,13 +33,12 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
             return false;
         }
 
-        const jsDocTags: ts.JSDocTagInfo[] = symbol.getJsDocTags();
-        if (!jsDocTags || !jsDocTags.length) {
+        const jsDocTags = getJsDocTags(symbol);
+        if (!jsDocTags.length) {
             return false;
         }
 
-        const jsDocTag: ts.JSDocTagInfo | undefined = jsDocTags.find((tag: ts.JSDocTagInfo) => tag.name === "nullable");
-        return !!jsDocTag;
+        return jsDocTags.some((tag) => tag.name === "nullable");
     }
 
     private getDescriptionAnnotation(node: ts.Node): Annotations | undefined {
@@ -48,14 +49,10 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
 
         const annotations: { description?: string; markdownDescription?: string; fullDescription?: string } = {};
 
-        const comments: ts.SymbolDisplayPart[] = symbol.getDocumentationComment(this.typeChecker);
+        const comment = getDocumentationComment(symbol, this.typeChecker);
 
-        if (comments && comments.length) {
-            const markdownDescription = comments
-                .map((comment) => comment.text)
-                .join(" ")
-                .replace(/\r/g, "")
-                .trim();
+        if (comment) {
+            const markdownDescription = comment.replace(/\r/g, "").trim();
 
             annotations.description = markdownDescription.replace(/(?<=[^\n])\n(?=[^\n*-])/g, " ").trim();
 
@@ -80,8 +77,8 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
             return undefined;
         }
 
-        const jsDocTags: ts.JSDocTagInfo[] = symbol.getJsDocTags();
-        if (!jsDocTags || !jsDocTags.length) {
+        const jsDocTags = getJsDocTags(symbol);
+        if (!jsDocTags.length) {
             return undefined;
         }
 
@@ -90,7 +87,7 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
             return undefined;
         }
 
-        const text = (jsDocTag.text ?? []).map((part) => part.text).join("");
+        const text = jsDocTag.text;
         return { type: text };
     }
     /**
@@ -103,14 +100,14 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
             return undefined;
         }
 
-        const jsDocTags: ts.JSDocTagInfo[] = symbol.getJsDocTags();
-        if (!jsDocTags || !jsDocTags.length) {
+        const jsDocTags = getJsDocTags(symbol);
+        if (!jsDocTags.length) {
             return undefined;
         }
 
         const examples: unknown[] = [];
         for (const example of jsDocTags.filter((tag) => tag.name === "example")) {
-            const text = (example.text ?? []).map((part) => part.text).join("");
+            const text = example.text;
             try {
                 examples.push(json5.parse(text));
             } catch {

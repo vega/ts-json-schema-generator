@@ -1,15 +1,19 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context } from "./NodeParser.js";
 import type { SubNodeParser } from "./SubNodeParser.js";
 import type { BaseType } from "./Type/BaseType.js";
 import { DefinitionType } from "./Type/DefinitionType.js";
 import type { ReferenceType } from "./Type/ReferenceType.js";
 import { hasJsDocTag } from "./Utils/hasJsDocTag.js";
+import { isExported } from "./Utils/isExported.js";
 import { symbolAtNode } from "./Utils/symbolAtNode.js";
+import { getFullyQualifiedName } from "./Utils/checkerCache.js";
+import { getLocalFullName } from "./Utils/getLocalFullName.js";
 
 export class ExposeNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected subNodeParser: SubNodeParser,
         protected expose: "all" | "none" | "export",
         protected jsDoc: "none" | "extended" | "basic",
@@ -34,17 +38,17 @@ export class ExposeNodeParser implements SubNodeParser {
             return node.kind !== ts.SyntaxKind.TypeLiteral;
         } else if (this.expose === "none") {
             return false;
-        } else if (this.jsDoc !== "none" && hasJsDocTag(node, "internal")) {
+        } else if (!isExported(node)) {
             return false;
         }
 
-        const localSymbol: ts.Symbol = (node as any).localSymbol;
-        return localSymbol ? "exportSymbol" in localSymbol : false;
+        return this.jsDoc === "none" || !hasJsDocTag(node, "internal");
     }
 
     protected getDefinitionName(node: ts.Node, context: Context): string {
-        const symbol = symbolAtNode(node)!;
-        const fullName = this.typeChecker.getFullyQualifiedName(symbol).replace(/^".*"\./, "");
+        const fullName =
+            getLocalFullName(node) ??
+            getFullyQualifiedName(this.typeChecker, symbolAtNode(node)!).replace(/^".*"\./, "");
         const argumentIds = context.getArguments().map((arg) => arg?.getName());
 
         return argumentIds.length ? `${fullName}<${argumentIds.join(",")}>` : fullName;

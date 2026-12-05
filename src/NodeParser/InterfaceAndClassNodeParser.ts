@@ -1,5 +1,5 @@
-import type { PropertyName } from "typescript";
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -10,15 +10,25 @@ import { DefinitionType } from "../Type/DefinitionType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
+import type { TypeParser } from "../TypeParser.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { isPublic, isStatic } from "../Utils/modifiers.js";
 import { getKey } from "../Utils/nodeKey.js";
+import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+
+function isOptional(
+    member: ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration,
+): boolean {
+    const token = ts.isParameterDeclaration(member) ? member.questionToken : member.postfixToken;
+    return token?.kind === ts.SyntaxKind.QuestionToken;
+}
 
 export class InterfaceAndClassNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
         protected readonly additionalProperties: boolean,
+        protected typeParser: TypeParser,
     ) {}
 
     public supportsNode(node: ts.InterfaceDeclaration | ts.ClassDeclaration): boolean {
@@ -32,12 +42,12 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
     ): BaseType {
         if (node.typeParameters?.length) {
             node.typeParameters.forEach((typeParam) => {
-                const nameSymbol = this.typeChecker.getSymbolAtLocation(typeParam.name)!;
-                context.pushParameter(nameSymbol.name);
+                const name = typeParam.name.text;
+                context.pushParameter(name);
 
-                if (typeParam.default) {
-                    const type = this.childNodeParser.createType(typeParam.default, context);
-                    context.setDefault(nameSymbol.name, type);
+                if (typeParam.defaultType) {
+                    const type = this.childNodeParser.createType(typeParam.defaultType, context);
+                    context.setDefault(name, type);
                 }
             });
         }
@@ -83,7 +93,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             const clause = node.heritageClauses[0];
             if (clause.types.length === 1) {
                 const type = clause.types[0];
-                const symbol = this.typeChecker.getSymbolAtLocation(type.expression);
+                const symbol = getSymbolAtLocation(
+                    this.typeChecker,
+                    ts.isTypeReferenceNode(type) ? type.typeName : type.expression,
+                );
                 if (symbol && (symbol.name === "Array" || symbol.name === "ReadonlyArray")) {
                     const typeArguments = type.typeArguments;
                     if (typeArguments?.length === 1) {
@@ -115,7 +128,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
     ): ObjectProperty[] | undefined {
         let hasRequiredNever = false;
 
-        type Member = ts.PropertyDeclaration | ts.PropertySignature | ts.ParameterPropertyDeclaration;
+        type Member = ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration;
 
         const properties = (node.members as ts.NodeArray<ts.TypeElement | ts.ClassElement>)
             .reduce((members, member) => {
@@ -124,45 +137,39 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                         ts.isParameterPropertyDeclaration(param, param.parent),
                     );
                     members.push(...params);
-                } else if (ts.isPropertySignature(member) || ts.isPropertyDeclaration(member)) {
+                } else if (ts.isPropertySignatureDeclaration(member) || ts.isPropertyDeclaration(member)) {
                     members.push(member);
                 }
                 return members;
             }, [] as Member[])
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
-            .reduce<{ member: Member; memberType: ts.Node }[]>((entries, member) => {
-                let memberType: ts.Node | undefined = member.type;
+            .reduce<ObjectProperty[]>((entries, member) => {
+                let memberType: BaseType | undefined;
 
-                // Use the type checker if the member has no explicit type
-                // Ignore members without an initializer. They have no useful type.
-                if (memberType === undefined && (member as ts.PropertyDeclaration)?.initializer !== undefined) {
-                    const type = this.typeChecker.getTypeAtLocation(member);
-                    memberType = this.typeChecker.typeToTypeNode(type, node, ts.NodeBuilderFlags.NoTruncation);
-
-                    // `typeToTypeNode` returns a node that is detached from the AST, so
-                    // `AnnotatedNodeParser` cannot walk up to the member to read its JSDoc.
-                    // Point the synthesized node at the original declaration so annotations
-                    // such as the property description are preserved. See #1531.
-                    if (memberType) {
-                        //@ts-expect-error - parent is readonly in the public typings
-                        memberType.parent = member;
-                    }
+                if (member.type !== undefined) {
+                    memberType = this.childNodeParser.createType(member.type, context);
+                } else if ((member as ts.PropertyDeclaration)?.initializer !== undefined) {
+                    // Use the type checker if the member has no explicit type
+                    // Ignore members without an initializer. They have no useful type.
+                    memberType = this.typeParser.createType(
+                        this.typeChecker.getTypeAtLocation(member),
+                        member,
+                        context,
+                    );
                 }
 
                 if (memberType !== undefined) {
-                    entries.push({ member, memberType });
+                    entries.push(
+                        new ObjectProperty(
+                            this.getPropertyName(member.name as ts.PropertyName),
+                            memberType,
+                            !isOptional(member),
+                        ),
+                    );
                 }
 
                 return entries;
             }, [])
-            .map(
-                ({ member, memberType }) =>
-                    new ObjectProperty(
-                        this.getPropertyName(member.name),
-                        this.childNodeParser.createType(memberType, context),
-                        !member.questionToken,
-                    ),
-            )
             .filter((prop) => {
                 const type = prop.getType();
                 if (prop.isRequired() && type instanceof NeverType) {
@@ -182,12 +189,12 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         node: ts.InterfaceDeclaration | ts.ClassDeclaration,
         context: Context,
     ): BaseType | boolean {
-        const indexSignature = (node.members as ts.NodeArray<ts.NamedDeclaration>).find(ts.isIndexSignatureDeclaration);
+        const indexSignature = (node.members as readonly ts.Node[]).find(ts.isIndexSignatureDeclaration);
         if (!indexSignature) {
             return this.additionalProperties;
         }
 
-        return this.childNodeParser.createType(indexSignature.type, context) ?? this.additionalProperties;
+        return this.childNodeParser.createType(indexSignature.type!, context) ?? this.additionalProperties;
     }
 
     /**
@@ -200,7 +207,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         context: Context,
         objectType: ObjectType,
     ): BaseType {
-        const indexSignature = (node.members as ts.NodeArray<ts.NamedDeclaration>).find(ts.isIndexSignatureDeclaration);
+        const indexSignature = (node.members as readonly ts.Node[]).find(ts.isIndexSignatureDeclaration);
         const keyType = indexSignature?.parameters[0]?.type;
 
         if (keyType) {
@@ -225,11 +232,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return `${nodeType}-${getKey(node, context)}`;
     }
 
-    protected getPropertyName(propertyName: PropertyName): string {
+    protected getPropertyName(propertyName: ts.PropertyName): string {
         if (propertyName.kind === ts.SyntaxKind.ComputedPropertyName) {
-            const symbol = this.typeChecker.getSymbolAtLocation(propertyName);
+            const symbol = getSymbolAtLocation(this.typeChecker, propertyName);
             if (symbol) {
-                return symbol.getName();
+                return symbol.name;
             }
         }
         return propertyName.getText();

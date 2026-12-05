@@ -1,61 +1,97 @@
-import ts from "typescript";
+import type * as ts from "typescript/ast";
+import {
+    DiagnosticCategory,
+    flattenDiagnosticMessage,
+    formatDiagnostics,
+    formatDiagnosticsWithColorAndContext,
+    type Diagnostic,
+} from "typescript/sync";
 
-export type PartialDiagnostic = Omit<ts.Diagnostic, "category" | "file" | "start" | "length"> & {
-    file?: ts.SourceFile;
-    start?: number;
-    length?: number;
+export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> & {
+    messageText: string;
 
-    /** If we should populate `file`, `source`, `start` and `length` with this node information */
+    /** If we should populate `fileName`, `pos`, `end` and the source positions with this node information */
     node?: ts.Node;
 
     /** @default Error */
-    category?: ts.DiagnosticCategory;
+    category?: DiagnosticCategory;
 };
 
 /**
  * Base error for ts-json-schema-generator
  */
 export abstract class BaseError extends Error {
-    readonly diagnostic: ts.Diagnostic;
+    readonly diagnostic: Diagnostic;
 
     constructor(diagnostic: PartialDiagnostic) {
-        super(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
-        this.diagnostic = BaseError.createDiagnostic(diagnostic);
+        const created = BaseError.createDiagnostic(diagnostic);
+        super(flattenDiagnosticMessage(created, "\n"));
+        this.diagnostic = created;
     }
 
-    static createDiagnostic(diagnostic: PartialDiagnostic): ts.Diagnostic {
-        // Swap the node for the file, source, start and length properties
-        // sourceless nodes cannot be referenced in the diagnostic
-        if (diagnostic.node && diagnostic.node.pos !== -1) {
-            diagnostic.file = diagnostic.node.getSourceFile();
-            diagnostic.start = diagnostic.node.getStart();
-            diagnostic.length = diagnostic.node.getWidth();
+    static createDiagnostic({ node, messageText, ...diagnostic }: PartialDiagnostic): Diagnostic {
+        return {
+            category: DiagnosticCategory.Error,
+            code: 0,
+            pos: 0,
+            end: 0,
+            // Differentiates from errors from the TypeScript compiler
+            // error TSJ - 100: message
+            source: "TSJ - ",
+            text: messageText,
+            // sourceless nodes cannot be referenced in the diagnostic
+            ...(node && BaseError.getNodeLocation(node)),
+            ...diagnostic,
+        };
+    }
 
-            diagnostic.node = undefined;
+    private static getNodeLocation(
+        node: ts.Node,
+    ): Pick<Diagnostic, "fileName" | "pos" | "end" | "startPosition" | "endPosition" | "sourceLines"> | undefined {
+        if (node.pos === -1) {
+            return undefined;
         }
 
-        // @ts-expect-error - Differentiates from errors from the TypeScript compiler
-        // error TSJ - 100: message
-        diagnostic.code = `J - ${diagnostic.code}`;
+        try {
+            const sourceFile = node.getSourceFile();
+            const pos = node.getStart(sourceFile);
+            const end = node.getEnd();
+            const startPosition = sourceFile.getLineAndCharacterOfPosition(pos);
+            const endPosition = sourceFile.getLineAndCharacterOfPosition(end);
+            const lines = sourceFile.text.split(/\r?\n/);
+            const sourceLines = lines
+                .slice(startPosition.line, endPosition.line + 1)
+                .map((text, index) => ({ line: startPosition.line + index, text }));
 
-        return Object.assign(
-            {
-                category: ts.DiagnosticCategory.Error,
-                file: undefined,
-                length: 0,
-                start: 0,
-            },
-            diagnostic,
-        );
+            return {
+                fileName: sourceFile.fileName,
+                pos,
+                end,
+                startPosition,
+                endPosition,
+                sourceLines:
+                    sourceLines.length > 4 ? [...sourceLines.slice(0, 2), ...sourceLines.slice(-2)] : sourceLines,
+            };
+        } catch {
+            return undefined;
+        }
     }
 
     format(isTTY = process.env.TTY || process.stdout.isTTY): string {
-        const formatter = isTTY ? ts.formatDiagnosticsWithColorAndContext : ts.formatDiagnostics;
-
-        return formatter([this.diagnostic], {
-            getCanonicalFileName: (fileName) => fileName,
+        const formatter = isTTY ? formatDiagnosticsWithColorAndContext : formatDiagnostics;
+        const host = {
+            getCanonicalFileName: (fileName: string) => fileName,
             getCurrentDirectory: () => "",
             getNewLine: () => "\n",
-        });
+        };
+
+        // The formatters only print related diagnostics with colors, and only if they have a location. Print the
+        // others as well, so that for example the reasons for a failed type check are not lost.
+        const related = this.diagnostic.relatedInformation ?? [];
+        const unprinted = isTTY
+            ? related.filter((diagnostic) => !diagnostic.fileName || !diagnostic.startPosition)
+            : related;
+
+        return formatter([this.diagnostic], host) + formatter(unprinted, host);
     }
 }
