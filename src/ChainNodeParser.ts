@@ -10,6 +10,13 @@ import { ReferenceType } from "./Type/ReferenceType.js";
 export class ChainNodeParser implements SubNodeParser, MutableParser {
     protected readonly typeCaches = new WeakMap<ts.Node, Map<string, BaseType>>();
 
+    /**
+     * The parsers of the nodes that were parsed before. The same node is parsed again for every context, for
+     * example for every instantiation of a generic type, and asking every parser whether it supports a node is
+     * not cheap.
+     */
+    protected nodeParserCache = new WeakMap<ts.Node, SubNodeParser>();
+
     public constructor(
         protected typeChecker: Checker,
         protected nodeParsers: SubNodeParser[],
@@ -17,6 +24,7 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
 
     public addNodeParser(nodeParser: SubNodeParser): this {
         this.nodeParsers.push(nodeParser);
+        this.nodeParserCache = new WeakMap();
         return this;
     }
 
@@ -52,8 +60,14 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
     }
 
     protected getNodeParser(node: ts.Node): SubNodeParser {
+        const cached = this.nodeParserCache.get(node);
+        if (cached) {
+            return cached;
+        }
+
         for (const nodeParser of this.nodeParsers) {
             if (nodeParser.supportsNode(node)) {
+                this.nodeParserCache.set(node, nodeParser);
                 return nodeParser;
             }
         }

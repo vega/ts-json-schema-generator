@@ -3,7 +3,6 @@ import type * as ts from "typescript/ast";
 import { getJsDocTags, type JsDocTagInfo } from "../Utils/jsDocTags.js";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
-import { symbolAtNode } from "../Utils/symbolAtNode.js";
 
 export class BasicAnnotationsReader implements AnnotationsReader {
     private static requiresDollar = new Set<string>(["id", "comment", "ref"]);
@@ -66,12 +65,7 @@ export class BasicAnnotationsReader implements AnnotationsReader {
     public constructor(private extraTags?: Set<string>) {}
 
     public getAnnotations(node: ts.Node): Annotations | undefined {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            return undefined;
-        }
-
-        const jsDocTags = getJsDocTags(symbol);
+        const jsDocTags = getJsDocTags(node);
         if (!jsDocTags.length) {
             return undefined;
         }

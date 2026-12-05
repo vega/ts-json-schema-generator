@@ -89,17 +89,15 @@ export class SchemaGenerator {
         const allTypes = new Map<string, ts.Node>();
         const { projectFiles, externalFiles } = this.partitionFiles();
 
-        this.appendTypes(this.getSourceFiles(projectFiles), typeChecker, allTypes, fullName);
+        // Loading a source file is a request to the compiler. The type is usually declared in or exported from a
+        // root file. The other files of the project, and then external files such as the default library of
+        // TypeScript, are only loaded when it is not.
+        for (const fileNames of [this.program.getRootFileNames(), projectFiles, externalFiles]) {
+            this.appendTypes(this.getSourceFiles(fileNames), typeChecker, allTypes, fullName);
 
-        if (allTypes.has(fullName)) {
-            return allTypes.get(fullName)!;
-        }
-
-        // External files are only loaded when the type is not part of the project.
-        this.appendTypes(this.getSourceFiles(externalFiles), typeChecker, allTypes, fullName);
-
-        if (allTypes.has(fullName)) {
-            return allTypes.get(fullName)!;
+            if (allTypes.has(fullName)) {
+                return allTypes.get(fullName)!;
+            }
         }
 
         throw new RootlessError(fullName);
