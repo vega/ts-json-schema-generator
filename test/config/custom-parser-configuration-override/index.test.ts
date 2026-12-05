@@ -1,5 +1,5 @@
 import { it } from "node:test";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { BaseType, Context, ReferenceType, SubNodeParser } from "../../../index";
 import { StringType } from "../../../src/Type/StringType";
 import { assertConfigSchema } from "../../utils";

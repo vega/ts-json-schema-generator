@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -10,10 +11,12 @@ import { NeverType } from "../Type/NeverType.js";
 import { FunctionType } from "../Type/FunctionType.js";
 import { getNamedArguments, getReturnType } from "./FunctionNodeParser.js";
 import { LogicError } from "../Error/Errors.js";
+import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
+import { getAliasedSymbol, getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 export class TypeofNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -22,12 +25,12 @@ export class TypeofNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.TypeQueryNode, context: Context, reference?: ReferenceType): BaseType {
-        let symbol = this.typeChecker.getSymbolAtLocation(node.exprName)!;
-        if (symbol.flags & ts.SymbolFlags.Alias) {
-            symbol = this.typeChecker.getAliasedSymbol(symbol);
+        let symbol = getSymbolAtLocation(this.typeChecker, node.exprName)!;
+        if (symbol.flags & SymbolFlags.Alias) {
+            symbol = getAliasedSymbol(this.typeChecker, symbol);
         }
 
-        const valueDec = symbol.valueDeclaration;
+        const valueDec = getValueDeclaration(symbol);
         if (!valueDec) {
             if (symbol.name === "globalThis") {
                 // avoids crashes on globalThis but we really shoulodn't try to make a schema for globalThis
@@ -38,12 +41,12 @@ export class TypeofNodeParser implements SubNodeParser {
         }
 
         if (ts.isEnumDeclaration(valueDec)) {
-            return this.createObjectFromEnum(valueDec, context, reference);
+            return createObjectFromEnum(this.childNodeParser, valueDec, context, reference);
         }
 
         if (
             ts.isVariableDeclaration(valueDec) ||
-            ts.isPropertySignature(valueDec) ||
+            ts.isPropertySignatureDeclaration(valueDec) ||
             ts.isPropertyDeclaration(valueDec)
         ) {
             let initializer: ts.Expression | undefined;
@@ -72,31 +75,39 @@ export class TypeofNodeParser implements SubNodeParser {
 
         throw new LogicError(valueDec, `Invalid type query for this declaration. (ts.SyntaxKind = ${valueDec.kind})`);
     }
+}
 
-    protected createObjectFromEnum(node: ts.EnumDeclaration, context: Context, reference?: ReferenceType): ObjectType {
-        const id = `typeof-enum-${getKey(node, context)}`;
-        if (reference) {
-            reference.setId(id);
-            reference.setName(id);
+/**
+ * Creates the type of the object that an enum is at runtime (`typeof Enum`).
+ */
+export function createObjectFromEnum(
+    childNodeParser: NodeParser,
+    node: ts.EnumDeclaration,
+    context: Context,
+    reference?: ReferenceType,
+): ObjectType {
+    const id = `typeof-enum-${getKey(node, context)}`;
+    if (reference) {
+        reference.setId(id);
+        reference.setName(id);
+    }
+
+    let type: BaseType | null = null;
+    const properties = node.members.map((member) => {
+        const name = member.name.getText();
+
+        if (member.initializer) {
+            type = childNodeParser.createType(member.initializer, context);
+        } else if (type === null) {
+            type = new LiteralType(0);
+        } else if (type instanceof LiteralType && typeof type.getValue() === "number") {
+            type = new LiteralType(+type.getValue() + 1);
+        } else {
+            throw new LogicError(member.name, `Enum initializer missing for "${name}"`);
         }
 
-        let type: BaseType | null = null;
-        const properties = node.members.map((member) => {
-            const name = member.name.getText();
+        return new ObjectProperty(name, type, true);
+    });
 
-            if (member.initializer) {
-                type = this.childNodeParser.createType(member.initializer, context);
-            } else if (type === null) {
-                type = new LiteralType(0);
-            } else if (type instanceof LiteralType && typeof type.getValue() === "number") {
-                type = new LiteralType(+type.getValue() + 1);
-            } else {
-                throw new LogicError(member.name, `Enum initializer missing for "${name}"`);
-            }
-
-            return new ObjectProperty(name, type, true);
-        });
-
-        return new ObjectType(id, [], properties, false);
-    }
+    return new ObjectType(id, [], properties, false);
 }

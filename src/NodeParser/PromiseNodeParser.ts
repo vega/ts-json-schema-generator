@@ -1,4 +1,6 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
+import type { TypeParser } from "../TypeParser.js";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -12,9 +14,16 @@ import { getKey } from "../Utils/nodeKey.js";
  */
 export class PromiseNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser: TypeParser,
     ) {}
+
+    /**
+     * Whether a node is a promise only depends on the node. The check needs several requests to the type checker and
+     * the same nodes are checked for every instantiation of a generic type, so the results are cached.
+     */
+    protected supportedNodes = new WeakMap<ts.Node, boolean>();
 
     public supportsNode(node: ts.Node): boolean {
         if (
@@ -23,13 +32,24 @@ export class PromiseNodeParser implements SubNodeParser {
             // 260  class PromiseClass implements Promise<T>
             !ts.isClassDeclaration(node) &&
             // 230  Promise<T>
-            !ts.isExpressionWithTypeArguments(node) &&
+            !isHeritageClauseElement(node) &&
             // 262  type PromiseAlias = Promise<T>;
             !ts.isTypeAliasDeclaration(node)
         ) {
             return false;
         }
 
+        let supported = this.supportedNodes.get(node);
+
+        if (supported === undefined) {
+            supported = this.isPromise(node);
+            this.supportedNodes.set(node, supported);
+        }
+
+        return supported;
+    }
+
+    protected isPromise(node: ts.Node): boolean {
         const type = this.typeChecker.getTypeAtLocation(node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
@@ -56,18 +76,17 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     public createType(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.ExpressionWithTypeArguments | ts.TypeAliasDeclaration,
+        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
         context: Context,
     ): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
-        const awaitedType = this.typeChecker.getAwaitedType(type)!;
-        const awaitedNode = this.typeChecker.typeToTypeNode(awaitedType, undefined, ts.NodeBuilderFlags.IgnoreErrors);
+        const awaitedType = this.typeChecker.getAwaitedType(type);
 
-        if (!awaitedNode) {
-            throw new ExpectationFailedError("Could not find awaited node", node);
+        if (!awaitedType) {
+            throw new ExpectationFailedError("Could not find awaited type", node);
         }
 
-        const baseNode = this.childNodeParser.createType(awaitedNode, new Context(node));
+        const baseNode = this.typeParser.createType(awaitedType, node, new Context(node));
 
         const name = this.getNodeName(node);
 
@@ -82,19 +101,23 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     private getNodeName(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.ExpressionWithTypeArguments | ts.TypeAliasDeclaration,
+        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
     ) {
-        if (ts.isExpressionWithTypeArguments(node)) {
-            if (!ts.isHeritageClause(node.parent)) {
-                throw new ExpectationFailedError(
-                    "Expected ExpressionWithTypeArguments to have a HeritageClause parent",
-                    node.parent,
-                );
-            }
-
-            return node.parent.parent.name?.getText();
+        if (isHeritageClauseElement(node)) {
+            return (node.parent.parent as ts.InterfaceDeclaration | ts.ClassDeclaration).name?.getText();
         }
 
-        return node.name?.getText();
+        return (node as ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration).name?.getText();
     }
+}
+
+/**
+ * Checks whether the node is a type of a heritage clause, like `Promise<T>` in `interface A extends Promise<T>`.
+ */
+function isHeritageClauseElement(node: ts.Node): node is ts.HeritageClauseElement & { parent: ts.HeritageClause } {
+    return (
+        (ts.isExpressionWithTypeArguments(node) || ts.isTypeReferenceNode(node)) &&
+        !!node.parent &&
+        ts.isHeritageClause(node.parent)
+    );
 }

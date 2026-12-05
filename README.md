@@ -16,6 +16,10 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 
 This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct).
 
+## Requirements
+
+The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.12 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+
 ## CLI Usage
 
 Run the schema generator with npx:
@@ -98,7 +102,6 @@ Extending the built-in formatting is possible by creating a custom formatter and
 ```ts
 // my-function-formatter.ts
 import { BaseType, Definition, FunctionType, SubTypeFormatter } from "ts-json-schema-generator";
-import ts from "typescript";
 
 export class MyFunctionTypeFormatter implements SubTypeFormatter {
     // You can skip this line if you don't need childTypeFormatter
@@ -177,7 +180,7 @@ Similar to custom formatting, extending the built-in parsing works practically t
 // my-constructor-parser.ts
 import { Context, StringType, ReferenceType, BaseType, SubNodeParser } from "ts-json-schema-generator";
 // use typescript exported by TJS to avoid version conflict
-import ts from "ts-json-schema-generator";
+import { ts } from "ts-json-schema-generator";
 
 export class MyConstructorParser implements SubNodeParser {
     supportsNode(node: ts.Node): boolean {
@@ -218,6 +221,44 @@ const schemaString = JSON.stringify(schema, null, 2);
 fs.writeFile(outputPath, schemaString, (err) => {
     if (err) throw err;
 });
+```
+
+### TypeScript API
+
+The generator is built on the API of the native TypeScript compiler, which is split into several modules. They are re-exported, so that custom parsers use the same version of TypeScript as the generator:
+
+- `ts` is [`typescript/ast`](https://www.npmjs.com/package/typescript) with the syntax tree: `ts.Node`, `ts.SyntaxKind` and type guards like `ts.isInterfaceDeclaration`.
+- `tsApi` is `typescript/sync` with the program and the type checker: `tsApi.API`, `tsApi.Program`, `tsApi.Checker`.
+
+`createProgram(config)` creates a `tsApi.Program`. To use your own program, for example one with an in-memory file system, create it with an `API` session and pass it as `tsProgram` in the config:
+
+```ts
+import { createGenerator, tsApi } from "ts-json-schema-generator";
+import { createFileSystemWithLib } from "typescript/fs";
+
+const api = new tsApi.API();
+const snapshot = api.createSnapshot({
+    fileSystem: createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
+    createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
+});
+const [tsProgram] = snapshot.operation.createdPrograms;
+
+const schema = createGenerator({ path: "/schema.ts", tsProgram }).createSchema("MyType");
+```
+
+Types that are not written down in the source code, like the inferred return type of a function, do not have a node. A type parser creates them from the types of the type checker:
+
+```ts
+import { Context, createParser, createProgram, createTypeParser } from "ts-json-schema-generator";
+
+const program = createProgram(config);
+const parser = createParser(program, config);
+const typeParser = createTypeParser(program, config, parser);
+const typeChecker = program.getProject().checker;
+
+// `node` is a function declaration of one of the source files of the program.
+const signature = typeChecker.getSignatureFromDeclaration(node);
+const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(signature), node, new Context(node));
 ```
 
 ## Current state

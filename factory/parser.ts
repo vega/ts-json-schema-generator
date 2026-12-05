@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type { Program } from "typescript/sync";
 import { BasicAnnotationsReader } from "../src/AnnotationsReader/BasicAnnotationsReader.js";
 import { ExtendedAnnotationsReader } from "../src/AnnotationsReader/ExtendedAnnotationsReader.js";
 import { ChainNodeParser } from "../src/ChainNodeParser.js";
@@ -64,13 +64,22 @@ import { SatisfiesNodeParser } from "../src/NodeParser/SatisfiesNodeParser.js";
 import { PromiseNodeParser } from "../src/NodeParser/PromiseNodeParser.js";
 import { SpreadElementNodeParser } from "../src/NodeParser/SpreadElementNodeParser.js";
 import { IdentifierNodeParser } from "../src/NodeParser/IdentifierNodeParser.js";
+import { AnnotatedTypeParser } from "../src/TypeParser/AnnotatedTypeParser.js";
+import { CheckerTypeParser } from "../src/TypeParser/CheckerTypeParser.js";
+import type { TypeParser } from "../src/TypeParser.js";
 import { castArray } from "../src/Utils/castArray.js";
 
 export type ParserAugmentor = (parser: MutableParser) => void;
 
-export function createParser(program: ts.Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
-    const typeChecker = program.getTypeChecker();
+export function createParser(program: Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
+    const typeChecker = program.getProject().checker;
     const chainNodeParser = new ChainNodeParser(typeChecker, []);
+    const typeParser = new CheckerTypeParser(
+        typeChecker,
+        chainNodeParser,
+        config.additionalProperties,
+        config.functions,
+    );
 
     function withExpose(nodeParser: SubNodeParser): SubNodeParser {
         return new ExposeNodeParser(typeChecker, nodeParser, config.expose, config.jsDoc);
@@ -97,6 +106,24 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
             return new AnnotatedNodeParser(nodeParser, new BasicAnnotationsReader(extraTags));
         } else {
             return nodeParser;
+        }
+    }
+    function withJsDocTypes(parser: TypeParser): TypeParser {
+        const extraTags = new Set(config.extraTags);
+        if (config.jsDoc === "extended") {
+            return new AnnotatedTypeParser(
+                parser,
+                new ExtendedAnnotationsReader(
+                    typeChecker,
+                    extraTags,
+                    config.markdownDescription,
+                    config.fullDescription,
+                ),
+            );
+        } else if (config.jsDoc === "basic") {
+            return new AnnotatedTypeParser(parser, new BasicAnnotationsReader(extraTags));
+        } else {
+            return parser;
         }
     }
     function withCircular(nodeParser: SubNodeParser): SubNodeParser {
@@ -129,7 +156,7 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
         .addNodeParser(new NumberLiteralNodeParser())
         .addNodeParser(new BooleanLiteralNodeParser())
         .addNodeParser(new NullLiteralNodeParser())
-        .addNodeParser(new ObjectLiteralExpressionNodeParser(chainNodeParser, typeChecker))
+        .addNodeParser(new ObjectLiteralExpressionNodeParser(chainNodeParser, typeChecker, typeParser))
         .addNodeParser(new ArrayLiteralExpressionNodeParser(chainNodeParser))
 
         .addNodeParser(new PrefixUnaryExpressionNodeParser(chainNodeParser))
@@ -137,7 +164,7 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
         .addNodeParser(new LiteralNodeParser(chainNodeParser))
         .addNodeParser(new ParenthesizedNodeParser(chainNodeParser))
 
-        .addNodeParser(new PromiseNodeParser(typeChecker, chainNodeParser))
+        .addNodeParser(new PromiseNodeParser(typeChecker, chainNodeParser, typeParser))
         .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
@@ -157,8 +184,8 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
         .addNodeParser(new IdentifierNodeParser(chainNodeParser, typeChecker))
         .addNodeParser(new SpreadElementNodeParser(chainNodeParser))
 
-        .addNodeParser(new CallExpressionParser(typeChecker, chainNodeParser))
-        .addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser))
+        .addNodeParser(new CallExpressionParser(typeChecker, chainNodeParser, typeParser))
+        .addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser, typeParser))
         .addNodeParser(new PropertyAccessExpressionParser(typeChecker, chainNodeParser))
 
         .addNodeParser(withCircular(withExpose(withJsDoc(new TypeAliasNodeParser(typeChecker, chainNodeParser)))))
@@ -171,6 +198,7 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
                             typeChecker,
                             withJsDoc(chainNodeParser),
                             config.additionalProperties,
+                            withJsDocTypes(typeParser),
                         ),
                     ),
                 ),
@@ -195,4 +223,24 @@ export function createParser(program: ts.Program, config: CompletedConfig, augme
     }
 
     return withTopRef(chainNodeParser);
+}
+
+/**
+ * Creates a parser for types of the TypeScript type checker, for example for the inferred return type of a function.
+ *
+ * @param program - The program that the types belong to.
+ * @param config - The generator config.
+ * @param nodeParser - The parser that is used for the declarations that the types refer to.
+ */
+export function createTypeParser(
+    program: Program,
+    config: CompletedConfig,
+    nodeParser: NodeParser = createParser(program, config),
+): TypeParser {
+    return new CheckerTypeParser(
+        program.getProject().checker,
+        nodeParser,
+        config.additionalProperties,
+        config.functions,
+    );
 }

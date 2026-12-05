@@ -1,11 +1,12 @@
 import { getFullDescription } from "../../src/Utils/getFullDescription";
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { describe, it } from "node:test";
 import assert from "node:assert";
+import { getDefaultApi } from "../../factory/program";
 
 function dummyNode(jsDocComment: string): ts.Node {
     const code = `${jsDocComment}\nfunction dummy() {}`;
-    const sourceFile = ts.createSourceFile("dummy.ts", code, ts.ScriptTarget.Latest, true);
+    const { sourceFile } = getDefaultApi().createSourceFile("/dummy.ts", code);
     const node = sourceFile.statements.find(ts.isFunctionDeclaration);
     if (!node) {
         throw new Error("Could not create node");
