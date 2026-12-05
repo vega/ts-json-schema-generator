@@ -39,7 +39,6 @@ export class ExposeNodeParser implements SubNodeParser {
         } else if (this.expose === "none") {
             return false;
         } else if (!isExported(node)) {
-            // Whether a declaration is exported is known from the syntax tree. Reading the tags needs its symbol.
             return false;
         }
 

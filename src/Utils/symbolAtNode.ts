@@ -2,8 +2,8 @@ import * as ts from "typescript/ast";
 import { getSymbol, isRemoteNode, type Symbol as TsSymbol } from "typescript/sync";
 
 /**
- * Kinds of nodes that never declare a symbol. Looking up the symbol of a node is a request to the compiler, so the
- * most common kinds of type nodes and expressions are answered without asking it.
+ * Looking up the symbol of a node is a request to the compiler. The most common kinds of nodes that never declare a
+ * symbol are answered without asking it.
  */
 const kindsWithoutSymbol = new Set<ts.SyntaxKind>([
     ts.SyntaxKind.QualifiedName,
@@ -35,9 +35,7 @@ const kindsWithoutSymbol = new Set<ts.SyntaxKind>([
 ]);
 
 /**
- * Returns the symbol that the given node declares, if any.
- *
- * Nodes that are not part of a source file of a program (for example synthesized nodes) do not have a symbol.
+ * Nodes that are not part of a source file of a program, like synthesized nodes, do not have a symbol.
  */
 export function symbolAtNode(node: ts.Node): TsSymbol | undefined {
     // Tokens, like keywords, identifiers and literals, are never declarations.

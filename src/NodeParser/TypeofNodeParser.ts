@@ -77,9 +77,6 @@ export class TypeofNodeParser implements SubNodeParser {
     }
 }
 
-/**
- * Creates the type of the object that an enum is at runtime (`typeof Enum`).
- */
 export function createObjectFromEnum(
     childNodeParser: NodeParser,
     node: ts.EnumDeclaration,

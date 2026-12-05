@@ -13,20 +13,12 @@ const invalidTypes: Record<number, boolean> = {
     [ts.SyntaxKind.VariableDeclaration]: true,
 };
 
-/**
- * Returns the declaration of a symbol that describes its type.
- */
 export function getTypeDeclaration(symbol: TsSymbol): ts.Declaration | undefined {
     return getDeclarations(symbol).filter((declaration) => !invalidTypes[declaration.kind])[0];
 }
 
 /**
- * Creates the type that a reference to the given symbol with the given type arguments stands for.
- *
- * @param symbol - The referenced symbol. It must not be an alias or a type parameter.
- * @param node - The node that references the symbol.
- * @param getArguments - Creates the types of the type arguments of the reference.
- * @return The created type, or `undefined` if the symbol has no declaration that describes a type.
+ * The symbol must not be an alias or a type parameter.
  */
 export function createTypeFromSymbol(
     childNodeParser: NodeParser,

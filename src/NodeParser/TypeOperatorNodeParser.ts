@@ -11,10 +11,7 @@ import { derefType } from "../Utils/derefType.js";
 import { getTypeKeys } from "../Utils/typeKeys.js";
 
 /**
- * Checks whether an object or one of its base types has a typed index signature.
- *
- * The default library of TypeScript 7 declares several index signatures on base interfaces, for example the one of
- * `CSSStyleDeclaration`.
+ * Index signatures can be inherited, like the one of `CSSStyleDeclaration` in the default library.
  */
 function hasTypedAdditionalProperties(type: ObjectType): boolean {
     if (type.getAdditionalProperties() instanceof BaseType) {

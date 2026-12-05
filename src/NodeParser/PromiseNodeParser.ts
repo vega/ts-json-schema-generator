@@ -19,10 +19,8 @@ export class PromiseNodeParser implements SubNodeParser {
     ) {}
 
     /**
-     * The awaited types of the nodes that are promises, and `undefined` for all other nodes that were checked.
-     *
-     * Whether a node is a promise only depends on the node. The check needs several requests to the type checker and
-     * the same nodes are checked for every instantiation of a generic type, so the results are cached.
+     * Checking for a promise takes several requests to the type checker, and the same nodes are checked for every
+     * instantiation of a generic type.
      */
     protected awaitedTypes = new WeakMap<ts.Node, Type | undefined>();
 
@@ -43,9 +41,6 @@ export class PromiseNodeParser implements SubNodeParser {
         return !!this.getAwaitedType(node);
     }
 
-    /**
-     * Returns the awaited type of a node if the node is a promise.
-     */
     protected getAwaitedType(node: ts.Node): Type | undefined {
         if (!this.awaitedTypes.has(node)) {
             this.awaitedTypes.set(node, this.readAwaitedType(node));
@@ -116,9 +111,6 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 }
 
-/**
- * Checks whether the node is a type of a heritage clause, like `Promise<T>` in `interface A extends Promise<T>`.
- */
 function isHeritageClauseElement(node: ts.Node): node is ts.HeritageClauseElement & { parent: ts.HeritageClause } {
     return (
         (ts.isExpressionWithTypeArguments(node) || ts.isTypeReferenceNode(node)) &&

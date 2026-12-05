@@ -3,10 +3,8 @@ import eslint from "@eslint/js";
 import globals from "globals";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 
-// typescript-eslint needs the classic JavaScript compiler API, which the `typescript` package no longer exposes
-// as of TypeScript 7. Until typescript-eslint supports TypeScript 7 on its own, point its `typescript` imports at
-// the TypeScript 6 copy that is installed as `typescript-6`. This only affects modules loaded by ESLint; the
-// linted sources still get their types from the real `typescript` package.
+// typescript-eslint needs the JavaScript compiler API, which TypeScript 7 does not ship. Its `typescript` imports
+// resolve to the copy that is installed as `typescript-6`.
 registerHooks({
     resolve(specifier, context, nextResolve) {
         if (specifier === "typescript" || specifier.startsWith("typescript/")) {

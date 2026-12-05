@@ -177,10 +177,6 @@ export class SchemaGenerator {
             .filter((sourceFile): sourceFile is ts.SourceFile => sourceFile !== undefined);
     }
 
-    /**
-     * Splits the files of the program into the files of the project and external files, such as dependencies and
-     * the default library of TypeScript.
-     */
     protected partitionFiles(): {
         projectFiles: string[];
         externalFiles: string[];
@@ -196,9 +192,6 @@ export class SchemaGenerator {
         return { projectFiles, externalFiles };
     }
 
-    /**
-     * @param fullName - If set, only the types with this name are of interest and other types can be skipped.
-     */
     protected appendTypes(
         sourceFiles: readonly ts.SourceFile[],
         typeChecker: Checker,
@@ -210,9 +203,6 @@ export class SchemaGenerator {
         }
     }
 
-    /**
-     * @param fullName - If set, only the types with this name are of interest and other types can be skipped.
-     */
     protected inspectNode(
         node: ts.Node,
         typeChecker: Checker,
@@ -305,8 +295,6 @@ export class SchemaGenerator {
                 return;
             }
 
-            // The module symbol includes the exports of all of its declarations (module augmentation can result
-            // in more than one source file).
             for (const moduleExport of typeChecker.getExportsOfModule(symbol)) {
                 for (const declaration of getDeclarations(moduleExport)) {
                     this.inspectNode(declaration, typeChecker, allTypes, fullName);
@@ -322,7 +310,6 @@ export class SchemaGenerator {
     protected isExportType(
         node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.EnumDeclaration | ts.TypeAliasDeclaration,
     ): boolean {
-        // Whether a declaration is exported is known from the syntax tree. Reading the tags needs its symbol.
         if (!isExported(node)) {
             return false;
         }
@@ -331,8 +318,8 @@ export class SchemaGenerator {
     }
 
     /**
-     * Checks whether it is known from the syntax tree that a declaration does not have the name that is searched.
-     * Declarations with another name can be skipped without asking the type checker for their names.
+     * Declarations that have another name according to the syntax tree are skipped without asking the type checker
+     * for their names.
      */
     protected hasOtherName(node: ts.Node, fullName: string | undefined): boolean {
         if (fullName === undefined) {

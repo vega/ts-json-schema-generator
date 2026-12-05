@@ -16,9 +16,6 @@ import { isPublic, isStatic } from "../Utils/modifiers.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
-/**
- * Checks whether a property or a parameter property is declared as optional (`name?: type`).
- */
 function isOptional(
     member: ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration,
 ): boolean {
@@ -154,8 +151,6 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 } else if ((member as ts.PropertyDeclaration)?.initializer !== undefined) {
                     // Use the type checker if the member has no explicit type
                     // Ignore members without an initializer. They have no useful type.
-                    // The type parser reads the JSDoc of the member, so annotations such as the property
-                    // description are preserved. See #1531.
                     memberType = this.typeParser.createType(
                         this.typeChecker.getTypeAtLocation(member),
                         member,

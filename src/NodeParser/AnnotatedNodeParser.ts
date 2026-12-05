@@ -12,9 +12,8 @@ import { UnionType } from "../Type/UnionType.js";
 import { AnyType } from "../Type/AnyType.js";
 
 /**
- * Checks whether the node is part of one of the default library files of TypeScript, like `lib.es5.d.ts`.
- * They are located in the `lib` directory of the `typescript` package or of one of its platform specific packages
- * (`@typescript/typescript-linux-x64`).
+ * The default library is in the `lib` directory of `typescript` or of a platform package like
+ * `@typescript/typescript-linux-x64`.
  */
 function isDefaultLibraryFile(node: ts.Node): boolean {
     return /[/\\]typescript(-[^/\\]+)?[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i.test(node.getSourceFile()?.fileName ?? "");

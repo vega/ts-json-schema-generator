@@ -5,10 +5,7 @@ import { getSymbolAtLocation } from "./checkerCache.js";
 import { getDeclarations } from "./symbolDeclarations.js";
 
 export interface JsDocTagInfo {
-    /** The name of the tag, without the leading `@`. */
     name: string;
-
-    /** The text after the tag name. An empty string if the tag has no text. */
     text: string;
 }
 
@@ -16,10 +13,8 @@ const tagsCache = new WeakMap<TsSymbol, readonly JsDocTagInfo[]>();
 const commentCache = new WeakMap<TsSymbol, string>();
 
 /**
- * Returns the source text of a JSDoc comment, including the delimiters of the comment.
- *
- * The position of a JSDoc node is the position of the first comment in front of the documented node, so that the
- * text of the node itself can include other comments.
+ * The position of a JSDoc node is the position of the first comment in front of the documented node, so the text of
+ * the node itself can include other comments.
  */
 export function getJsDocText(jsDoc: ts.JSDoc): string {
     const text = jsDoc.getSourceFile().text;
@@ -28,11 +23,6 @@ export function getJsDocText(jsDoc: ts.JSDoc): string {
     return text.substring(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
-/**
- * Returns the JSDoc tags of a symbol, like `symbol.getJsDocTags()` of the TypeScript 6 API.
- *
- * The tags are read from the syntax tree and cached per symbol.
- */
 export function getJsDocTags(symbol: TsSymbol): readonly JsDocTagInfo[] {
     let infos = tagsCache.get(symbol);
 
@@ -77,10 +67,7 @@ function readJsDocTags(symbol: TsSymbol): JsDocTagInfo[] {
 }
 
 /**
- * Returns the tags of a JSDoc comment that are written with two `@` (`@@hidden`).
- *
- * TypeScript 6 parsed `@@tag` as an empty tag followed by the tag `tag`. TypeScript 7 leaves it in the text of the
- * comment or of the preceding tag.
+ * TypeScript does not parse `@@tag` as a tag. It stays in the text of the comment or of the preceding tag.
  */
 function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
     // Tags in code spans are not tags.
@@ -93,11 +80,7 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
 }
 
 /**
- * Returns the documentation comment of a symbol, like `symbol.getDocumentationComment(checker)` of the TypeScript 6
- * API, with the texts of the display parts joined by spaces.
- *
  * Members of classes and interfaces without a comment inherit the comment of the member that they override.
- * The comments are read from the syntax tree and cached per symbol.
  */
 export function getDocumentationComment(symbol: TsSymbol, checker: Checker): string {
     return getInheritedDocumentationComment(symbol, checker, new Set());
@@ -133,7 +116,6 @@ function getOwnDocumentationComment(symbol: TsSymbol, checker: Checker): string 
         }
     }
 
-    // TypeScript 6 separated the comments by a line break part.
     return [...comments].join(" \n ");
 }
 
@@ -175,10 +157,7 @@ function getBaseDocumentationComment(symbol: TsSymbol, checker: Checker, seen: S
 }
 
 /**
- * Renders a JSDoc comment like the display parts of the TypeScript 6 API, joined by the given separator.
- *
- * @param checker - Resolves the names of links. Without a type checker, all names are rendered like names that
- * cannot be resolved.
+ * Without a type checker, the names of links are rendered like names that cannot be resolved.
  */
 function renderJsDocComment(
     comment: readonly ts.JSDocComment[] | undefined,

@@ -13,7 +13,6 @@ export class FunctionType extends BaseType {
      * function so the return type is created only when it is needed. Creating it right away never ends
      * when it refers to a new instance of the generic type that holds this function
      * (for example, `wrap: () => Box<T[]>` inside `Box<T>`).
-     * @param comment The comment that describes the function, for functions that are not created from a node.
      */
     constructor(
         node?: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,

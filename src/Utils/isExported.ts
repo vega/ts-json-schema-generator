@@ -2,8 +2,7 @@ import * as ts from "typescript/ast";
 import { hasModifier } from "./modifiers.js";
 
 /**
- * Checks whether a module or namespace is an export context, in which all declarations are exported implicitly.
- * This is the case for ambient modules and declaration files that do not contain any export declarations.
+ * Ambient modules and declaration files without export declarations export all of their declarations implicitly.
  */
 function isExportContext(container: ts.SourceFile | ts.ModuleDeclaration): boolean {
     if (container.flags & ts.NodeFlags.ExportContext) {
@@ -25,11 +24,7 @@ function isExportContext(container: ts.SourceFile | ts.ModuleDeclaration): boole
 }
 
 /**
- * Checks whether a declaration is exported from the module or namespace that contains it. A declaration is exported
- * if it has an `export` modifier or if it is declared in an ambient context that exports all of its declarations.
- *
- * Declarations that are only exported through a separate export declaration (`export { Foo }`) are not considered
- * to be exported by this function.
+ * Declarations that are only exported through a separate export declaration (`export { Foo }`) do not count.
  */
 export function isExported(node: ts.Node): boolean {
     const parent = node.parent as ts.Node | undefined;

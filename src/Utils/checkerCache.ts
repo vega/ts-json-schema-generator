@@ -24,9 +24,6 @@ function getCache(checker: Checker): CheckerCache {
     return cache;
 }
 
-/**
- * Cached version of `checker.getSymbolAtLocation(node)`.
- */
 export function getSymbolAtLocation(checker: Checker, node: ts.Node): TsSymbol | undefined {
     const { symbolsAtLocation } = getCache(checker);
 
@@ -40,9 +37,6 @@ export function getSymbolAtLocation(checker: Checker, node: ts.Node): TsSymbol |
     return symbol;
 }
 
-/**
- * Cached version of `checker.getAliasedSymbol(symbol)`.
- */
 export function getAliasedSymbol(checker: Checker, symbol: TsSymbol): TsSymbol {
     const { aliasedSymbols } = getCache(checker);
     let aliasedSymbol = aliasedSymbols.get(symbol);
@@ -55,9 +49,6 @@ export function getAliasedSymbol(checker: Checker, symbol: TsSymbol): TsSymbol {
     return aliasedSymbol;
 }
 
-/**
- * Cached version of `checker.getFullyQualifiedName(symbol)`.
- */
 export function getFullyQualifiedName(checker: Checker, symbol: TsSymbol): string {
     const { fullyQualifiedNames } = getCache(checker);
     let name = fullyQualifiedNames.get(symbol);

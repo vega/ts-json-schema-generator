@@ -8,7 +8,6 @@ import {
 } from "typescript/sync";
 
 export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> & {
-    /** The error message. */
     messageText: string;
 
     /** If we should populate `fileName`, `pos`, `end` and the source positions with this node information */
@@ -46,9 +45,6 @@ export abstract class BaseError extends Error {
         };
     }
 
-    /**
-     * Returns the diagnostic location of a node, or `undefined` if the node is not part of a real source file.
-     */
     private static getNodeLocation(
         node: ts.Node,
     ): Pick<Diagnostic, "fileName" | "pos" | "end" | "startPosition" | "endPosition" | "sourceLines"> | undefined {
@@ -73,7 +69,6 @@ export abstract class BaseError extends Error {
                 end,
                 startPosition,
                 endPosition,
-                // Only the first and the last two lines of long nodes are printed.
                 sourceLines:
                     sourceLines.length > 4 ? [...sourceLines.slice(0, 2), ...sourceLines.slice(-2)] : sourceLines,
             };
