@@ -74,12 +74,14 @@ export type ParserAugmentor = (parser: MutableParser) => void;
 export function createParser(program: Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
     const typeChecker = program.getProject().checker;
     const chainNodeParser = new ChainNodeParser(typeChecker, []);
-    const typeParser = new CheckerTypeParser(
-        typeChecker,
-        chainNodeParser,
-        config.additionalProperties,
-        config.functions,
-    );
+    const typeParser = createTypeParser(program, config, chainNodeParser);
+    const extraTags = new Set(config.extraTags);
+    const annotationsReader =
+        config.jsDoc === "extended"
+            ? new ExtendedAnnotationsReader(typeChecker, extraTags, config.markdownDescription, config.fullDescription)
+            : config.jsDoc === "basic"
+              ? new BasicAnnotationsReader(extraTags)
+              : undefined;
 
     function withExpose(nodeParser: SubNodeParser): SubNodeParser {
         return new ExposeNodeParser(typeChecker, nodeParser, config.expose, config.jsDoc);
@@ -91,40 +93,10 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         return new TopRefNodeParser(chainNodeParser, topRefFullName, config.topRef);
     }
     function withJsDoc(nodeParser: SubNodeParser): SubNodeParser {
-        const extraTags = new Set(config.extraTags);
-        if (config.jsDoc === "extended") {
-            return new AnnotatedNodeParser(
-                nodeParser,
-                new ExtendedAnnotationsReader(
-                    typeChecker,
-                    extraTags,
-                    config.markdownDescription,
-                    config.fullDescription,
-                ),
-            );
-        } else if (config.jsDoc === "basic") {
-            return new AnnotatedNodeParser(nodeParser, new BasicAnnotationsReader(extraTags));
-        } else {
-            return nodeParser;
-        }
+        return annotationsReader ? new AnnotatedNodeParser(nodeParser, annotationsReader) : nodeParser;
     }
     function withJsDocTypes(parser: TypeParser): TypeParser {
-        const extraTags = new Set(config.extraTags);
-        if (config.jsDoc === "extended") {
-            return new AnnotatedTypeParser(
-                parser,
-                new ExtendedAnnotationsReader(
-                    typeChecker,
-                    extraTags,
-                    config.markdownDescription,
-                    config.fullDescription,
-                ),
-            );
-        } else if (config.jsDoc === "basic") {
-            return new AnnotatedTypeParser(parser, new BasicAnnotationsReader(extraTags));
-        } else {
-            return parser;
-        }
+        return annotationsReader ? new AnnotatedTypeParser(parser, annotationsReader) : parser;
     }
     function withCircular(nodeParser: SubNodeParser): SubNodeParser {
         return new CircularReferenceNodeParser(nodeParser);
@@ -164,7 +136,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new LiteralNodeParser(chainNodeParser))
         .addNodeParser(new ParenthesizedNodeParser(chainNodeParser))
 
-        .addNodeParser(new PromiseNodeParser(typeChecker, chainNodeParser, typeParser))
+        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser))
         .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))

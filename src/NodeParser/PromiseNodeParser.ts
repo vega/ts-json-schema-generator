@@ -1,8 +1,8 @@
 import * as ts from "typescript/ast";
-import type { Checker } from "typescript/sync";
+import type { Checker, Type } from "typescript/sync";
 import type { TypeParser } from "../TypeParser.js";
 import { ExpectationFailedError } from "../Error/Errors.js";
-import { Context, type NodeParser } from "../NodeParser.js";
+import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -15,15 +15,16 @@ import { getKey } from "../Utils/nodeKey.js";
 export class PromiseNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
-        protected childNodeParser: NodeParser,
         protected typeParser: TypeParser,
     ) {}
 
     /**
+     * The awaited types of the nodes that are promises, and `undefined` for all other nodes that were checked.
+     *
      * Whether a node is a promise only depends on the node. The check needs several requests to the type checker and
      * the same nodes are checked for every instantiation of a generic type, so the results are cached.
      */
-    protected supportedNodes = new WeakMap<ts.Node, boolean>();
+    protected awaitedTypes = new WeakMap<ts.Node, Type | undefined>();
 
     public supportsNode(node: ts.Node): boolean {
         if (
@@ -39,48 +40,52 @@ export class PromiseNodeParser implements SubNodeParser {
             return false;
         }
 
-        let supported = this.supportedNodes.get(node);
-
-        if (supported === undefined) {
-            supported = this.isPromise(node);
-            this.supportedNodes.set(node, supported);
-        }
-
-        return supported;
+        return !!this.getAwaitedType(node);
     }
 
-    protected isPromise(node: ts.Node): boolean {
+    /**
+     * Returns the awaited type of a node if the node is a promise.
+     */
+    protected getAwaitedType(node: ts.Node): Type | undefined {
+        if (!this.awaitedTypes.has(node)) {
+            this.awaitedTypes.set(node, this.readAwaitedType(node));
+        }
+
+        return this.awaitedTypes.get(node);
+    }
+
+    protected readAwaitedType(node: ts.Node): Type | undefined {
         const type = this.typeChecker.getTypeAtLocation(node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
 
         // ignores non awaitable types
         if (!awaitedType) {
-            return false;
+            return undefined;
         }
 
         // If the awaited type differs from the original type, the type extends promise
         // Awaited<Promise<T>> -> T (Promise<T> !== T)
         // Awaited<Y> -> Y (Y === Y)
         if (awaitedType === type) {
-            return false;
+            return undefined;
         }
 
         // In types like: A<T> = T, type C = A<1>, C has the same type as A<1> and 1,
         // the awaitedType is NOT the same reference as the type, so a assignability
         // check is needed
-        return (
+        const isPromise =
             !this.typeChecker.isTypeAssignableTo(type, awaitedType) &&
-            !this.typeChecker.isTypeAssignableTo(awaitedType, type)
-        );
+            !this.typeChecker.isTypeAssignableTo(awaitedType, type);
+
+        return isPromise ? awaitedType : undefined;
     }
 
     public createType(
         node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
         context: Context,
     ): BaseType {
-        const type = this.typeChecker.getTypeAtLocation(node);
-        const awaitedType = this.typeChecker.getAwaitedType(type);
+        const awaitedType = this.getAwaitedType(node);
 
         if (!awaitedType) {
             throw new ExpectationFailedError("Could not find awaited type", node);

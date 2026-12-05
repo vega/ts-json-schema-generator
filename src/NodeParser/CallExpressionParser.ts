@@ -1,11 +1,10 @@
 import * as ts from "typescript/ast";
-import { TypeFlags, type Checker } from "typescript/sync";
+import type { Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { LiteralType } from "../Type/LiteralType.js";
-import { SymbolType } from "../Type/SymbolType.js";
 import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeParser } from "../TypeParser.js";
@@ -33,11 +32,6 @@ export class CallExpressionParser implements SubNodeParser {
                         .map((t) => new LiteralType(t.isLiteralType() ? (t.value as string | number | boolean) : "")),
                 ),
             ]);
-        }
-
-        // A call expression like Symbol("entity") that resulted in a `unique symbol`
-        if (type.flags === TypeFlags.UniqueESSymbol) {
-            return new SymbolType();
         }
 
         // For funtions like <T>(type: T) => T, there won't be any reference to the original
