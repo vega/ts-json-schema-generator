@@ -49,5 +49,10 @@ export function isExported(node: ts.Node): boolean {
         return false;
     }
 
-    return (ts.canHaveModifiers(node) && hasModifier(node, ts.SyntaxKind.ExportKeyword)) || isExportContext(container);
+    if (ts.canHaveModifiers(node) && hasModifier(node, ts.SyntaxKind.ExportKeyword)) {
+        // A default export without a name, like `export default class {}`, cannot be referenced by a name.
+        return !hasModifier(node, ts.SyntaxKind.DefaultKeyword) || !!(node as ts.Node & { name?: ts.Node }).name;
+    }
+
+    return isExportContext(container);
 }

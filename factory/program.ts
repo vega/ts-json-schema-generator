@@ -32,8 +32,14 @@ export function getDefaultApi(): API {
  * Closes the shared TypeScript API session, if there is one. Programs that were created from it can no longer be used.
  */
 export function closeDefaultApi(): void {
-    defaultApi?.close();
+    const api = defaultApi;
     defaultApi = undefined;
+
+    try {
+        api?.close();
+    } catch {
+        // The compiler process is already gone.
+    }
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
@@ -93,6 +99,8 @@ function getTsConfig(config: Config, api: API): { fileNames: readonly string[]; 
 /**
  * Creates the TypeScript program for the given config.
  *
+ * The program lives in the compiler process until `program.dispose()` is called or the session is closed.
+ *
  * @param config - The generator config.
  * @param api - The TypeScript API session to create the program in. Defaults to a session that is shared by all
  * programs created by this function.
@@ -115,11 +123,10 @@ export function createProgram(config: CompletedConfig, api: API = getDefaultApi(
 
     if (!config.skipTypeCheck) {
         // Same set of diagnostics as `getPreEmitDiagnostics` of the TypeScript 6 API. Declaration diagnostics are
-        // not needed because declarations are never emitted.
+        // not needed because declarations are never emitted, and the program is not created from a config file.
         const diagnostics = sortAndDeduplicateDiagnostics(
             api
                 .batch(
-                    program.getConfigFileParsingDiagnostics.gen(),
                     program.getProgramDiagnostics.gen(),
                     program.getSyntacticDiagnostics.gen(),
                     program.getGlobalDiagnostics.gen(),
@@ -129,6 +136,9 @@ export function createProgram(config: CompletedConfig, api: API = getDefaultApi(
         );
 
         if (diagnostics.length) {
+            // Programs are not garbage collected. They live in the compiler process until they are disposed.
+            program.dispose();
+
             throw new BuildError({
                 messageText: "Type check error",
                 relatedInformation: [...diagnostics],

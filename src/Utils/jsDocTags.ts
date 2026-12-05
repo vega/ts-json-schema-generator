@@ -1,5 +1,7 @@
 import * as ts from "typescript/ast";
+import { getLeadingCommentRanges } from "typescript/ast/scanner";
 import type { Checker, Symbol as TsSymbol } from "typescript/sync";
+import { getSymbolAtLocation } from "./checkerCache.js";
 import { getDeclarations } from "./symbolDeclarations.js";
 
 export interface JsDocTagInfo {
@@ -14,45 +16,16 @@ const tagsCache = new WeakMap<TsSymbol, readonly JsDocTagInfo[]>();
 const commentCache = new WeakMap<TsSymbol, string>();
 
 /**
- * Returns the node that the JSDoc comments of a node are attached to if they are not attached to the node itself.
- * For example the comment of a variable is attached to the variable statement.
+ * Returns the source text of a JSDoc comment, including the delimiters of the comment.
+ *
+ * The position of a JSDoc node is the position of the first comment in front of the documented node, so that the
+ * text of the node itself can include other comments.
  */
-function getNextJsDocCommentLocation(node: ts.Node): ts.Node | undefined {
-    const parent = node.parent as ts.Node | undefined;
+export function getJsDocText(jsDoc: ts.JSDoc): string {
+    const text = jsDoc.getSourceFile().text;
+    const range = getLeadingCommentRanges(text, jsDoc.pos)?.find((comment) => comment.end === jsDoc.end);
 
-    switch (parent?.kind) {
-        case ts.SyntaxKind.PropertyAssignment:
-        case ts.SyntaxKind.ExportAssignment:
-        case ts.SyntaxKind.PropertyDeclaration:
-        case ts.SyntaxKind.VariableDeclaration:
-        case ts.SyntaxKind.SatisfiesExpression:
-        case ts.SyntaxKind.ReturnStatement:
-        case ts.SyntaxKind.VariableStatement:
-        case ts.SyntaxKind.ExpressionStatement:
-            return parent;
-        case ts.SyntaxKind.VariableDeclarationList:
-            return (parent as ts.VariableDeclarationList).declarations[0] === node ? parent : undefined;
-        default:
-            return undefined;
-    }
-}
-
-/**
- * Returns the JSDoc comments that document a declaration. Only the last comment in front of a declaration documents
- * it, but the other comments are returned as well.
- */
-export function getJsDocComments(declaration: ts.Node): readonly ts.JSDoc[] {
-    if (declaration.flags & ts.NodeFlags.JSDoc) {
-        return [];
-    }
-
-    for (let current: ts.Node | undefined = declaration; current; current = getNextJsDocCommentLocation(current)) {
-        if (current.jsDoc?.length) {
-            return current.jsDoc;
-        }
-    }
-
-    return [];
+    return text.substring(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
 /**
@@ -75,7 +48,7 @@ function readJsDocTags(symbol: TsSymbol): JsDocTagInfo[] {
     const infos: JsDocTagInfo[] = [];
 
     for (const declaration of new Set(getDeclarations(symbol))) {
-        const tags: readonly ts.JSDocTag[] = getJsDocComments(declaration).at(-1)?.tags ?? [];
+        const tags = ts.getJSDocTags(declaration);
 
         // Comments containing @typedef or @callback are not associated with a particular declaration, unless they
         // also have @param or @return tags.
@@ -92,26 +65,31 @@ function readJsDocTags(symbol: TsSymbol): JsDocTagInfo[] {
         for (const tag of tags) {
             infos.push({ name: tag.tagName.text, text: renderJsDocComment(tag.comment, "") });
         }
+
+        for (const node of ts.getJSDocCommentsAndTags(declaration)) {
+            if (ts.isJSDoc(node)) {
+                infos.push(...readDoubleAtTags(node));
+            }
+        }
     }
 
     return infos;
 }
 
 /**
- * Checks whether one of the JSDoc comments of a symbol contains the given tag written with two `@` (`@@hidden`).
+ * Returns the tags of a JSDoc comment that are written with two `@` (`@@hidden`).
  *
  * TypeScript 6 parsed `@@tag` as an empty tag followed by the tag `tag`. TypeScript 7 leaves it in the text of the
  * comment or of the preceding tag.
  */
-export function hasDoubleAtJsDocTag(symbol: TsSymbol, tagName: string): boolean {
-    const pattern = new RegExp(`@@${tagName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`);
+function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
+    // Tags in code spans are not tags.
+    const text = getJsDocText(jsDoc).replace(/`[^`\n]*`/g, "");
 
-    return getDeclarations(symbol).some((declaration) =>
-        getJsDocComments(declaration).some((jsDoc) => {
-            const sourceFile = declaration.getSourceFile();
-            return pattern.test(sourceFile.text.substring(jsDoc.pos, jsDoc.end));
-        }),
-    );
+    return [...text.matchAll(/@@([\w-]+)([^\n]*)/g)].map((match) => ({
+        name: match[1],
+        text: match[2].replace(/\*\/$/, "").trim(),
+    }));
 }
 
 /**
@@ -136,37 +114,47 @@ function getInheritedDocumentationComment(symbol: TsSymbol, checker: Checker, se
     }
     seen.add(symbol);
 
-    const comment = getOwnDocumentationComment(symbol) || getBaseDocumentationComment(symbol, checker, seen);
+    const comment = getOwnDocumentationComment(symbol, checker) || getBaseDocumentationComment(symbol, checker, seen);
     commentCache.set(symbol, comment);
 
     return comment;
 }
 
-function getOwnDocumentationComment(symbol: TsSymbol): string {
+function getOwnDocumentationComment(symbol: TsSymbol, checker: Checker): string {
     const comments = new Set<string>();
 
     for (const declaration of new Set(getDeclarations(symbol))) {
-        const comment = getDeclarationDocumentationComment(declaration);
-        if (comment) {
-            comments.add(comment);
+        // Parameters are documented by their own comments and by the @param tags of their function.
+        for (const node of ts.getJSDocCommentsAndTags(declaration)) {
+            const comment = renderJsDocComment(node.comment, " ", checker).trimEnd();
+            if (comment) {
+                comments.add(comment);
+            }
         }
     }
 
-    return [...comments].join("\n");
+    // TypeScript 6 separated the comments by a line break part.
+    return [...comments].join(" \n ");
 }
 
 function getBaseDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol>): string {
     for (const declaration of getDeclarations(symbol)) {
-        if (
-            !ts.isPropertySignatureDeclaration(declaration) &&
-            !ts.isPropertyDeclaration(declaration) &&
-            !ts.isMethodSignatureDeclaration(declaration) &&
-            !ts.isMethodDeclaration(declaration)
+        let owner: ts.Node;
+
+        if (ts.isParameterDeclaration(declaration) && ts.isConstructorDeclaration(declaration.parent)) {
+            // Parameter properties are members of the class of the constructor.
+            owner = declaration.parent.parent;
+        } else if (
+            ts.isPropertySignatureDeclaration(declaration) ||
+            ts.isPropertyDeclaration(declaration) ||
+            ts.isMethodSignatureDeclaration(declaration) ||
+            ts.isMethodDeclaration(declaration)
         ) {
+            owner = declaration.parent;
+        } else {
             continue;
         }
 
-        const owner = declaration.parent;
         if (!ts.isInterfaceDeclaration(owner) && !ts.isClassDeclaration(owner)) {
             continue;
         }
@@ -186,34 +174,31 @@ function getBaseDocumentationComment(symbol: TsSymbol, checker: Checker, seen: S
     return "";
 }
 
-function getDeclarationDocumentationComment(declaration: ts.Node): string {
-    if (ts.isParameterDeclaration(declaration)) {
-        // Parameters are documented by the @param tags of their function.
-        const tag = ts.getJSDocParameterTags(declaration)[0];
-        return tag ? renderJsDocComment(tag.comment, " ").trimEnd() : "";
-    }
-
-    return renderJsDocComment(getJsDocComments(declaration).at(-1)?.comment, " ").trimEnd();
-}
-
 /**
  * Renders a JSDoc comment like the display parts of the TypeScript 6 API, joined by the given separator.
+ *
+ * @param checker - Resolves the names of links. Without a type checker, all names are rendered like names that
+ * cannot be resolved.
  */
-function renderJsDocComment(comment: readonly ts.JSDocComment[] | undefined, separator: string): string {
+function renderJsDocComment(
+    comment: readonly ts.JSDocComment[] | undefined,
+    separator: string,
+    checker?: Checker,
+): string {
     const parts: string[] = [];
 
     for (const node of comment ?? []) {
         if (node.kind === ts.SyntaxKind.JSDocText) {
             parts.push(node.text);
         } else {
-            parts.push(...getLinkParts(node));
+            parts.push(...getLinkParts(node, checker));
         }
     }
 
     return parts.join(separator);
 }
 
-function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain): string[] {
+function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain, checker?: Checker): string[] {
     const prefix =
         link.kind === ts.SyntaxKind.JSDocLinkCode
             ? "linkcode"
@@ -231,8 +216,17 @@ function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain)
         const suffix = findLinkNameEnd(text);
         const name = link.name.getText() + text.slice(0, suffix);
         const rest = text.slice(suffix).replace(/^\| */, "");
-        const separator = suffix === 0 || (text[suffix] === "|" && !name.endsWith(" ")) ? " " : "";
-        parts.push(name + separator + rest);
+
+        if (checker && getSymbolAtLocation(checker, link.name)) {
+            // The name and the text of a link to a declaration are separate parts.
+            parts.push(name);
+            if (rest) {
+                parts.push(rest);
+            }
+        } else {
+            const separator = suffix === 0 || (text[suffix] === "|" && !name.endsWith(" ")) ? " " : "";
+            parts.push(name + separator + rest);
+        }
     }
 
     parts.push("}");

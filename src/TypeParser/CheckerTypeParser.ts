@@ -13,7 +13,7 @@ import {
 } from "typescript/sync";
 import type { FunctionOptions } from "../Config.js";
 import { UnknownNodeError } from "../Error/Errors.js";
-import type { Context, NodeParser } from "../NodeParser.js";
+import { Context, type NodeParser } from "../NodeParser.js";
 import { createIntersectionType } from "../NodeParser/IntersectionNodeParser.js";
 import { createObjectFromEnum } from "../NodeParser/TypeofNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -39,7 +39,7 @@ import { UnionType } from "../Type/UnionType.js";
 import { UnknownType } from "../Type/UnknownType.js";
 import { VoidType } from "../Type/VoidType.js";
 import type { TypeParser } from "../TypeParser.js";
-import { createTypeFromSymbol } from "../Utils/createTypeFromSymbol.js";
+import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFromSymbol.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { notNever } from "../Utils/notNever.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
@@ -133,17 +133,22 @@ export class CheckerTypeParser implements TypeParser {
 
     protected createEnumType(type: Type, node: ts.Node): BaseType {
         const symbol = type.getSymbol();
-        const enumType = symbol && createTypeFromSymbol(this.childNodeParser, symbol, node, () => []);
+        // Enums and their members are created from their declarations. They are not looked up by their names,
+        // because a member can have the name of a type with a special meaning, like `Date`.
+        const declaration = symbol && getTypeDeclaration(symbol);
 
-        if (!enumType) {
+        if (!declaration) {
             throw new UnknownNodeError(node);
         }
 
-        return enumType;
+        return this.childNodeParser.createType(declaration, new Context(node));
     }
 
     protected createUnionType(type: TsUnionType, node: ts.Node, context: Context): BaseType {
-        const subTypes = type.getTypes();
+        // The members of enums and of aliased unions are part of the union itself. The origin of the union still
+        // knows these enums and aliases, so that they can be referenced.
+        const origin = type.getOrigin();
+        const subTypes = origin?.isUnionType() ? origin.getTypes() : type.getTypes();
         // `boolean` is the union of `true` and `false`.
         const isBoolean = (subType: Type) => !!(subType.flags & TypeFlags.BooleanLiteral);
         const hasBoolean = subTypes.filter(isBoolean).length === 2;

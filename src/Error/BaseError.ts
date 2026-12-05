@@ -63,6 +63,9 @@ export abstract class BaseError extends Error {
             const startPosition = sourceFile.getLineAndCharacterOfPosition(pos);
             const endPosition = sourceFile.getLineAndCharacterOfPosition(end);
             const lines = sourceFile.text.split(/\r?\n/);
+            const sourceLines = lines
+                .slice(startPosition.line, endPosition.line + 1)
+                .map((text, index) => ({ line: startPosition.line + index, text }));
 
             return {
                 fileName: sourceFile.fileName,
@@ -70,9 +73,9 @@ export abstract class BaseError extends Error {
                 end,
                 startPosition,
                 endPosition,
-                sourceLines: lines
-                    .slice(startPosition.line, endPosition.line + 1)
-                    .map((text, index) => ({ line: startPosition.line + index, text })),
+                // Only the first and the last two lines of long nodes are printed.
+                sourceLines:
+                    sourceLines.length > 4 ? [...sourceLines.slice(0, 2), ...sourceLines.slice(-2)] : sourceLines,
             };
         } catch {
             return undefined;
@@ -90,7 +93,9 @@ export abstract class BaseError extends Error {
         // The formatters only print related diagnostics with colors, and only if they have a location. Print the
         // others as well, so that for example the reasons for a failed type check are not lost.
         const related = this.diagnostic.relatedInformation ?? [];
-        const unprinted = isTTY ? related.filter((diagnostic) => !diagnostic.fileName) : related;
+        const unprinted = isTTY
+            ? related.filter((diagnostic) => !diagnostic.fileName || !diagnostic.startPosition)
+            : related;
 
         return formatter([this.diagnostic], host) + formatter(unprinted, host);
     }

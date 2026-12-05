@@ -246,6 +246,8 @@ const [tsProgram] = snapshot.operation.createdPrograms;
 const schema = createGenerator({ path: "/schema.ts", tsProgram }).createSchema("MyType");
 ```
 
+Programs are not garbage collected. They live in the compiler process until they are released with `program.dispose()`, or until the session is closed with `api.close()`. `closeDefaultApi()` closes the session that `createProgram(config)` and `createGenerator(config)` use by default. Release the programs if you create many of them in one process.
+
 Types that are not written down in the source code, like the inferred return type of a function, do not have a node. A type parser creates them from the types of the type checker:
 
 ```ts
