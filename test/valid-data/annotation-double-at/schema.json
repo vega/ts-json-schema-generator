@@ -1,0 +1,54 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "afterTag": {
+          "custom": "value",
+          "description": "Text.",
+          "markdownDescription": "Text.",
+          "minimum": 1,
+          "type": "number"
+        },
+        "inline": {
+          "custom": "value",
+          "description": "Text.",
+          "markdownDescription": "Text.",
+          "type": "string"
+        },
+        "multiLine": {
+          "custom": "value\nmore value",
+          "description": "Text.",
+          "markdownDescription": "Text.",
+          "type": "string"
+        },
+        "notTags": {
+          "description": "Text with `@@custom code` and mail@@example.com.",
+          "markdownDescription": "Text with `@@custom code` and mail@@example.com.",
+          "type": "string"
+        },
+        "singleLine": {
+          "custom": "value",
+          "description": "Text.",
+          "markdownDescription": "Text.",
+          "type": "string"
+        },
+        "withoutText": {
+          "custom": "value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "singleLine",
+        "multiLine",
+        "inline",
+        "afterTag",
+        "withoutText",
+        "notTags"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -188,16 +188,38 @@ function renderJsDocTagText(tag: ts.JSDocTag): string {
 }
 
 /**
- * TypeScript does not parse `@@tag` as a tag. It stays in the text of the comment or of the preceding tag.
+ * Tags in code spans are not tags.
  */
-function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
-    // Tags in code spans are not tags.
-    const text = getJsDocText(jsDoc).replace(/`[^`\n]*`/g, "");
+function maskCodeSpans(text: string): string {
+    return text.replace(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
+}
 
-    return [...text.matchAll(/@@([\w-]+)([^\n]*)/g)].map((match) => ({
-        name: match[1],
-        text: match[2].replace(/\*\/$/, "").trim(),
-    }));
+/**
+ * TypeScript 6 parsed `@@tag` like `@tag`, so it ended the comment or the tag in front of it. TypeScript 7 does not
+ * parse it as a tag, so it stays in that text.
+ */
+function cutAtDoubleAtTag(text: string): string {
+    const index = maskCodeSpans(text).search(/(?<=^|\s)@@/);
+    return index === -1 ? text : text.slice(0, index);
+}
+
+function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
+    const text = getJsDocText(jsDoc)
+        .replace(/^\/\*\*|\*\/$/g, "")
+        .replace(/^[ \t]*\*?/gm, "");
+    // Like TypeScript, an `@` after whitespace and before non-whitespace starts a tag.
+    const starts = [...maskCodeSpans(text).matchAll(/(?<=^|\s)@(?=\S)/g)].map((match) => match.index);
+    const infos: JsDocTagInfo[] = [];
+
+    starts.forEach((start, i) => {
+        const match = /^@@([\w-]+)/.exec(text.slice(start));
+        if (match) {
+            const tagText = text.slice(start + match[0].length, starts[i + 1]);
+            infos.push({ name: match[1], text: tagText.replace(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
+        }
+    });
+
+    return infos;
 }
 
 function hasInheritDocTag(declaration: ts.Node): boolean {
@@ -332,7 +354,7 @@ function renderJsDocComment(
         }
     }
 
-    return parts.join(separator);
+    return cutAtDoubleAtTag(parts.join(separator));
 }
 
 function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain, checker?: Checker): string[] {
