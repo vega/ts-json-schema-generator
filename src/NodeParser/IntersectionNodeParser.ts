@@ -1,17 +1,16 @@
 import ts from "typescript";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
+import { NullType } from "../Type/NullType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { PrimitiveType } from "../Type/PrimitiveType.js";
 import { StringType } from "../Type/StringType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
-import { isLiteralUnion } from "../TypeFormatter/LiteralUnionTypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
 
@@ -38,10 +37,6 @@ export class IntersectionNodeParser implements SubNodeParser {
             if (types.some((t) => t instanceof StringType)) {
                 return new StringType(true);
             }
-            const nonObject = types.find((t) => !isEmptyObject(t));
-            if (nonObject instanceof LiteralType || (nonObject instanceof UnionType && isLiteralUnion(nonObject))) {
-                return nonObject;
-            }
         }
 
         return translate(types);
@@ -50,7 +45,9 @@ export class IntersectionNodeParser implements SubNodeParser {
 
 function isEmptyObject(x: BaseType) {
     const t = derefType(x);
-    return t instanceof ObjectType && !t.getAdditionalProperties() && !t.getProperties().length;
+    return (
+        t instanceof ObjectType && !t.getAdditionalProperties() && !t.getProperties().length && !t.getBaseTypes().length
+    );
 }
 
 function derefAndFlattenUnions(type: BaseType): BaseType[] {
@@ -85,20 +82,31 @@ export function translate(types: BaseType[]): BaseType {
             } else {
                 currentTypes = uniqueTypeArray(currentTypes);
 
-                if (currentTypes.some((c) => c instanceof UndefinedType)) {
-                    // never
-                    result.push(new UndefinedType());
+                if (
+                    currentTypes.length > 1 &&
+                    currentTypes.some((c) => c instanceof UndefinedType || c instanceof NullType)
+                ) {
+                    // null or undefined intersected with anything else is never -> ignore
+                    continue;
+                }
+
+                // `T & {}` is `T`
+                const nonEmptyTypes = currentTypes.filter((c) => !isEmptyObject(c));
+                if (nonEmptyTypes.length) {
+                    currentTypes = nonEmptyTypes;
+                }
+
+                const primitives = currentTypes.filter((c) => c instanceof PrimitiveType);
+                if (currentTypes.filter((c) => c instanceof LiteralType).length > 1) {
+                    // different literals -> never -> ignore
+                } else if (primitives.length === 1) {
+                    result.push(primitives[0]);
+                } else if (primitives.length > 1) {
+                    // conflict -> ignore
+                } else if (currentTypes.length === 1) {
+                    result.push(currentTypes[0]);
                 } else {
-                    const primitives = currentTypes.filter((c) => c instanceof PrimitiveType);
-                    if (primitives.length === 1) {
-                        result.push(primitives[0]);
-                    } else if (primitives.length > 1) {
-                        // conflict -> ignore
-                    } else if (currentTypes.length === 1) {
-                        result.push(currentTypes[0]);
-                    } else {
-                        result.push(new IntersectionType(currentTypes));
-                    }
+                    result.push(new IntersectionType(currentTypes));
                 }
             }
         }
@@ -114,5 +122,5 @@ export function translate(types: BaseType[]): BaseType {
         return new UnionType(result);
     }
 
-    throw new ExpectationFailedError("Could not translate intersection to union.");
+    return new NeverType();
 }
