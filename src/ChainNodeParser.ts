@@ -1,4 +1,5 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { UnhandledError, UnknownNodeError } from "./Error/Errors.js";
 import type { MutableParser } from "./MutableParser.js";
 import type { Context } from "./NodeParser.js";
@@ -10,7 +11,7 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
     protected readonly typeCaches = new WeakMap<ts.Node, Map<string, BaseType>>();
 
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected nodeParsers: SubNodeParser[],
     ) {}
 

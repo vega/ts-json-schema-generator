@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
 import { BaseType } from "./BaseType.js";
 import type { ObjectType } from "./ObjectType.js";
 
@@ -18,8 +18,11 @@ export class FunctionType extends BaseType {
         node?: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,
         protected namedArguments?: ObjectType,
         returnType?: BaseType | (() => BaseType | undefined),
+        comment?: string,
     ) {
         super();
+
+        this.comment = comment;
 
         if (typeof returnType === "function") {
             this.resolveReturnType = returnType;

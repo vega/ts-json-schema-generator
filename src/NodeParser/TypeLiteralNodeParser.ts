@@ -1,5 +1,5 @@
-import type { MethodSignature, PropertySignature } from "typescript";
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -11,10 +11,11 @@ import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { getKey } from "../Utils/nodeKey.js";
+import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 export class TypeLiteralNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
         protected readonly additionalProperties: boolean,
     ) {}
@@ -47,8 +48,8 @@ export class TypeLiteralNodeParser implements SubNodeParser {
 
         const properties = node.members
             .filter(
-                (element): element is PropertySignature | MethodSignature =>
-                    ts.isPropertySignature(element) || ts.isMethodSignature(element),
+                (element): element is ts.PropertySignatureDeclaration | ts.MethodSignatureDeclaration =>
+                    ts.isPropertySignatureDeclaration(element) || ts.isMethodSignatureDeclaration(element),
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
             .map(
@@ -56,7 +57,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
                     new ObjectProperty(
                         this.getPropertyName(propertyNode.name),
                         this.childNodeParser.createType(propertyNode.type!, context),
-                        !propertyNode.questionToken,
+                        propertyNode.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
                     ),
             )
             .filter((prop) => {
@@ -80,7 +81,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             return this.additionalProperties;
         }
 
-        return this.childNodeParser.createType(indexSignature.type, context) ?? this.additionalProperties;
+        return this.childNodeParser.createType(indexSignature.type!, context) ?? this.additionalProperties;
     }
 
     /**
@@ -119,10 +120,10 @@ export class TypeLiteralNodeParser implements SubNodeParser {
 
     protected getPropertyName(propertyName: ts.PropertyName): string {
         if (propertyName.kind === ts.SyntaxKind.ComputedPropertyName) {
-            const symbol = this.typeChecker.getSymbolAtLocation(propertyName);
+            const symbol = getSymbolAtLocation(this.typeChecker, propertyName);
 
             if (symbol) {
-                return symbol.getName();
+                return symbol.name;
             }
         }
 
@@ -130,11 +131,9 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             return propertyName.getText();
         } catch {
             // When propertyName was programmatically created, it doesn't have a source file.
-            // Then, getText() will throw an error. But, for programmatically created nodes,`
-            // `escapedText` or `text` is available.
-            // Only `text` will be available when propertyName contains strange characters and it cannot be escaped
-            // or if it is a number.
-            return ((propertyName as ts.Identifier).escapedText as string) ?? (propertyName as ts.StringLiteral).text;
+            // Then, getText() will throw an error. But, for programmatically created nodes,
+            // `text` is available.
+            return (propertyName as ts.Identifier | ts.StringLiteral).text;
         }
     }
 }

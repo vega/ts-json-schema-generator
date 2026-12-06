@@ -7,7 +7,7 @@ import path from "node:path";
 import type { TestFn } from "node:test";
 import stringify from "safe-stable-stringify";
 import { t } from "try";
-import type ts from "typescript";
+import type { Program } from "typescript/sync";
 import type { FormatterAugmentor } from "../factory/formatter";
 import { createFormatter } from "../factory/formatter";
 import { createGenerator } from "../factory/generator.js";
@@ -46,7 +46,7 @@ export function assertConfigSchema(
         }
 
         const [ok, error, generator] = t(() => {
-            const program: ts.Program = createProgram(config);
+            const program: Program = createProgram(config);
             return new SchemaGenerator(
                 program,
                 createParser(program, config, parserAugmentor),

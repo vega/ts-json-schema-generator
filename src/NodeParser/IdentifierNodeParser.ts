@@ -1,4 +1,6 @@
-import ts from "typescript";
+import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -10,7 +12,7 @@ import { UnknownNodeError } from "../Error/Errors.js";
 export class IdentifierNodeParser implements SubNodeParser {
     constructor(
         private readonly childNodeParser: NodeParser,
-        private readonly checker: ts.TypeChecker,
+        private readonly checker: Checker,
     ) {}
 
     supportsNode(node: ts.Identifier): boolean {
@@ -23,7 +25,7 @@ export class IdentifierNodeParser implements SubNodeParser {
             throw new UnknownNodeError(node);
         }
 
-        const decl = symbol.valueDeclaration;
+        const decl = getValueDeclaration(symbol);
         if (
             decl &&
             ts.isVariableDeclaration(decl) &&

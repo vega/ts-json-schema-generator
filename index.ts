@@ -152,7 +152,11 @@ export * from "./src/NodeParser/VoidTypeNodeParser.js";
 
 export * from "./src/SchemaGenerator.js";
 
+export * from "./src/TypeParser.js";
+export * from "./src/TypeParser/AnnotatedTypeParser.js";
+export * from "./src/TypeParser/CheckerTypeParser.js";
+
 export * from "./factory/index.js";
 
-import ts from "typescript";
-export { ts };
+export * as ts from "typescript/ast";
+export * as tsApi from "typescript/sync";

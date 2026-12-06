@@ -1,7 +1,21 @@
+import { registerHooks } from "node:module";
 import eslint from "@eslint/js";
 import globals from "globals";
-import tseslint from "typescript-eslint";
 import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
+
+// typescript-eslint needs the JavaScript compiler API, which TypeScript 7 does not ship. Its `typescript` imports
+// resolve to the copy that is installed as `typescript-6`.
+registerHooks({
+    resolve(specifier, context, nextResolve) {
+        if (specifier === "typescript" || specifier.startsWith("typescript/")) {
+            specifier = specifier.replace("typescript", "typescript-6");
+        }
+        return nextResolve(specifier, context);
+    },
+});
+
+// Has to be loaded after the hook above is registered, so it cannot be a static import.
+const { default: tseslint } = await import("typescript-eslint");
 
 /** @type {import('@types/eslint').Linter.Config[]} */
 export default tseslint.config(
