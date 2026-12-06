@@ -17,7 +17,9 @@ import { createProgram } from "../factory/program";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { DEFAULT_CONFIG } from "../src/Config.js";
 import { BaseError } from "../src/Error/BaseError.js";
+import type { NodeParser } from "../src/NodeParser.js";
 import { SchemaGenerator } from "../src/SchemaGenerator.js";
+import type { TypeFormatter } from "../src/TypeFormatter.js";
 
 const validator = new Ajv({ discriminator: true });
 addFormats(validator);
@@ -25,6 +27,23 @@ addFormats(validator);
 const baseValidPath = "test/valid-data";
 const baseConfigPath = "test/config";
 const baseInvalidPath = "test/invalid-data";
+
+/**
+ * Creates a generator that disposes the program, and disposes the program right away if the generator cannot be
+ * created.
+ */
+function createOwningGenerator(
+    program: Program,
+    createParts: (program: Program) => [NodeParser, TypeFormatter, Config?],
+): SchemaGenerator {
+    try {
+        const [parser, formatter, config] = createParts(program);
+        return new SchemaGenerator(program, parser, formatter, config, true);
+    } catch (error) {
+        program.dispose();
+        throw error;
+    }
+}
 
 export function assertConfigSchema(
     name: string,
@@ -45,15 +64,13 @@ export function assertConfigSchema(
             config.path = path.resolve(baseConfigPath, name, "*.ts");
         }
 
-        const [ok, error, generator] = t(() => {
-            const program: Program = createProgram(config);
-            return new SchemaGenerator(
-                program,
+        const [ok, error, generator] = t(() =>
+            createOwningGenerator(createProgram(config), (program) => [
                 createParser(program, config, parserAugmentor),
                 createFormatter(config, formatterAugmentor),
                 config,
-            );
-        });
+            ]),
+        );
 
         if (!ok) {
             if (error instanceof BaseError) {
@@ -63,7 +80,8 @@ export function assertConfigSchema(
             throw error;
         }
 
-        const schema = generator.createSchema(config.type);
+        using disposable = generator;
+        const schema = disposable.createSchema(config.type);
         const schemaFile = path.resolve(baseConfigPath, name, "schema.json");
 
         if (process.env.UPDATE_SCHEMA) {
@@ -107,10 +125,12 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
             skipTypeCheck: !!process.env.FAST_TEST,
         };
 
-        const [ok, error, generator] = t(() => {
-            const program = createProgram(config);
-            return new SchemaGenerator(program, createParser(program, config), createFormatter(config));
-        });
+        const [ok, error, generator] = t(() =>
+            createOwningGenerator(createProgram(config), (program) => [
+                createParser(program, config),
+                createFormatter(config),
+            ]),
+        );
 
         if (!ok) {
             if (error instanceof BaseError) {
@@ -120,7 +140,8 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
             throw error;
         }
 
-        assert.throws(() => generator.createSchema(type), { message });
+        using disposable = generator;
+        assert.throws(() => disposable.createSchema(type), { message });
     };
 }
 
@@ -171,7 +192,8 @@ export function assertValidSchema(
             throw error;
         }
 
-        const schema = generator.createSchema(config.type);
+        using disposable = generator;
+        const schema = disposable.createSchema(config.type);
         const schemaFile = path.resolve(baseValidPath, relativePath, "schema.json");
 
         if (process.env.UPDATE_SCHEMA) {

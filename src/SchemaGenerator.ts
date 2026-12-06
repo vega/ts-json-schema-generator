@@ -19,13 +19,34 @@ import { getDeclarations } from "./Utils/symbolDeclarations.js";
 import { getFullyQualifiedName } from "./Utils/checkerCache.js";
 import { getLocalFullName } from "./Utils/getLocalFullName.js";
 
-export class SchemaGenerator {
+export class SchemaGenerator implements Disposable {
+    /**
+     * @param ownsProgram Whether disposing the generator also disposes the program. `createGenerator` sets this for
+     *   the programs that it creates.
+     */
     public constructor(
         protected readonly program: Program,
         protected readonly nodeParser: NodeParser,
         protected readonly typeFormatter: TypeFormatter,
         protected readonly config?: Config,
+        protected readonly ownsProgram = false,
     ) {}
+
+    public dispose(): void {
+        if (!this.ownsProgram) {
+            return;
+        }
+
+        try {
+            this.program.dispose();
+        } catch {
+            // The compiler process is already gone, which releases the program as well.
+        }
+    }
+
+    public [Symbol.dispose](): void {
+        this.dispose();
+    }
 
     public createSchema(fullNames?: string | string[]): Schema {
         const rootNodes = this.getRootNodes(castArray(fullNames));

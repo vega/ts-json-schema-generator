@@ -13,7 +13,7 @@ const SOURCE = path.resolve(__dirname, "./source.ts");
 
 describe("sourceless-nodes", () => {
     it("tests creating json schemas with types that are not written down in a source file", () => {
-        const program = createProgram({ ...DEFAULT_CONFIG, path: SOURCE, skipTypeCheck: true });
+        using program = createProgram({ ...DEFAULT_CONFIG, path: SOURCE, skipTypeCheck: true });
         const parser = createParser(program, DEFAULT_CONFIG);
         const typeParser = createTypeParser(program, DEFAULT_CONFIG, parser);
         const typeChecker = program.getProject().checker;
