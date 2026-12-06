@@ -160,3 +160,4 @@ export * from "./factory/index.js";
 
 export * as ts from "typescript/ast";
 export * as tsApi from "typescript/sync";
+export * as tsFs from "typescript/fs";

@@ -237,16 +237,16 @@ The generator is built on the API of the native TypeScript compiler, which is sp
 
 - `ts` is [`typescript/ast`](https://www.npmjs.com/package/typescript) with the syntax tree: `ts.Node`, `ts.SyntaxKind` and type guards like `ts.isInterfaceDeclaration`.
 - `tsApi` is `typescript/sync` with the program and the type checker: `tsApi.API`, `tsApi.Program`, `tsApi.Checker`.
+- `tsFs` is `typescript/fs` with in-memory file systems: `tsFs.createFileSystemWithLib`, `tsFs.createFileSystemLayer`.
 
 `createProgram(config)` creates a `tsApi.Program`. To use your own program, for example one with an in-memory file system, create it with an `API` session and pass it as `tsProgram` in the config:
 
 ```ts
-import { createGenerator, tsApi } from "ts-json-schema-generator";
-import { createFileSystemWithLib } from "typescript/fs";
+import { createGenerator, tsApi, tsFs } from "ts-json-schema-generator";
 
 using api = new tsApi.API();
 using snapshot = api.createSnapshot({
-    fileSystem: createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
+    fileSystem: tsFs.createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
     createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
 });
 const [tsProgram] = snapshot.operation.createdPrograms;

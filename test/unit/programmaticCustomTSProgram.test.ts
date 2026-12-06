@@ -1,7 +1,6 @@
 import assert from "node:assert";
 import { it } from "node:test";
-import { createFileSystemWithLib } from "typescript/fs";
-import { API } from "typescript/sync";
+import { tsApi, tsFs } from "../../index";
 import { createGenerator } from "../../factory/generator";
 import type { Config } from "../../src/Config";
 
@@ -17,9 +16,9 @@ it("Can generate a schema from a vfs", () => {
     `;
 
     // The files of the program only exist in memory. Only the default library is read from the file system.
-    using api = new API();
+    using api = new tsApi.API();
     using snapshot = api.createSnapshot({
-        fileSystem: createFileSystemWithLib([["/schema.ts", tsInterface]]),
+        fileSystem: tsFs.createFileSystemWithLib([["/schema.ts", tsInterface]]),
         createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
     });
     const [program] = snapshot.operation.createdPrograms;
