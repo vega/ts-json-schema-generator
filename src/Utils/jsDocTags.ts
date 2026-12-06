@@ -200,8 +200,15 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
     }));
 }
 
+function hasInheritDocTag(declaration: ts.Node): boolean {
+    return ts
+        .getJSDocTags(declaration)
+        .some((tag) => tag.tagName.text === "inheritDoc" || tag.tagName.text === "inheritdoc");
+}
+
 /**
- * Members of classes and interfaces without a comment inherit the comment of the member that they override.
+ * Members of classes and interfaces without a comment, or with an `@inheritDoc` tag, inherit the comment of the member
+ * that they override.
  * Returns `undefined` if the node does not declare a symbol.
  */
 export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
@@ -239,9 +246,11 @@ function getInheritedDocumentationComment(
     }
     seen.add(key);
 
+    const ownComment = getOwnDocumentationComment(declarations, checker);
     const comment =
-        getOwnDocumentationComment(declarations, checker) ||
-        getBaseDocumentationComment(declarations, name, checker, seen);
+        ownComment && !declarations.some(hasInheritDocTag)
+            ? ownComment
+            : [getBaseDocumentationComment(declarations, name, checker, seen), ownComment].filter(Boolean).join(" \n ");
     commentCache.set(key, comment);
 
     return comment;
