@@ -245,7 +245,7 @@ import { createGenerator, tsApi } from "ts-json-schema-generator";
 import { createFileSystemWithLib } from "typescript/fs";
 
 using api = new tsApi.API();
-const snapshot = api.createSnapshot({
+using snapshot = api.createSnapshot({
     fileSystem: createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
     createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
 });

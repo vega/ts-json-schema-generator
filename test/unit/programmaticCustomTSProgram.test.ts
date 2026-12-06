@@ -18,7 +18,7 @@ it("Can generate a schema from a vfs", () => {
 
     // The files of the program only exist in memory. Only the default library is read from the file system.
     using api = new API();
-    const snapshot = api.createSnapshot({
+    using snapshot = api.createSnapshot({
         fileSystem: createFileSystemWithLib([["/schema.ts", tsInterface]]),
         createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
     });
