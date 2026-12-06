@@ -1,0 +1,324 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "nested": {
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "additionalProperties": false,
+              "properties": {
+                "next": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "next": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "next": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "next": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "next": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "next": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "next": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "next": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "next": {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "next": {},
+                                                    "value": {
+                                                      "items": {
+                                                        "items": {
+                                                          "items": {
+                                                            "items": {
+                                                              "items": {
+                                                                "items": {
+                                                                  "items": {
+                                                                    "items": {
+                                                                      "items": {
+                                                                        "items": {
+                                                                          "type": "string"
+                                                                        },
+                                                                        "type": "array"
+                                                                      },
+                                                                      "type": "array"
+                                                                    },
+                                                                    "type": "array"
+                                                                  },
+                                                                  "type": "array"
+                                                                },
+                                                                "type": "array"
+                                                              },
+                                                              "type": "array"
+                                                            },
+                                                            "type": "array"
+                                                          },
+                                                          "type": "array"
+                                                        },
+                                                        "type": "array"
+                                                      },
+                                                      "type": "array"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "value",
+                                                    "next"
+                                                  ],
+                                                  "type": "object"
+                                                },
+                                                "value": {
+                                                  "items": {
+                                                    "items": {
+                                                      "items": {
+                                                        "items": {
+                                                          "items": {
+                                                            "items": {
+                                                              "items": {
+                                                                "items": {
+                                                                  "items": {
+                                                                    "type": "string"
+                                                                  },
+                                                                  "type": "array"
+                                                                },
+                                                                "type": "array"
+                                                              },
+                                                              "type": "array"
+                                                            },
+                                                            "type": "array"
+                                                          },
+                                                          "type": "array"
+                                                        },
+                                                        "type": "array"
+                                                      },
+                                                      "type": "array"
+                                                    },
+                                                    "type": "array"
+                                                  },
+                                                  "type": "array"
+                                                }
+                                              },
+                                              "required": [
+                                                "value",
+                                                "next"
+                                              ],
+                                              "type": "object"
+                                            },
+                                            "value": {
+                                              "items": {
+                                                "items": {
+                                                  "items": {
+                                                    "items": {
+                                                      "items": {
+                                                        "items": {
+                                                          "items": {
+                                                            "items": {
+                                                              "type": "string"
+                                                            },
+                                                            "type": "array"
+                                                          },
+                                                          "type": "array"
+                                                        },
+                                                        "type": "array"
+                                                      },
+                                                      "type": "array"
+                                                    },
+                                                    "type": "array"
+                                                  },
+                                                  "type": "array"
+                                                },
+                                                "type": "array"
+                                              },
+                                              "type": "array"
+                                            }
+                                          },
+                                          "required": [
+                                            "value",
+                                            "next"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "value": {
+                                          "items": {
+                                            "items": {
+                                              "items": {
+                                                "items": {
+                                                  "items": {
+                                                    "items": {
+                                                      "items": {
+                                                        "type": "string"
+                                                      },
+                                                      "type": "array"
+                                                    },
+                                                    "type": "array"
+                                                  },
+                                                  "type": "array"
+                                                },
+                                                "type": "array"
+                                              },
+                                              "type": "array"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        }
+                                      },
+                                      "required": [
+                                        "value",
+                                        "next"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    "value": {
+                                      "items": {
+                                        "items": {
+                                          "items": {
+                                            "items": {
+                                              "items": {
+                                                "items": {
+                                                  "type": "string"
+                                                },
+                                                "type": "array"
+                                              },
+                                              "type": "array"
+                                            },
+                                            "type": "array"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "type": "array"
+                                    }
+                                  },
+                                  "required": [
+                                    "value",
+                                    "next"
+                                  ],
+                                  "type": "object"
+                                },
+                                "value": {
+                                  "items": {
+                                    "items": {
+                                      "items": {
+                                        "items": {
+                                          "items": {
+                                            "type": "string"
+                                          },
+                                          "type": "array"
+                                        },
+                                        "type": "array"
+                                      },
+                                      "type": "array"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "next"
+                              ],
+                              "type": "object"
+                            },
+                            "value": {
+                              "items": {
+                                "items": {
+                                  "items": {
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "type": "array"
+                                  },
+                                  "type": "array"
+                                },
+                                "type": "array"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "required": [
+                            "value",
+                            "next"
+                          ],
+                          "type": "object"
+                        },
+                        "value": {
+                          "items": {
+                            "items": {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            },
+                            "type": "array"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "next"
+                      ],
+                      "type": "object"
+                    },
+                    "value": {
+                      "items": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "value",
+                    "next"
+                  ],
+                  "type": "object"
+                },
+                "value": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "value",
+                "next"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value",
+            "next"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "nested"
+      ],
+      "type": "object"
+    }
+  }
+}

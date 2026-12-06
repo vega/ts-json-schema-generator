@@ -51,6 +51,7 @@ import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
  */
 export class CheckerTypeParser implements TypeParser {
     protected circular = new Map<string, ReferenceType>();
+    protected structureDepth = new Map<string, number>();
 
     public constructor(
         protected typeChecker: Checker,
@@ -209,10 +210,20 @@ export class CheckerTypeParser implements TypeParser {
             return circular;
         }
 
+        // Each instantiation of a generic anonymous type is a new type, so a type that nests itself with growing type
+        // arguments never hits `circular`. Like the TypeScript node builder, instantiations of the same declaration
+        // are counted by symbol and cut off with `any` past a depth of 10.
+        const depthKey = symbol ? `symbol-${symbol.id}` : `type-${type.id}`;
+        const depth = this.structureDepth.get(depthKey) ?? 0;
+        if (depth > 10) {
+            return new AnyType();
+        }
+
         const reference = new ReferenceType();
         reference.setId(id);
         reference.setName(id);
         this.circular.set(id, reference);
+        this.structureDepth.set(depthKey, depth + 1);
 
         try {
             const result = this.createStructureType(type, id, node, context);
@@ -220,6 +231,7 @@ export class CheckerTypeParser implements TypeParser {
             return result;
         } finally {
             this.circular.delete(id);
+            this.structureDepth.set(depthKey, depth);
         }
     }
 
