@@ -21,6 +21,12 @@ export interface MyObject {
      */
     afterTag: number;
     /**
+     * Text.
+     * @title Title
+     * @@custom value
+     */
+    afterTextTag: string;
+    /**
      * @@custom value
      */
     withoutText: string;

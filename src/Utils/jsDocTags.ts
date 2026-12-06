@@ -199,14 +199,22 @@ function maskCodeSpans(text: string): string {
  * parse it as a tag, so it stays in that text.
  */
 function cutAtDoubleAtTag(text: string): string {
+    if (!text.includes("@@")) {
+        return text;
+    }
+
+    // TypeScript 6 trimmed the text in front of a tag, including the line break before it.
     const index = maskCodeSpans(text).search(/(?<=^|\s)@@/);
-    return index === -1 ? text : text.slice(0, index);
+    return index === -1 ? text : text.slice(0, index).trimEnd();
 }
 
 function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
-    const text = getJsDocText(jsDoc)
-        .replace(/^\/\*\*|\*\/$/g, "")
-        .replace(/^[ \t]*\*?/gm, "");
+    const comment = getJsDocText(jsDoc);
+    if (!comment.includes("@@")) {
+        return [];
+    }
+
+    const text = comment.replace(/^\/\*\*|\*\/$/g, "").replace(/^[ \t]*\*?/gm, "");
     // Like TypeScript, an `@` after whitespace and before non-whitespace starts a tag.
     const starts = [...maskCodeSpans(text).matchAll(/(?<=^|\s)@(?=\S)/g)].map((match) => match.index);
     const infos: JsDocTagInfo[] = [];

@@ -12,6 +12,13 @@
           "minimum": 1,
           "type": "number"
         },
+        "afterTextTag": {
+          "custom": "value",
+          "description": "Text.",
+          "markdownDescription": "Text.",
+          "title": "Title",
+          "type": "string"
+        },
         "inline": {
           "custom": "value",
           "description": "Text.",
@@ -45,6 +52,7 @@
         "multiLine",
         "inline",
         "afterTag",
+        "afterTextTag",
         "withoutText",
         "notTags"
       ],
