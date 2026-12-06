@@ -15,6 +15,7 @@ import { isNodeHidden } from "../Utils/isHidden.js";
 import { isPublic, isStatic } from "../Utils/modifiers.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { isSymbolKey } from "../Utils/isSymbolKey.js";
 
 function isOptional(
     member: ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration,
@@ -143,6 +144,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 return members;
             }, [] as Member[])
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name as ts.PropertyName)))
             .reduce<ObjectProperty[]>((entries, member) => {
                 let memberType: BaseType | undefined;
 
