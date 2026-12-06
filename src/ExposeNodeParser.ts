@@ -11,7 +11,7 @@ export class ExposeNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: ts.TypeChecker,
         protected subNodeParser: SubNodeParser,
-        protected expose: "all" | "none" | "export",
+        protected expose: "all" | "none" | "export" | string[],
         protected jsDoc: "none" | "extended" | "basic",
     ) {}
 
@@ -34,6 +34,12 @@ export class ExposeNodeParser implements SubNodeParser {
             return node.kind !== ts.SyntaxKind.TypeLiteral;
         } else if (this.expose === "none") {
             return false;
+        } else if (Array.isArray(this.expose)) {
+            if (node.kind === ts.SyntaxKind.TypeLiteral) {
+                return false;
+            }
+            const symbol = symbolAtNode(node);
+            return symbol ? this.expose.includes(symbol.getName()) : false;
         } else if (this.jsDoc !== "none" && hasJsDocTag(node, "internal")) {
             return false;
         }

@@ -207,10 +207,10 @@ export class SchemaGenerator {
             ts.isEnumDeclaration(node) ||
             ts.isTypeAliasDeclaration(node)
         ) {
-            if (
-                (this.config?.expose === "all" || this.isExportType(node)) &&
-                !this.isGenericType(node as ts.TypeAliasDeclaration)
-            ) {
+            const isExposed = Array.isArray(this.config?.expose)
+                ? this.config.expose.includes(this.getFullName(node, typeChecker))
+                : this.config?.expose === "all" || this.isExportType(node);
+            if (isExposed && !this.isGenericType(node as ts.TypeAliasDeclaration)) {
                 allTypes.set(this.getFullName(node, typeChecker), node);
                 return;
             }
