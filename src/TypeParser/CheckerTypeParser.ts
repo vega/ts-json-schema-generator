@@ -14,7 +14,9 @@ import {
 import type { FunctionOptions } from "../Config.js";
 import { UnknownNodeError } from "../Error/Errors.js";
 import { Context, type NodeParser } from "../NodeParser.js";
+import { createIndexedAccessType } from "../NodeParser/IndexedAccessTypeNodeParser.js";
 import { createIntersectionType } from "../NodeParser/IntersectionNodeParser.js";
+import { createKeyofType } from "../NodeParser/TypeOperatorNodeParser.js";
 import { createObjectFromEnum } from "../NodeParser/TypeofNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AnyType } from "../Type/AnyType.js";
@@ -36,7 +38,7 @@ import { SymbolType } from "../Type/SymbolType.js";
 import { TupleType } from "../Type/TupleType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
-import { UnknownType } from "../Type/UnknownType.js";
+import { isErroredUnknownType, UnknownType } from "../Type/UnknownType.js";
 import { VoidType } from "../Type/VoidType.js";
 import type { TypeParser } from "../TypeParser.js";
 import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFromSymbol.js";
@@ -105,7 +107,31 @@ export class CheckerTypeParser implements TypeParser {
         if (type.isTypeParameter()) {
             const name = type.getSymbol()?.name;
             return (name !== undefined ? context.getArgument(name) : undefined) ?? new UnknownType(true);
-        } else if (type.isObjectType()) {
+        } else if (type.isIndexType()) {
+            const target = this.createType(type.getTarget(), node, context);
+            if (!isErroredUnknownType(target)) {
+                return createKeyofType(target);
+            }
+        } else if (type.isIndexedAccessType()) {
+            const objectType = this.createType(type.getObjectType(), node, context);
+            const indexType = this.createType(type.getIndexType(), node, context);
+            if (!isErroredUnknownType(objectType) && !isErroredUnknownType(indexType)) {
+                return createIndexedAccessType(objectType, indexType, node);
+            }
+        } else if (type.isMappedType() && type.getConstraintType().flags & TypeFlags.Instantiable) {
+            const symbol = type.getSymbol();
+            const mappedType = this.createTypeFromDeclaration(type, symbol && getTypeDeclaration(symbol), context);
+            if (mappedType) {
+                return mappedType;
+            }
+        } else if (type.isConditionalType()) {
+            const conditionalType = this.createTypeFromDeclaration(type, type.getRoot().node.resolve(), context);
+            if (conditionalType) {
+                return conditionalType;
+            }
+        }
+
+        if (type.isObjectType()) {
             return this.createObjectType(type, node, context);
         } else if (type.isUnionType()) {
             return this.createUnionType(type, node, context);
@@ -122,6 +148,27 @@ export class CheckerTypeParser implements TypeParser {
         }
 
         return new UnknownType(true);
+    }
+
+    /**
+     * Generic mapped and conditional types are created from their declaration, so that the node parsers resolve their
+     * type parameters with the type arguments of the context. Instantiations of a declaration, like the return type of
+     * a generic function, refer to other type parameters than the declaration does and are left out.
+     */
+    protected createTypeFromDeclaration(
+        type: Type,
+        declaration: ts.Node | undefined,
+        context: Context,
+    ): BaseType | undefined {
+        if (!declaration || !ts.isTypeNode(declaration)) {
+            return undefined;
+        }
+
+        if (this.typeChecker.getTypeFromTypeNode(declaration).id !== type.id) {
+            return undefined;
+        }
+
+        return this.childNodeParser.createType(declaration, context);
     }
 
     protected createEnumType(type: Type, node: ts.Node): BaseType {

@@ -24,6 +24,23 @@ function hasTypedAdditionalProperties(type: ObjectType): boolean {
     });
 }
 
+export function createKeyofType(type: BaseType): BaseType {
+    const derefed = derefType(type);
+    if (derefed instanceof ArrayType) {
+        return new NumberType();
+    }
+    const keys = getTypeKeys(type);
+    if (derefed instanceof ObjectType && hasTypedAdditionalProperties(derefed)) {
+        return new UnionType([...keys, new StringType()]);
+    }
+
+    if (keys.length === 1) {
+        return keys[0];
+    }
+
+    return new UnionType(keys);
+}
+
 export class TypeOperatorNodeParser implements SubNodeParser {
     public constructor(protected childNodeParser: NodeParser) {}
 
@@ -38,18 +55,7 @@ export class TypeOperatorNodeParser implements SubNodeParser {
         if (node.operator === ts.SyntaxKind.ReadonlyKeyword && derefed) {
             return derefed;
         }
-        if (derefed instanceof ArrayType) {
-            return new NumberType();
-        }
-        const keys = getTypeKeys(type);
-        if (derefed instanceof ObjectType && hasTypedAdditionalProperties(derefed)) {
-            return new UnionType([...keys, new StringType()]);
-        }
 
-        if (keys.length === 1) {
-            return keys[0];
-        }
-
-        return new UnionType(keys);
+        return createKeyofType(type);
     }
 }
