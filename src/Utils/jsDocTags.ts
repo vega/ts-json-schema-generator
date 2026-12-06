@@ -131,7 +131,7 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
         }
 
         for (const tag of tags) {
-            infos.push({ name: tag.tagName.text, text: renderJsDocComment(tag.comment, "") });
+            infos.push({ name: tag.tagName.text, text: renderJsDocTagText(tag) });
         }
 
         for (const node of ts.getJSDocCommentsAndTags(declaration)) {
@@ -142,6 +142,49 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
     }
 
     return infos;
+}
+
+/**
+ * Renders the text of a tag like `JSDocTagInfo.text` of TypeScript 6, which kept the names and types that are parsed
+ * out of the comment of some tags.
+ */
+function renderJsDocTagText(tag: ts.JSDocTag): string {
+    const comment = renderJsDocComment(tag.comment, "");
+    let prefix: string | undefined;
+
+    switch (tag.kind) {
+        case ts.SyntaxKind.JSDocThrowsTag:
+        case ts.SyntaxKind.JSDocTypeTag:
+        case ts.SyntaxKind.JSDocSatisfiesTag:
+            prefix = (tag as ts.JSDocThrowsTag | ts.JSDocTypeTag | ts.JSDocSatisfiesTag).typeExpression?.getText();
+            break;
+        case ts.SyntaxKind.JSDocImplementsTag:
+        case ts.SyntaxKind.JSDocAugmentsTag:
+            prefix = (tag as ts.JSDocImplementsTag | ts.JSDocAugmentsTag).className.getText();
+            break;
+        case ts.SyntaxKind.JSDocSeeTag:
+            prefix = (tag as ts.JSDocSeeTag).nameExpression?.getText();
+            break;
+        case ts.SyntaxKind.JSDocParameterTag:
+        case ts.SyntaxKind.JSDocPropertyTag:
+        case ts.SyntaxKind.JSDocTypedefTag:
+        case ts.SyntaxKind.JSDocCallbackTag:
+            prefix = (tag as ts.JSDocParameterOrPropertyTag | ts.JSDocTypedefTag | ts.JSDocCallbackTag).name?.getText();
+            break;
+        case ts.SyntaxKind.JSDocTemplateTag: {
+            const { constraint, typeParameters } = tag as ts.JSDocTemplateTag;
+            const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
+            prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
+            break;
+        }
+    }
+
+    if (prefix === undefined || !comment) {
+        return prefix ?? comment;
+    }
+
+    // `@see https://example.com` is parsed as the name `https` followed by the comment `://example.com`.
+    return /^https?$/.test(prefix) ? prefix + comment : `${prefix} ${comment}`;
 }
 
 /**

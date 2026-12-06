@@ -1,0 +1,79 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "augments": {
+          "augments": "Foo text",
+          "type": "string"
+        },
+        "implements": {
+          "implements": "Foo text",
+          "type": "string"
+        },
+        "param": {
+          "param": "p the p",
+          "type": "string"
+        },
+        "returns": {
+          "returns": "the result",
+          "type": "string"
+        },
+        "satisfies": {
+          "satisfies": "{Foo} text",
+          "type": "string"
+        },
+        "seeLink": {
+          "see": "{@link Foo } for details",
+          "type": "string"
+        },
+        "seeName": {
+          "see": "Foo",
+          "type": "string"
+        },
+        "seeQualifiedName": {
+          "see": "Foo.bar some text",
+          "type": "string"
+        },
+        "seeUrl": {
+          "see": "https://example.com/a?b=c",
+          "type": "string"
+        },
+        "template": {
+          "template": "{string} T, U text",
+          "type": "string"
+        },
+        "throwsText": {
+          "throws": "when y",
+          "type": "string"
+        },
+        "throwsType": {
+          "throws": "{Error}",
+          "type": "string"
+        },
+        "throwsTypeAndText": {
+          "throws": "{Error} when x",
+          "type": "string"
+        }
+      },
+      "required": [
+        "seeName",
+        "seeQualifiedName",
+        "seeLink",
+        "seeUrl",
+        "throwsTypeAndText",
+        "throwsType",
+        "throwsText",
+        "satisfies",
+        "param",
+        "returns",
+        "template",
+        "augments",
+        "implements"
+      ],
+      "type": "object"
+    }
+  }
+}
