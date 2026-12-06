@@ -342,6 +342,9 @@ export class CheckerTypeParser implements TypeParser {
         let hasRequiredNever = false;
 
         const objectProperties = properties
+            // Symbol keys, such as `[Symbol.iterator]`, have internal names like `__@iterator@123` and cannot be
+            // expressed in JSON.
+            .filter((property) => !property.escapedName.startsWith("__@"))
             .map((property) => {
                 return new ObjectProperty(
                     property.name,
