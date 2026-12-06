@@ -42,6 +42,7 @@ import { isErroredUnknownType, UnknownType } from "../Type/UnknownType.js";
 import { VoidType } from "../Type/VoidType.js";
 import type { TypeParser } from "../TypeParser.js";
 import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFromSymbol.js";
+import { derefType } from "../Utils/derefType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { notNever } from "../Utils/notNever.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
@@ -51,6 +52,17 @@ import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
  * parser, so that they are the same types as when they are referenced in the source code. All other types are
  * created from their structure.
  */
+/**
+ * `createIndexedAccessType` throws for other index types, like an intersection from `T[K & keyof T]`. Those fall back
+ * to the constraint instead.
+ */
+function isIndexType(type: BaseType): boolean {
+    const index = derefType(type);
+    return index instanceof UnionType
+        ? index.getTypes().every(isIndexType)
+        : index instanceof LiteralType || index instanceof StringType || index instanceof NumberType;
+}
+
 export class CheckerTypeParser implements TypeParser {
     protected circular = new Map<string, ReferenceType>();
     protected structureDepth = new Map<string, number>();
@@ -115,7 +127,7 @@ export class CheckerTypeParser implements TypeParser {
         } else if (type.isIndexedAccessType()) {
             const objectType = this.createType(type.getObjectType(), node, context);
             const indexType = this.createType(type.getIndexType(), node, context);
-            if (!isErroredUnknownType(objectType) && !isErroredUnknownType(indexType)) {
+            if (!isErroredUnknownType(objectType) && isIndexType(indexType)) {
                 return createIndexedAccessType(objectType, indexType, node);
             }
         } else if (type.isMappedType() && type.getConstraintType().flags & TypeFlags.Instantiable) {
@@ -125,7 +137,15 @@ export class CheckerTypeParser implements TypeParser {
                 return mappedType;
             }
         } else if (type.isConditionalType()) {
-            const conditionalType = this.createTypeFromDeclaration(type, type.getRoot().node.resolve(), context);
+            const root = type.getRoot();
+            const parameters = context.getParameters();
+            const bound = root.outerTypeParameters.every((p) => {
+                const name = p.getSymbol()?.name;
+                return name !== undefined && parameters.includes(name);
+            });
+            const conditionalType = bound
+                ? this.createTypeFromDeclaration(type, root.node.resolve(), context)
+                : undefined;
             if (conditionalType) {
                 return conditionalType;
             }
@@ -168,7 +188,17 @@ export class CheckerTypeParser implements TypeParser {
             return undefined;
         }
 
-        return this.childNodeParser.createType(declaration, context);
+        const depthKey = `declaration-${declaration.getSourceFile().fileName}-${declaration.pos}`;
+        const depth = this.structureDepth.get(depthKey) ?? 0;
+        if (depth > 10) {
+            return new AnyType();
+        }
+        this.structureDepth.set(depthKey, depth + 1);
+        try {
+            return this.childNodeParser.createType(declaration, context);
+        } finally {
+            this.structureDepth.set(depthKey, depth);
+        }
     }
 
     protected createEnumType(type: Type, node: ts.Node): BaseType {
