@@ -1,7 +1,8 @@
 import * as ts from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
-import type { Checker, Symbol as TsSymbol } from "typescript/sync";
-import { getSymbolAtLocation } from "./checkerCache.js";
+import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
+import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
+import { symbolAtNode } from "./symbolAtNode.js";
 import { getDeclarations } from "./symbolDeclarations.js";
 
 export interface JsDocTagInfo {
@@ -9,8 +10,68 @@ export interface JsDocTagInfo {
     text: string;
 }
 
-const tagsCache = new WeakMap<TsSymbol, readonly JsDocTagInfo[]>();
-const commentCache = new WeakMap<TsSymbol, string>();
+const tagsCache = new WeakMap<TsSymbol | ts.Node, readonly JsDocTagInfo[]>();
+const commentCache = new WeakMap<TsSymbol | ts.Node, string>();
+const memberNamesCache = new WeakMap<ts.Node, Map<string, number>>();
+
+/**
+ * How often each name is declared. Empty if the name of a member is not known from the syntax tree.
+ */
+function getMemberNames(owner: ts.InterfaceDeclaration | ts.TypeLiteralNode): Map<string, number> {
+    let names = memberNamesCache.get(owner);
+
+    if (!names) {
+        names = new Map();
+
+        for (const member of owner.members) {
+            const name = (member as ts.Node & { name?: ts.Node }).name;
+
+            if (!name) {
+                continue;
+            } else if (!ts.isIdentifier(name) && !ts.isStringLiteral(name) && !ts.isNumericLiteral(name)) {
+                names.clear();
+                break;
+            }
+
+            names.set(name.text, (names.get(name.text) ?? 0) + 1);
+        }
+
+        memberNamesCache.set(owner, names);
+    }
+
+    return names;
+}
+
+/**
+ * The documentation of a node that is the only declaration of its symbol can be read without looking up the symbol,
+ * which is a request to the compiler for every property. All declarations of a symbol contribute to its
+ * documentation, so this must not be true for a property that is declared more than once.
+ */
+function isOnlyDeclaration(node: ts.Node): node is ts.PropertySignatureDeclaration {
+    if (!ts.isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
+        return false;
+    }
+
+    const owner = node.parent;
+    const name = node.name;
+
+    if (!ts.isIdentifier(name) && !ts.isStringLiteral(name)) {
+        return false;
+    } else if (ts.isInterfaceDeclaration(owner)) {
+        // An interface can have several declarations that declare the same property, and it can be merged with a
+        // class. Other declarations with the same name, like variables and namespaces, do not declare properties.
+        const owners = getDeclarations(symbolAtNode(owner)).filter(
+            (declaration) => ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration),
+        );
+        if (owners.length !== 1) {
+            return false;
+        }
+    } else if (!ts.isTypeLiteralNode(owner)) {
+        return false;
+    }
+
+    return getMemberNames(owner).get(name.text) === 1;
+}
 
 /**
  * The position of a JSDoc node is the position of the first comment in front of the documented node, so the text of
@@ -23,21 +84,38 @@ export function getJsDocText(jsDoc: ts.JSDoc): string {
     return text.substring(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
-export function getJsDocTags(symbol: TsSymbol): readonly JsDocTagInfo[] {
+export function getJsDocTags(node: ts.Node): readonly JsDocTagInfo[] {
+    let infos = tagsCache.get(node);
+
+    if (!infos) {
+        if (isOnlyDeclaration(node)) {
+            infos = readJsDocTags([node]);
+        } else {
+            const symbol = symbolAtNode(node);
+            infos = symbol ? getSymbolJsDocTags(symbol) : [];
+        }
+
+        tagsCache.set(node, infos);
+    }
+
+    return infos;
+}
+
+function getSymbolJsDocTags(symbol: TsSymbol): readonly JsDocTagInfo[] {
     let infos = tagsCache.get(symbol);
 
     if (!infos) {
-        infos = readJsDocTags(symbol);
+        infos = readJsDocTags(getDeclarations(symbol));
         tagsCache.set(symbol, infos);
     }
 
     return infos;
 }
 
-function readJsDocTags(symbol: TsSymbol): JsDocTagInfo[] {
+function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
     const infos: JsDocTagInfo[] = [];
 
-    for (const declaration of new Set(getDeclarations(symbol))) {
+    for (const declaration of new Set(declarations)) {
         const tags = ts.getJSDocTags(declaration);
 
         // Comments containing @typedef or @callback are not associated with a particular declaration, unless they
@@ -81,32 +159,55 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
 
 /**
  * Members of classes and interfaces without a comment inherit the comment of the member that they override.
+ * Returns `undefined` if the node does not declare a symbol.
  */
-export function getDocumentationComment(symbol: TsSymbol, checker: Checker): string {
-    return getInheritedDocumentationComment(symbol, checker, new Set());
+export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
+    if (isOnlyDeclaration(node)) {
+        const name = (node.name as ts.Identifier | ts.StringLiteral).text;
+        return getInheritedDocumentationComment(node, [node], name, checker, new Set());
+    }
+
+    const symbol = symbolAtNode(node);
+
+    return symbol && getSymbolDocumentationComment(symbol, checker, new Set());
 }
 
-function getInheritedDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol>): string {
-    const cached = commentCache.get(symbol);
+function getSymbolDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol | ts.Node>): string {
+    return getInheritedDocumentationComment(symbol, getDeclarations(symbol), symbol.name, checker, seen);
+}
+
+/**
+ * @param key - The symbol of the declarations, or the only declaration of a symbol that was not looked up.
+ */
+function getInheritedDocumentationComment(
+    key: TsSymbol | ts.Node,
+    declarations: readonly ts.Node[],
+    name: string,
+    checker: Checker,
+    seen: Set<TsSymbol | ts.Node>,
+): string {
+    const cached = commentCache.get(key);
     if (cached !== undefined) {
         return cached;
     }
 
-    if (seen.has(symbol)) {
+    if (seen.has(key)) {
         return "";
     }
-    seen.add(symbol);
+    seen.add(key);
 
-    const comment = getOwnDocumentationComment(symbol, checker) || getBaseDocumentationComment(symbol, checker, seen);
-    commentCache.set(symbol, comment);
+    const comment =
+        getOwnDocumentationComment(declarations, checker) ||
+        getBaseDocumentationComment(declarations, name, checker, seen);
+    commentCache.set(key, comment);
 
     return comment;
 }
 
-function getOwnDocumentationComment(symbol: TsSymbol, checker: Checker): string {
+function getOwnDocumentationComment(declarations: readonly ts.Node[], checker: Checker): string {
     const comments = new Set<string>();
 
-    for (const declaration of new Set(getDeclarations(symbol))) {
+    for (const declaration of new Set(declarations)) {
         // Parameters are documented by their own comments and by the @param tags of their function.
         for (const node of ts.getJSDocCommentsAndTags(declaration)) {
             const comment = renderJsDocComment(node.comment, " ", checker).trimEnd();
@@ -119,8 +220,13 @@ function getOwnDocumentationComment(symbol: TsSymbol, checker: Checker): string 
     return [...comments].join(" \n ");
 }
 
-function getBaseDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol>): string {
-    for (const declaration of getDeclarations(symbol)) {
+function getBaseDocumentationComment(
+    declarations: readonly ts.Node[],
+    name: string,
+    checker: Checker,
+    seen: Set<TsSymbol | ts.Node>,
+): string {
+    for (const declaration of declarations) {
         let owner: ts.Node;
 
         if (ts.isParameterDeclaration(declaration) && ts.isConstructorDeclaration(declaration.parent)) {
@@ -143,8 +249,8 @@ function getBaseDocumentationComment(symbol: TsSymbol, checker: Checker, seen: S
 
         for (const heritageClause of owner.heritageClauses ?? []) {
             for (const baseNode of heritageClause.types) {
-                const baseProperty = checker.getPropertyOfType(checker.getTypeAtLocation(baseNode), symbol.name);
-                const comment = baseProperty && getInheritedDocumentationComment(baseProperty, checker, seen);
+                const baseProperty = checker.getPropertyOfType(getTypeAtLocation(checker, baseNode), name);
+                const comment = baseProperty && getSymbolDocumentationComment(baseProperty, checker, seen);
 
                 if (comment) {
                     return comment;

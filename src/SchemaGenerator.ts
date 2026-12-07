@@ -89,17 +89,14 @@ export class SchemaGenerator {
         const allTypes = new Map<string, ts.Node>();
         const { projectFiles, externalFiles } = this.partitionFiles();
 
-        this.appendTypes(this.getSourceFiles(projectFiles), typeChecker, allTypes, fullName);
+        // Loading a source file is a request to the compiler, so the files that most likely declare the type come
+        // first.
+        for (const fileNames of [this.program.getRootFileNames(), projectFiles, externalFiles]) {
+            this.appendTypes(this.getSourceFiles(fileNames), typeChecker, allTypes, fullName);
 
-        if (allTypes.has(fullName)) {
-            return allTypes.get(fullName)!;
-        }
-
-        // External files are only loaded when the type is not part of the project.
-        this.appendTypes(this.getSourceFiles(externalFiles), typeChecker, allTypes, fullName);
-
-        if (allTypes.has(fullName)) {
-            return allTypes.get(fullName)!;
+            if (allTypes.has(fullName)) {
+                return allTypes.get(fullName)!;
+            }
         }
 
         throw new RootlessError(fullName);

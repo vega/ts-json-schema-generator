@@ -7,6 +7,7 @@ import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
+import { getTypeAtLocation } from "../Utils/checkerCache.js";
 import { getKey } from "../Utils/nodeKey.js";
 
 /**
@@ -50,7 +51,7 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     protected readAwaitedType(node: ts.Node): Type | undefined {
-        const type = this.typeChecker.getTypeAtLocation(node);
+        const type = getTypeAtLocation(this.typeChecker, node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
 
