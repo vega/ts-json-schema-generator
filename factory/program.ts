@@ -18,7 +18,16 @@ import { BuildError } from "../src/Error/Errors.js";
 let defaultApi: API | undefined;
 
 export function getDefaultApi(): API {
-    defaultApi ??= new API();
+    if (!defaultApi) {
+        try {
+            defaultApi = new API();
+        } catch (error) {
+            throw new BuildError({
+                messageText: `Cannot start the TypeScript compiler: ${error instanceof Error ? error.message : String(error)}`,
+            });
+        }
+    }
+
     return defaultApi;
 }
 
@@ -68,12 +77,19 @@ function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
     return { ...parseResult, options };
 }
 
-function getTsConfig(config: Config, api: API): { fileNames: readonly string[]; options: RawCompilerOptions } {
+function getTsConfig(
+    config: Config,
+    api: API,
+): Pick<ParsedCommandLine, "errors"> & {
+    fileNames: readonly string[];
+    options: RawCompilerOptions;
+} {
     if (config.tsconfig) {
         return loadTsConfigFile(config.tsconfig, api);
     }
 
     return {
+        errors: [],
         fileNames: [],
         options: {
             noEmit: true,
@@ -91,8 +107,11 @@ function getTsConfig(config: Config, api: API): { fileNames: readonly string[]; 
 }
 
 /**
- * The program is not garbage collected. It lives in the compiler process until `program.dispose()` is called or the
- * session is closed.
+ * The program is not garbage collected. It lives in the compiler process until it is disposed, for example with
+ * `using program = createProgram(config)`, or until the session is closed.
+ *
+ * Errors in the tsconfig are reported together with the type check, so `skipTypeCheck` skips them as well. They are
+ * only reported if the files come from the tsconfig and not from `path`.
  */
 export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
     // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
@@ -108,12 +127,17 @@ export function createProgram(config: CompletedConfig, api: API = getDefaultApi(
         });
     }
 
-    const program = api.createProgram(rootNames, tsconfig.options);
+    // With `path`, the tsconfig only provides compiler options. The CLI picks up the tsconfig of the working directory
+    // in that case too, so errors about its files or references must not fail the build, as in version 2.
+    const program = api.createProgram(rootNames, tsconfig.options, {
+        configFileParsingDiagnostics: rootNamesFromPath.length ? [] : tsconfig.errors,
+    });
 
     if (!config.skipTypeCheck) {
         const diagnostics = sortAndDeduplicateDiagnostics(
             api
                 .batch(
+                    program.getConfigFileParsingDiagnostics.gen(),
                     program.getProgramDiagnostics.gen(),
                     program.getSyntacticDiagnostics.gen(),
                     program.getGlobalDiagnostics.gen(),

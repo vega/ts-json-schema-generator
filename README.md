@@ -41,6 +41,8 @@ Also note that you need to quote paths with `*` as otherwise the shell will expa
 
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
 
+If the files come from the `tsconfig.json` and not from `--path`, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With `--path`, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
+
 ### Options
 
 ```
@@ -58,7 +60,7 @@ By default, the command-line generator will use the `tsconfig.json` file in the 
   --unstable                     Do not sort properties
   --strict-tuples                Do not allow additional items on tuples
   --no-top-ref                   Do not create a top-level $ref definition
-  --no-type-check                Skip type checks to improve performance
+  --no-type-check                Skip type checks (including tsconfig errors) to improve performance
   --no-ref-encode                Do not encode references
   -o, --out <file>               Set the output file (default: stdout)
   --validation-keywords [value]  Provide additional validation keywords to include (default: [])
@@ -84,14 +86,20 @@ const config = {
 
 const outputPath = "path/to/output/file";
 
-const schema = tsj.createGenerator(config).createSchema(config.type);
-const schemaString = JSON.stringify(schema, null, 2);
-fs.writeFile(outputPath, schemaString, (err) => {
-    if (err) throw err;
-});
+const generator = tsj.createGenerator(config);
+try {
+    const schema = generator.createSchema(config.type);
+    const schemaString = JSON.stringify(schema, null, 2);
+    fs.writeFileSync(outputPath, schemaString);
+} finally {
+    // Releases the program in the compiler process.
+    generator.dispose();
+}
 ```
 
 Run the schema generator via `node main.js`.
+
+The generator holds a program in the TypeScript compiler process until it is disposed. TypeScript code, and JavaScript on Node.js 24, can write [`using generator = createGenerator(config)`](https://github.com/tc39/proposal-explicit-resource-management) instead of calling `generator.dispose()`. `createGenerator` disposes only the program that it created. A program passed as `tsProgram`, or to `new SchemaGenerator`, stays with its owner unless `ownsProgram` (the fifth constructor argument) is `true`.
 
 ### Custom formatting
 
@@ -158,7 +166,7 @@ const formatter = createFormatter(config, (fmt, circularReferenceTypeFormatter) 
     fmt.addTypeFormatter(new MyFunctionTypeFormatter(circularReferenceTypeFormatter));
 });
 
-const program = createProgram(config);
+using program = createProgram(config);
 const parser = createParser(program, config);
 const generator = new SchemaGenerator(program, parser, formatter, config);
 const schema = generator.createSchema(config.type);
@@ -205,7 +213,7 @@ const config = {
     type: "*", // Or <type-name> if you want to generate schema for that one type only
 };
 
-const program = createProgram(config);
+using program = createProgram(config);
 
 // We configure the parser an add our custom parser to it.
 const parser = createParser(program, config, (prs) => {
@@ -236,24 +244,27 @@ The generator is built on the API of the native TypeScript compiler, which is sp
 import { createGenerator, tsApi } from "ts-json-schema-generator";
 import { createFileSystemWithLib } from "typescript/fs";
 
-const api = new tsApi.API();
-const snapshot = api.createSnapshot({
+using api = new tsApi.API();
+using snapshot = api.createSnapshot({
     fileSystem: createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
     createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
 });
 const [tsProgram] = snapshot.operation.createdPrograms;
 
-const schema = createGenerator({ path: "/schema.ts", tsProgram }).createSchema("MyType");
+using generator = createGenerator({ path: "/schema.ts", tsProgram });
+const schema = generator.createSchema("MyType");
 ```
 
-Programs are not garbage collected. They live in the compiler process until they are released with `program.dispose()`, or until the session is closed with `api.close()`. `closeDefaultApi()` closes the session that `createProgram(config)` and `createGenerator(config)` use by default. Release the programs if you create many of them in one process.
+The program has to come from the same copy of `typescript` as the generator, otherwise the factory functions throw. If your project depends on `typescript` itself, install a version that matches the generator's range, so that it is installed only once, or create the program with `tsApi`.
+
+Programs are not garbage collected. They live in the compiler process until they are disposed, or until their session is closed with `api.close()`. `closeDefaultApi()` closes the session that `createProgram(config)` and `createGenerator(config)` use by default.
 
 Types that are not written down in the source code, like the inferred return type of a function, do not have a node. A type parser creates them from the types of the type checker:
 
 ```ts
 import { Context, createParser, createProgram, createTypeParser } from "ts-json-schema-generator";
 
-const program = createProgram(config);
+using program = createProgram(config);
 const parser = createParser(program, config);
 const typeParser = createTypeParser(program, config, parser);
 const typeChecker = program.getProject().checker;

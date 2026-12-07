@@ -11,7 +11,7 @@ const SOURCE = path.resolve(__dirname, "./source.ts");
 
 describe("multiple sourceless types shouldn't conflict", () => {
     it("ensure all sourceless types have different ids", () => {
-        const program = createProgram({ ...DEFAULT_CONFIG, path: SOURCE, skipTypeCheck: true });
+        using program = createProgram({ ...DEFAULT_CONFIG, path: SOURCE, skipTypeCheck: true });
         const parser = createParser(program, DEFAULT_CONFIG);
         const typeParser = createTypeParser(program, DEFAULT_CONFIG, parser);
         const typeChecker = program.getProject().checker;

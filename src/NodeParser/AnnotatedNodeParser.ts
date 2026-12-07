@@ -1,4 +1,5 @@
 import * as ts from "typescript/ast";
+import type { Program } from "typescript/sync";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import { ExtendedAnnotationsReader } from "../AnnotationsReader/ExtendedAnnotationsReader.js";
 import type { Context } from "../NodeParser.js";
@@ -11,19 +12,30 @@ import { DefinitionType } from "../Type/DefinitionType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { AnyType } from "../Type/AnyType.js";
 
-/**
- * The default library is in the `lib` directory of `typescript` or of a platform package like
- * `@typescript/typescript-linux-x64`.
- */
-function isDefaultLibraryFile(node: ts.Node): boolean {
-    return /[/\\]typescript(-[^/\\]+)?[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i.test(node.getSourceFile()?.fileName ?? "");
-}
-
 export class AnnotatedNodeParser implements SubNodeParser {
+    /**
+     * @param program Identifies the files of the default library. Without it, they are recognized by their path.
+     */
     public constructor(
         protected childNodeParser: SubNodeParser,
         protected annotationsReader: AnnotationsReader,
+        protected program?: Program,
     ) {}
+
+    protected isDefaultLibraryFile(node: ts.Node): boolean {
+        const sourceFile = node.getSourceFile();
+
+        // Only declaration files can be part of the default library, so other files do not need a request.
+        if (!sourceFile?.isDeclarationFile) {
+            return false;
+        } else if (this.program) {
+            return this.program.isSourceFileDefaultLibrary(sourceFile);
+        }
+
+        // The default library is in the `lib` directory of `typescript` or of a platform package like
+        // `@typescript/typescript-linux-x64`.
+        return /[/\\]typescript(-[^/\\]+)?[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i.test(sourceFile.fileName);
+    }
 
     public supportsNode(node: ts.Node): boolean {
         return this.childNodeParser.supportsNode(node);
@@ -43,7 +55,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
 
         // Don't return annotations for lib types such as Exclude.
         // Sourceless nodes may not have a fileName, just ignore them.
-        if (isDefaultLibraryFile(node)) {
+        if (this.isDefaultLibraryFile(node)) {
             let specialCase = false;
 
             // Special case for Exclude<T, U>: use the annotation of T.

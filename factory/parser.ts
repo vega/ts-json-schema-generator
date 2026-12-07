@@ -67,11 +67,13 @@ import { IdentifierNodeParser } from "../src/NodeParser/IdentifierNodeParser.js"
 import { AnnotatedTypeParser } from "../src/TypeParser/AnnotatedTypeParser.js";
 import { CheckerTypeParser } from "../src/TypeParser/CheckerTypeParser.js";
 import type { TypeParser } from "../src/TypeParser.js";
+import { assertProgram } from "../src/Utils/assertProgram.js";
 import { castArray } from "../src/Utils/castArray.js";
 
 export type ParserAugmentor = (parser: MutableParser) => void;
 
 export function createParser(program: Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
+    assertProgram(program);
     const typeChecker = program.getProject().checker;
     const chainNodeParser = new ChainNodeParser(typeChecker, []);
     const typeParser = createTypeParser(program, config, chainNodeParser);
@@ -93,7 +95,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         return new TopRefNodeParser(chainNodeParser, topRefFullName, config.topRef);
     }
     function withJsDoc(nodeParser: SubNodeParser): SubNodeParser {
-        return annotationsReader ? new AnnotatedNodeParser(nodeParser, annotationsReader) : nodeParser;
+        return annotationsReader ? new AnnotatedNodeParser(nodeParser, annotationsReader, program) : nodeParser;
     }
     function withJsDocTypes(parser: TypeParser): TypeParser {
         return annotationsReader ? new AnnotatedTypeParser(parser, annotationsReader) : parser;
@@ -202,6 +204,7 @@ export function createTypeParser(
     config: CompletedConfig,
     nodeParser: NodeParser = createParser(program, config),
 ): TypeParser {
+    assertProgram(program);
     return new CheckerTypeParser(
         program.getProject().checker,
         nodeParser,

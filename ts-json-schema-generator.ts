@@ -61,7 +61,7 @@ const args = new Command()
     .option("--unstable", "Do not sort properties")
     .option("--strict-tuples", "Do not allow additional items on tuples")
     .option("--no-top-ref", "Do not create a top-level $ref definition")
-    .option("--no-type-check", "Skip type checks to improve performance")
+    .option("--no-type-check", "Skip type checks (including tsconfig errors) to improve performance")
     .option("--no-ref-encode", "Do not encode references")
     .option("-o, --out <file>", "Set the output file (default: stdout)")
     .option(
@@ -96,7 +96,8 @@ const config: Config = {
 };
 
 try {
-    const schema = createGenerator(config).createSchema(config.type);
+    using generator = createGenerator(config);
+    const schema = generator.createSchema(config.type);
 
     const stringify = config.sortProps ? stableStringify : JSON.stringify;
     // need as string since TS can't figure out that the string | undefined case doesn't happen
