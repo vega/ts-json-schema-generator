@@ -1,0 +1,199 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "box": {
+          "additionalProperties": false,
+          "properties": {
+            "conditional": {
+              "const": "has-a",
+              "type": "string"
+            },
+            "keys": {
+              "items": {
+                "enum": [
+                  "a",
+                  "b"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mapped": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "b": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "picked": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "b": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "a",
+                "b"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": [
+                "string",
+                "number"
+              ]
+            }
+          },
+          "required": [
+            "keys",
+            "value",
+            "conditional",
+            "mapped",
+            "picked"
+          ],
+          "type": "object"
+        },
+        "narrow": {
+          "additionalProperties": false,
+          "properties": {
+            "conditional": {
+              "const": "has-a",
+              "type": "string"
+            },
+            "keys": {
+              "items": {
+                "enum": [
+                  "a",
+                  "b"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mapped": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "b": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "picked": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "b": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "a",
+                "b"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "keys",
+            "value",
+            "conditional",
+            "mapped",
+            "picked"
+          ],
+          "type": "object"
+        },
+        "other": {
+          "additionalProperties": false,
+          "properties": {
+            "conditional": {
+              "const": "no-a",
+              "type": "string"
+            },
+            "keys": {
+              "items": {
+                "const": "c",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mapped": {
+              "additionalProperties": false,
+              "properties": {
+                "c": {
+                  "items": {
+                    "type": "boolean"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "picked": {
+              "additionalProperties": false,
+              "properties": {
+                "c": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "c"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "keys",
+            "value",
+            "conditional",
+            "mapped",
+            "picked"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "box",
+        "narrow",
+        "other"
+      ],
+      "type": "object"
+    }
+  }
+}

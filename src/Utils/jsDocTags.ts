@@ -131,7 +131,7 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
         }
 
         for (const tag of tags) {
-            infos.push({ name: tag.tagName.text, text: renderJsDocComment(tag.comment, "") });
+            infos.push({ name: tag.tagName.text, text: renderJsDocTagText(tag) });
         }
 
         for (const node of ts.getJSDocCommentsAndTags(declaration)) {
@@ -145,20 +145,100 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
 }
 
 /**
- * TypeScript does not parse `@@tag` as a tag. It stays in the text of the comment or of the preceding tag.
+ * Renders the text of a tag like `JSDocTagInfo.text` of TypeScript 6, which kept the names and types that are parsed
+ * out of the comment of some tags.
  */
-function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
-    // Tags in code spans are not tags.
-    const text = getJsDocText(jsDoc).replace(/`[^`\n]*`/g, "");
+function renderJsDocTagText(tag: ts.JSDocTag): string {
+    const comment = renderJsDocComment(tag.comment, "");
+    let prefix: string | undefined;
 
-    return [...text.matchAll(/@@([\w-]+)([^\n]*)/g)].map((match) => ({
-        name: match[1],
-        text: match[2].replace(/\*\/$/, "").trim(),
-    }));
+    switch (tag.kind) {
+        case ts.SyntaxKind.JSDocThrowsTag:
+        case ts.SyntaxKind.JSDocTypeTag:
+        case ts.SyntaxKind.JSDocSatisfiesTag:
+            prefix = (tag as ts.JSDocThrowsTag | ts.JSDocTypeTag | ts.JSDocSatisfiesTag).typeExpression?.getText();
+            break;
+        case ts.SyntaxKind.JSDocImplementsTag:
+        case ts.SyntaxKind.JSDocAugmentsTag:
+            prefix = (tag as ts.JSDocImplementsTag | ts.JSDocAugmentsTag).className.getText();
+            break;
+        case ts.SyntaxKind.JSDocSeeTag:
+            prefix = (tag as ts.JSDocSeeTag).nameExpression?.getText();
+            break;
+        case ts.SyntaxKind.JSDocParameterTag:
+        case ts.SyntaxKind.JSDocPropertyTag:
+        case ts.SyntaxKind.JSDocTypedefTag:
+        case ts.SyntaxKind.JSDocCallbackTag:
+            prefix = (tag as ts.JSDocParameterOrPropertyTag | ts.JSDocTypedefTag | ts.JSDocCallbackTag).name?.getText();
+            break;
+        case ts.SyntaxKind.JSDocTemplateTag: {
+            const { constraint, typeParameters } = tag as ts.JSDocTemplateTag;
+            const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
+            prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
+            break;
+        }
+    }
+
+    if (prefix === undefined || !comment) {
+        return prefix ?? comment;
+    }
+
+    // `@see https://example.com` is parsed as the name `https` followed by the comment `://example.com`.
+    return /^https?$/.test(prefix) ? prefix + comment : `${prefix} ${comment}`;
 }
 
 /**
- * Members of classes and interfaces without a comment inherit the comment of the member that they override.
+ * Tags in code spans are not tags.
+ */
+function maskCodeSpans(text: string): string {
+    return text.replace(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
+}
+
+/**
+ * TypeScript 6 parsed `@@tag` like `@tag`, so it ended the comment or the tag in front of it. TypeScript 7 does not
+ * parse it as a tag, so it stays in that text.
+ */
+function cutAtDoubleAtTag(text: string): string {
+    if (!text.includes("@@")) {
+        return text;
+    }
+
+    // TypeScript 6 trimmed the text in front of a tag, including the line break before it.
+    const index = maskCodeSpans(text).search(/(?<=^|\s)@@/);
+    return index === -1 ? text : text.slice(0, index).trimEnd();
+}
+
+function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
+    const comment = getJsDocText(jsDoc);
+    if (!comment.includes("@@")) {
+        return [];
+    }
+
+    const text = comment.replace(/^\/\*\*|\*\/$/g, "").replace(/^[ \t]*\*?/gm, "");
+    // Like TypeScript, an `@` after whitespace and before non-whitespace starts a tag.
+    const starts = [...maskCodeSpans(text).matchAll(/(?<=^|\s)@(?=\S)/g)].map((match) => match.index);
+    const infos: JsDocTagInfo[] = [];
+
+    starts.forEach((start, i) => {
+        const match = /^@@([\w-]+)/.exec(text.slice(start));
+        if (match) {
+            const tagText = text.slice(start + match[0].length, starts[i + 1]);
+            infos.push({ name: match[1], text: tagText.replace(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
+        }
+    });
+
+    return infos;
+}
+
+function hasInheritDocTag(declaration: ts.Node): boolean {
+    return ts
+        .getJSDocTags(declaration)
+        .some((tag) => tag.tagName.text === "inheritDoc" || tag.tagName.text === "inheritdoc");
+}
+
+/**
+ * Members of classes and interfaces without a comment, or with an `@inheritDoc` tag, inherit the comment of the member
+ * that they override.
  * Returns `undefined` if the node does not declare a symbol.
  */
 export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
@@ -196,9 +276,11 @@ function getInheritedDocumentationComment(
     }
     seen.add(key);
 
+    const ownComment = getOwnDocumentationComment(declarations, checker);
     const comment =
-        getOwnDocumentationComment(declarations, checker) ||
-        getBaseDocumentationComment(declarations, name, checker, seen);
+        ownComment && !declarations.some(hasInheritDocTag)
+            ? ownComment
+            : [getBaseDocumentationComment(declarations, name, checker, seen), ownComment].filter(Boolean).join(" \n ");
     commentCache.set(key, comment);
 
     return comment;
@@ -280,7 +362,7 @@ function renderJsDocComment(
         }
     }
 
-    return parts.join(separator);
+    return cutAtDoubleAtTag(parts.join(separator));
 }
 
 function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain, checker?: Checker): string[] {
