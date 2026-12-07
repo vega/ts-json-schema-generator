@@ -10,6 +10,7 @@ import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
+import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
@@ -52,6 +53,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
                     ts.isPropertySignatureDeclaration(element) || ts.isMethodSignatureDeclaration(element),
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
+            .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
             .map(
                 (propertyNode) =>
                     new ObjectProperty(

@@ -45,6 +45,7 @@ import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFro
 import { derefType } from "../Utils/derefType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { notNever } from "../Utils/notNever.js";
+import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
 
 /**
@@ -372,9 +373,7 @@ export class CheckerTypeParser implements TypeParser {
         let hasRequiredNever = false;
 
         const objectProperties = properties
-            // Symbol keys, such as `[Symbol.iterator]`, have internal names like `__@iterator@123` and cannot be
-            // expressed in JSON.
-            .filter((property) => !property.escapedName.startsWith("__@"))
+            .filter((property) => !isSymbolKey(property.escapedName))
             .map((property) => {
                 return new ObjectProperty(
                     property.name,
