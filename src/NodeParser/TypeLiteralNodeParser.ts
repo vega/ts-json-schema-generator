@@ -58,7 +58,11 @@ export class TypeLiteralNodeParser implements SubNodeParser {
                 (propertyNode) =>
                     new ObjectProperty(
                         this.getPropertyName(propertyNode.name),
-                        this.childNodeParser.createType(propertyNode.type!, context),
+                        // A method is a function, so parse the method itself and not its return type.
+                        this.childNodeParser.createType(
+                            ts.isMethodSignatureDeclaration(propertyNode) ? propertyNode : propertyNode.type!,
+                            context,
+                        ),
                         propertyNode.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
                     ),
             )

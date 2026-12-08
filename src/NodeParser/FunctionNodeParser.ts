@@ -23,12 +23,18 @@ export class FunctionNodeParser implements SubNodeParser {
             node.kind === ts.SyntaxKind.FunctionType ||
             node.kind === ts.SyntaxKind.FunctionExpression ||
             node.kind === ts.SyntaxKind.ArrowFunction ||
-            node.kind === ts.SyntaxKind.FunctionDeclaration
+            node.kind === ts.SyntaxKind.FunctionDeclaration ||
+            node.kind === ts.SyntaxKind.MethodSignature
         );
     }
 
     public createType(
-        node: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,
+        node:
+            | ts.FunctionTypeNode
+            | ts.FunctionExpression
+            | ts.FunctionDeclaration
+            | ts.ArrowFunction
+            | ts.MethodSignatureDeclaration,
         context: Context,
     ): BaseType {
         if (this.functions === "hide") {
@@ -51,6 +57,7 @@ export function getNamedArguments(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
+        | ts.MethodSignatureDeclaration
         | ts.ConstructorTypeNode,
     context: Context,
 ) {
@@ -88,6 +95,7 @@ export function getReturnType(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
+        | ts.MethodSignatureDeclaration
         | ts.ConstructorTypeNode,
     context: Context,
 ): BaseType | undefined {
@@ -109,6 +117,7 @@ export function getTypeName(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
+        | ts.MethodSignatureDeclaration
         | ts.ConstructorTypeNode,
 ): string | undefined {
     if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionTypeNode(node)) {
