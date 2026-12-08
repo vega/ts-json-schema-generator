@@ -1,12 +1,13 @@
 import * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { BooleanType } from "../Type/BooleanType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
+import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { PrimitiveType } from "../Type/PrimitiveType.js";
 import { StringType } from "../Type/StringType.js";
@@ -66,6 +67,61 @@ function derefAndFlattenUnions(type: BaseType): BaseType[] {
         : [type];
 }
 
+function isLiteralMatchingPrimitive(literal: LiteralType, primitive: PrimitiveType): boolean {
+    const value = literal.getValue();
+    if (primitive instanceof StringType) {
+        return typeof value === "string";
+    }
+    if (primitive instanceof NumberType) {
+        return typeof value === "number";
+    }
+    if (primitive instanceof BooleanType) {
+        return typeof value === "boolean";
+    }
+    return false;
+}
+
+/**
+ * Resolves a single flattened intersection branch to its narrowed type, or `undefined` if the branch conflicts (`never`).
+ */
+function resolveIntersectionBranch(types: BaseType[]): BaseType | undefined {
+    if (types.some((c) => c instanceof UndefinedType)) {
+        return new UndefinedType();
+    }
+
+    const primitives = uniqueTypeArray(
+        types.map(derefType).filter((c): c is PrimitiveType => c instanceof PrimitiveType),
+    );
+    const literals = uniqueTypeArray(types.map(derefType).filter((c): c is LiteralType => c instanceof LiteralType));
+
+    if (primitives.length > 1 || literals.length > 1) {
+        return undefined;
+    }
+
+    if (literals.length === 1) {
+        const literal = literals[0];
+        if (primitives.length === 1) {
+            if (!isLiteralMatchingPrimitive(literal, primitives[0])) {
+                return undefined;
+            }
+            const nonPrimitiveOrLiteral = types.filter((t) => {
+                const derefed = derefType(t);
+                return !(derefed instanceof PrimitiveType) && !(derefed instanceof LiteralType);
+            });
+            return nonPrimitiveOrLiteral.length === 0
+                ? literal
+                : new IntersectionType([literal, ...nonPrimitiveOrLiteral]);
+        }
+        return types.length === 1 ? types[0] : new IntersectionType(types);
+    }
+
+    if (primitives.length === 1) {
+        return primitives[0];
+    }
+
+    return types.length === 1 ? types[0] : new IntersectionType(types);
+}
+
 /**
  * Translates the given intersection type into a union type if necessary so `A & (B | C)` becomes
  * `(A & B) | (A & C)`. If no translation is needed then the original intersection type is returned.
@@ -82,26 +138,13 @@ export function translate(types: BaseType[]): BaseType {
 
     function process(i: number, t: BaseType[] = []) {
         for (const type of unions[i]) {
-            let currentTypes = [...t, type];
+            const currentTypes = uniqueTypeArray([...t, type]);
             if (i < unions.length - 1) {
                 process(i + 1, currentTypes);
             } else {
-                currentTypes = uniqueTypeArray(currentTypes);
-
-                if (currentTypes.some((c) => c instanceof UndefinedType)) {
-                    // never
-                    result.push(new UndefinedType());
-                } else {
-                    const primitives = currentTypes.filter((c) => c instanceof PrimitiveType);
-                    if (primitives.length === 1) {
-                        result.push(primitives[0]);
-                    } else if (primitives.length > 1) {
-                        // conflict -> ignore
-                    } else if (currentTypes.length === 1) {
-                        result.push(currentTypes[0]);
-                    } else {
-                        result.push(new IntersectionType(currentTypes));
-                    }
+                const resolved = resolveIntersectionBranch(currentTypes);
+                if (resolved) {
+                    result.push(resolved);
                 }
             }
         }
@@ -109,13 +152,14 @@ export function translate(types: BaseType[]): BaseType {
 
     process(0);
 
-    if (result.length === 1) {
-        return result[0];
+    const uniqueResult = uniqueTypeArray(result);
+    if (uniqueResult.length === 0) {
+        return new NeverType();
     }
 
-    if (result.length > 1) {
-        return new UnionType(result);
+    if (uniqueResult.length === 1) {
+        return uniqueResult[0];
     }
 
-    throw new ExpectationFailedError("Could not translate intersection to union.");
+    return new UnionType(uniqueResult);
 }

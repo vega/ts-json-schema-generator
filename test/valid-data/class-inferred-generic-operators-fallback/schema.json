@@ -242,7 +242,7 @@
           "additionalProperties": false,
           "properties": {
             "v": {
-              "description": "Failed to correctly infer type"
+              "type": "string"
             }
           },
           "required": [
