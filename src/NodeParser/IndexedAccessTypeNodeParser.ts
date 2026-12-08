@@ -1,18 +1,31 @@
 import {
+    isComputedPropertyName,
     isIdentifier,
+    isIndexedAccessTypeNode,
+    isInterfaceDeclaration,
+    isNumericLiteral,
+    isParenthesizedTypeNode,
     isPropertySignatureDeclaration,
+    isStringLiteral,
     isTypeAliasDeclaration,
     isTypeLiteralNode,
     isTypeReferenceNode,
     SyntaxKind,
+    type ExpressionWithTypeArguments,
     type IndexedAccessTypeNode,
+    type InterfaceDeclaration,
     type Node,
+    type NodeArray,
+    type PropertyName,
     type PropertySignatureDeclaration,
+    type TypeElement,
     type TypeNode,
+    type TypeParameterDeclaration,
+    type TypeReferenceNode,
 } from "typescript/ast";
-import type { Checker } from "typescript/sync";
+import { SymbolFlags, type Checker, type Symbol as TsSymbol } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
-import type { Context, NodeParser } from "../NodeParser.js";
+import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { LiteralType } from "../Type/LiteralType.js";
@@ -21,15 +34,63 @@ import { NumberType } from "../Type/NumberType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
 import { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
+import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
-import { derefType } from "../Utils/derefType.js";
-import { getDeclarations } from "../Utils/symbolDeclarations.js";
-import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
-import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
 import type { TypeParser } from "../TypeParser.js";
+import { getAliasedSymbol, getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
+import { derefAnnotatedType, derefType } from "../Utils/derefType.js";
+import { isNodeHidden } from "../Utils/isHidden.js";
+import { isSymbolKey } from "../Utils/isSymbolKey.js";
+import { getKey } from "../Utils/nodeKey.js";
+import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
+import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
+
+type TypedPropertySignature = PropertySignatureDeclaration & { type: TypeNode };
+
+interface ResolvedPropertyMember {
+    member: TypedPropertySignature;
+    context: Context;
+}
+
+function getPropertyNameText(name: PropertyName, typeChecker: Checker): string | undefined {
+    if (isIdentifier(name) || isStringLiteral(name) || isNumericLiteral(name)) {
+        return name.text;
+    }
+
+    if (isComputedPropertyName(name)) {
+        const symbol = getSymbolAtLocation(typeChecker, name);
+        return symbol && !isSymbolKey(symbol.name) ? symbol.name : undefined;
+    }
+
+    return undefined;
+}
+
+function getLiteralKey(type: BaseType): string | undefined {
+    if (!(type instanceof LiteralType)) {
+        return undefined;
+    }
+    const value = type.getValue();
+    return typeof value === "string" || typeof value === "number" ? String(value) : undefined;
+}
+
+function findMatchingProperty(
+    members: readonly TypeElement[],
+    key: string,
+    typeChecker: Checker,
+): TypedPropertySignature | undefined {
+    return members.find(
+        (m): m is TypedPropertySignature =>
+            isPropertySignatureDeclaration(m) &&
+            Boolean(m.type) &&
+            !isNodeHidden(m) &&
+            getPropertyNameText(m.name, typeChecker) === key,
+    );
+}
 
 export class IndexedAccessTypeNodeParser implements SubNodeParser {
+    private activeMembers = new Set<string>();
+
     public constructor(
         protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
@@ -40,26 +101,213 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         return node.kind === SyntaxKind.IndexedAccessType;
     }
 
-    private createIndexedType(objectType: TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
-        if (isTypeReferenceNode(objectType) && indexType instanceof LiteralType) {
-            const declaration = getDeclarations(getSymbolAtLocation(this.typeChecker, objectType.typeName))[0];
+    private resolveSymbol(refNode: TypeReferenceNode | ExpressionWithTypeArguments): TsSymbol | undefined {
+        let symbol = getSymbolAtLocation(
+            this.typeChecker,
+            isTypeReferenceNode(refNode) ? refNode.typeName : refNode.expression,
+        );
+        if (!symbol) {
+            return undefined;
+        }
+        if (symbol.flags & SymbolFlags.Alias) {
+            symbol = getAliasedSymbol(this.typeChecker, symbol);
+        }
+        if (symbol.flags & SymbolFlags.TypeParameter) {
+            return undefined;
+        }
+        return symbol;
+    }
 
-            if (!declaration || !isTypeAliasDeclaration(declaration) || !isTypeLiteralNode(declaration.type)) {
+    private buildSubContext(
+        refNode: TypeReferenceNode | ExpressionWithTypeArguments,
+        typeParameters: NodeArray<TypeParameterDeclaration> | undefined,
+        parentContext: Context,
+    ): Context {
+        const subContext = new Context(refNode);
+
+        if (refNode.typeArguments?.length) {
+            for (const typeArg of refNode.typeArguments) {
+                subContext.pushArgument(this.childNodeParser.createType(typeArg, parentContext));
+            }
+        }
+
+        if (typeParameters?.length) {
+            for (const typeParam of typeParameters) {
+                const name = typeParam.name.text;
+                subContext.pushParameter(name);
+
+                if (typeParam.defaultType) {
+                    subContext.setDefault(name, this.childNodeParser.createType(typeParam.defaultType, subContext));
+                }
+            }
+        }
+
+        return subContext;
+    }
+
+    private findMemberInSymbol(
+        symbol: TsSymbol,
+        refNode: TypeReferenceNode | ExpressionWithTypeArguments,
+        parentContext: Context,
+        key: string,
+        visited: Set<string>,
+    ): ResolvedPropertyMember | undefined {
+        const aliasHandle = symbol.declarations.find((decl) => decl.kind === SyntaxKind.TypeAliasDeclaration);
+        if (aliasHandle) {
+            const typeAlias = aliasHandle.resolve();
+            if (!typeAlias || !isTypeAliasDeclaration(typeAlias) || isNodeHidden(typeAlias)) {
                 return undefined;
             }
+            const subContext = this.buildSubContext(refNode, typeAlias.typeParameters, parentContext);
+            return this.findPropertyMember(typeAlias.type, subContext, key, visited);
+        }
 
-            const member = declaration.type.members.find(
-                (m): m is PropertySignatureDeclaration & { type: TypeNode } =>
-                    isPropertySignatureDeclaration(m) &&
-                    Boolean(m.type) &&
-                    isIdentifier(m.name) &&
-                    m.name.text === indexType.getValue(),
-            );
+        const interfaceDeclarations: InterfaceDeclaration[] = [];
+        for (const handle of symbol.declarations) {
+            if (handle.kind === SyntaxKind.InterfaceDeclaration) {
+                const decl = handle.resolve();
+                if (decl && isInterfaceDeclaration(decl) && !isNodeHidden(decl)) {
+                    interfaceDeclarations.push(decl);
+                }
+            }
+        }
+        if (interfaceDeclarations.length === 0) {
+            return undefined;
+        }
 
-            return member && this.childNodeParser.createType(member.type, context);
+        const typeParameters = interfaceDeclarations.find((decl) => decl.typeParameters?.length)?.typeParameters;
+        const subContext = this.buildSubContext(refNode, typeParameters, parentContext);
+
+        for (const decl of interfaceDeclarations) {
+            const member = findMatchingProperty(decl.members, key, this.typeChecker);
+            if (member) {
+                return { member, context: subContext };
+            }
+        }
+
+        for (const decl of interfaceDeclarations) {
+            if (!decl.heritageClauses) {
+                continue;
+            }
+            for (const clause of decl.heritageClauses) {
+                for (const baseType of clause.types) {
+                    const visitKey = `${getKey(baseType, subContext)}:${key}`;
+                    if (visited.has(visitKey)) {
+                        continue;
+                    }
+                    visited.add(visitKey);
+
+                    const baseSymbol = this.resolveSymbol(baseType);
+                    if (!baseSymbol) {
+                        continue;
+                    }
+
+                    const inherited = this.findMemberInSymbol(baseSymbol, baseType, subContext, key, visited);
+                    if (inherited) {
+                        return inherited;
+                    }
+                }
+            }
         }
 
         return undefined;
+    }
+
+    private findPropertyMember(
+        objectType: TypeNode,
+        context: Context,
+        key: string,
+        visited: Set<string>,
+    ): ResolvedPropertyMember | undefined {
+        const visitKey = `${getKey(objectType, context)}:${key}`;
+        if (visited.has(visitKey)) {
+            return undefined;
+        }
+        visited.add(visitKey);
+
+        if (isParenthesizedTypeNode(objectType)) {
+            return this.findPropertyMember(objectType.type, context, key, visited);
+        }
+
+        if (isTypeLiteralNode(objectType)) {
+            const member = findMatchingProperty(objectType.members, key, this.typeChecker);
+            return member ? { member, context } : undefined;
+        }
+
+        if (isTypeReferenceNode(objectType)) {
+            const symbol = this.resolveSymbol(objectType);
+            return symbol ? this.findMemberInSymbol(symbol, objectType, context, key, visited) : undefined;
+        }
+
+        if (isIndexedAccessTypeNode(objectType)) {
+            const innerIndex = derefType(this.childNodeParser.createType(objectType.indexType, context));
+            const innerKey = getLiteralKey(innerIndex);
+            if (innerKey === undefined) {
+                return undefined;
+            }
+
+            const innerMember = this.findPropertyMember(objectType.objectType, context, innerKey, visited);
+            if (!innerMember || innerMember.member.postfixToken?.kind === SyntaxKind.QuestionToken) {
+                return undefined;
+            }
+
+            return this.findPropertyMember(innerMember.member.type, innerMember.context, key, visited);
+        }
+
+        return undefined;
+    }
+
+    private createIndexedType(objectType: TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
+        const indexTypes = indexType instanceof UnionType ? indexType.getTypes().map(derefType) : [indexType];
+        const keys: string[] = [];
+        for (const member of indexTypes) {
+            const key = getLiteralKey(member);
+            if (key === undefined) {
+                return undefined;
+            }
+            keys.push(key);
+        }
+
+        const resolvedTypes: BaseType[] = [];
+        for (const key of keys) {
+            const resolved = this.findPropertyMember(objectType, context, key, new Set());
+            if (!resolved) {
+                return undefined;
+            }
+
+            const memberKey = getKey(resolved.member, resolved.context);
+            if (this.activeMembers.has(memberKey)) {
+                return undefined;
+            }
+
+            this.activeMembers.add(memberKey);
+            let propertyType: BaseType;
+            try {
+                propertyType = this.childNodeParser.createType(resolved.member.type, resolved.context);
+            } finally {
+                this.activeMembers.delete(memberKey);
+            }
+
+            if (isErroredUnknownType(propertyType)) {
+                return undefined;
+            }
+
+            if (resolved.member.postfixToken?.kind === SyntaxKind.QuestionToken) {
+                let optionalType = derefAnnotatedType(propertyType);
+                if (optionalType instanceof UnionType) {
+                    if (!optionalType.getTypes().some((subType) => subType instanceof UndefinedType)) {
+                        optionalType = new UnionType([...optionalType.getTypes(), new UndefinedType()]);
+                    }
+                } else {
+                    optionalType = new UnionType([optionalType, new UndefinedType()]);
+                }
+                propertyType = preserveAnnotation(propertyType, optionalType);
+            }
+
+            resolvedTypes.push(propertyType);
+        }
+
+        return resolvedTypes.length === 1 ? resolvedTypes[0] : new UnionType(resolvedTypes);
     }
 
     public createType(node: IndexedAccessTypeNode, context: Context): BaseType {
