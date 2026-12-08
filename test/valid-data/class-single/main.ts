@@ -18,6 +18,10 @@ export class MyObject {
 
     readonly readonlyProp: string;
 
+    #hashPrivateProp = "secret";
+    #hashPrivateTyped: number = 1;
+    #hashPrivateBare!: string;
+
     // Constructors must be ignored
     public constructor(
         protected a: number,

@@ -144,6 +144,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 return members;
             }, [] as Member[])
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => !ts.isPrivateIdentifier(member.name))
             .filter((member) => !isSymbolKey(this.getPropertyName(member.name as ts.PropertyName)))
             .reduce<ObjectProperty[]>((entries, member) => {
                 let memberType: BaseType | undefined;
