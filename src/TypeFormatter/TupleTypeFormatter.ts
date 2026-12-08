@@ -1,10 +1,12 @@
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
+import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { RestType } from "../Type/RestType.js";
 import { TupleType } from "../Type/TupleType.js";
+import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 import { notNever } from "../Utils/notNever.js";
@@ -24,6 +26,18 @@ function getRestAdditionalItems(
     }
     const resolvedDef = childTypeFormatter.getDefinition(resolvedType);
     return resolvedDef.items;
+}
+
+/**
+ * Returns the type of the items of a rest element, or `undefined` if it is not an array.
+ */
+function getRestItemType(restType: RestType): BaseType | undefined {
+    const resolvedType = derefType(restType.getType());
+    if (!(resolvedType instanceof ArrayType)) {
+        return undefined;
+    }
+    const title = restType.getTitle();
+    return title !== null ? new AnnotatedType(resolvedType.getItem(), { title }, false) : resolvedType.getItem();
 }
 
 function uniformRestType(type: RestType, check_type: BaseType): boolean {
@@ -78,6 +92,12 @@ export class TupleTypeFormatter implements SubTypeFormatter {
             };
         }
 
+        // Elements after a rest element, e.g. `boolean` in `[string, ...number[], boolean]`.
+        const restIndex = subTypes.findIndex((t) => t instanceof RestType);
+        if (restIndex !== -1 && restIndex < subTypes.length - 1) {
+            return this.getNonTrailingRestDefinition(subTypes, restIndex, requiredElements.length);
+        }
+
         const requiredDefinitions = requiredElements.map((item) => this.childTypeFormatter.getDefinition(item));
         const optionalDefinitions = optionalElements.map((item) => this.childTypeFormatter.getDefinition(item));
         const itemsTotal = requiredDefinitions.length + optionalDefinitions.length;
@@ -94,6 +114,51 @@ export class TupleTypeFormatter implements SubTypeFormatter {
                 ? { additionalItems: additionalItems }
                 : {}), // with rest items
             ...(!additionalItems && itemsTotal ? { maxItems: itemsTotal } : {}), // without rest
+        };
+    }
+
+    /**
+     * JSON Schema can only describe items by their position from the start of the array, so the elements that follow
+     * a rest element cannot be pinned to the end. They are allowed anywhere after the leading elements instead, together
+     * with the items of the rest element, and `minItems` still counts them. Valid tuples are never rejected.
+     */
+    protected getNonTrailingRestDefinition(
+        subTypes: readonly BaseType[],
+        restIndex: number,
+        minItems: number,
+    ): Definition {
+        const leadingDefinitions = subTypes
+            .slice(0, restIndex)
+            .map((item) => this.childTypeFormatter.getDefinition(item));
+
+        const tailTypes: BaseType[] = [];
+        let hasUnknownRest = false;
+        for (const item of subTypes.slice(restIndex)) {
+            if (item instanceof RestType) {
+                const restItemType = getRestItemType(item);
+                if (restItemType) {
+                    tailTypes.push(restItemType);
+                } else {
+                    hasUnknownRest = true;
+                }
+            } else {
+                tailTypes.push(item instanceof OptionalType ? item.getType() : item);
+            }
+        }
+
+        const tailDefinition = hasUnknownRest
+            ? undefined
+            : this.childTypeFormatter.getDefinition(new UnionType(tailTypes).normalize());
+
+        if (!leadingDefinitions.length) {
+            return { type: "array", minItems, ...(tailDefinition ? { items: tailDefinition } : {}) };
+        }
+
+        return {
+            type: "array",
+            minItems,
+            items: leadingDefinitions,
+            ...(tailDefinition ? { additionalItems: tailDefinition } : {}),
         };
     }
 
