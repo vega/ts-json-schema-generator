@@ -50,7 +50,12 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         if (keyListType instanceof LiteralType) {
             // Key type resolves to single known property
-            return new ObjectType(id, [], this.getProperties(node, new UnionType([keyListType]), context), false);
+            return new ObjectType(
+                id,
+                [],
+                this.getProperties(node, new UnionType([keyListType]), context),
+                this.additionalProperties,
+            );
         }
 
         const maybeUnionType = this.childNodeParser.createType(
@@ -91,11 +96,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         }
 
         if (keyListType instanceof EnumType) {
-            return new ObjectType(id, [], this.getValues(node, keyListType, context), false);
+            return new ObjectType(id, [], this.getValues(node, keyListType, context), this.additionalProperties);
         }
 
         if (keyListType instanceof NeverType) {
-            return new ObjectType(id, [], [], false);
+            return new ObjectType(id, [], [], this.additionalProperties);
         }
 
         throw new ExpectationFailedError(
