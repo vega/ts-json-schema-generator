@@ -169,13 +169,17 @@ export class MappedTypeNodeParser implements SubNodeParser {
         return keyListType
             .getValues()
             .filter((value: EnumValue) => value != null)
-            .map((value: EnumValue) => {
-                const type = this.childNodeParser.createType(
-                    node.type!,
-                    this.createSubContext(node, new LiteralType(value!), context),
-                );
+            .map((value: EnumValue) => new LiteralType(value!))
+            .map((key) => [key, this.mapKey(node, key, context)])
+            .filter((value): value is [LiteralType, LiteralType] => value[1] instanceof LiteralType)
+            .map(([key, mappedKey]) => {
+                const type = this.childNodeParser.createType(node.type!, this.createSubContext(node, key, context));
 
-                return new ObjectProperty(value!.toString(), type, this.isMappedPropertyRequired(node, false));
+                return new ObjectProperty(
+                    mappedKey.getValue().toString(),
+                    type,
+                    this.isMappedPropertyRequired(node, false),
+                );
             });
     }
 
