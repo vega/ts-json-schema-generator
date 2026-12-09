@@ -1,0 +1,72 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "InternalExposedType": {
+      "additionalProperties": false,
+      "properties": {
+        "internalValue": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "internalValue"
+      ],
+      "type": "object"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "exportedType": {
+          "additionalProperties": false,
+          "properties": {
+            "exportedValue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "exportedValue"
+          ],
+          "type": "object"
+        },
+        "internalExposedType": {
+          "$ref": "#/definitions/InternalExposedType"
+        },
+        "privateExposedType": {
+          "$ref": "#/definitions/PrivateExposedType"
+        },
+        "privateUnexposedType": {
+          "additionalProperties": false,
+          "properties": {
+            "privateUnexposedValue": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "privateUnexposedValue"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "exportedType",
+        "privateExposedType",
+        "privateUnexposedType",
+        "internalExposedType"
+      ],
+      "type": "object"
+    },
+    "PrivateExposedType": {
+      "additionalProperties": false,
+      "properties": {
+        "privateExposedValue": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "privateExposedValue"
+      ],
+      "type": "object"
+    }
+  }
+}

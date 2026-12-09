@@ -22,13 +22,26 @@ function findConfigFile(searchPath: string): string | undefined {
     }
 }
 
+function parseExpose(value: string): Config["expose"] {
+    if (value === "all" || value === "none" || value === "export") {
+        return value;
+    }
+
+    return value
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean);
+}
+
 const args = new Command()
     .option("-p, --path <path>", "Source file path")
     .option("-t, --type <name...>", "Type name(s)")
     .option("-i, --id <name>", "$id for generated schema")
     .option("-f, --tsconfig <path>", "Custom tsconfig.json path")
     .addOption(
-        new Option("-e, --expose <expose>", "Type exposing").choices(["all", "none", "export"]).default("export"),
+        new Option("-e, --expose <expose>", "Type exposing (all, none, export, or comma-separated type names)").default(
+            "export",
+        ),
     )
     .addOption(
         new Option("-j, --jsDoc <extended>", "Read JSDoc annotations")
@@ -81,7 +94,7 @@ const config: Config = {
     tsconfig: typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd()),
     type: args.type,
     schemaId: args.id,
-    expose: args.expose,
+    expose: parseExpose(args.expose),
     topRef: args.topRef,
     jsDoc: args.jsDoc,
     markdownDescription: args.markdownDescription,
