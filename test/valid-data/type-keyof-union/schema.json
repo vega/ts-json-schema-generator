@@ -1,0 +1,67 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyType": {
+      "additionalProperties": false,
+      "properties": {
+        "keys": {
+          "const": "kind",
+          "type": "string"
+        },
+        "omitted": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "partial": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                },
+                "x": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "b",
+                  "type": "string"
+                },
+                "y": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "keys",
+        "omitted",
+        "partial"
+      ],
+      "type": "object"
+    }
+  }
+}
