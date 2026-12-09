@@ -1,6 +1,6 @@
 # ts-json-schema-generator
 
-![Test](https://github.com/vega/ts-json-schema-generator/workflows/Test/badge.svg)
+[![CI](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml/badge.svg)](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/vega/ts-json-schema-generator/branch/master/graph/badge.svg)](https://codecov.io/gh/vega/ts-json-schema-generator)
 [![npm version](https://img.shields.io/npm/v/ts-json-schema-generator.svg)](https://www.npmjs.com/package/ts-json-schema-generator)
 
