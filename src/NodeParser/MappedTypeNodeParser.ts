@@ -145,13 +145,13 @@ export class MappedTypeNodeParser implements SubNodeParser {
         }
 
         return new UnionType(
-            argument.getTypes().map((member) => {
-                if (!isDistributable(derefType(member))) {
-                    return member;
-                }
-
-                return this.createType(node, this.createMemberContext(context, parameterName, member));
-            }),
+            argument
+                .getTypes()
+                .map((member) =>
+                    isDistributable(derefType(member))
+                        ? this.createType(node, this.createMemberContext(context, parameterName, member))
+                        : member,
+                ),
         );
     }
 
@@ -159,22 +159,15 @@ export class MappedTypeNodeParser implements SubNodeParser {
         const constraint = node.typeParameter.constraint;
         if (
             !constraint ||
-            constraint.kind !== ts.SyntaxKind.TypeOperator ||
-            (constraint as ts.TypeOperatorNode).operator !== ts.SyntaxKind.KeyOfKeyword
+            !ts.isTypeOperatorNode(constraint) ||
+            constraint.operator !== ts.SyntaxKind.KeyOfKeyword ||
+            !ts.isTypeReferenceNode(constraint.type) ||
+            !ts.isIdentifier(constraint.type.typeName)
         ) {
             return undefined;
         }
 
-        const operand = (constraint as ts.TypeOperatorNode).type;
-        if (
-            operand.kind !== ts.SyntaxKind.TypeReference ||
-            (operand as ts.TypeReferenceNode).typeArguments?.length ||
-            (operand as ts.TypeReferenceNode).typeName.kind !== ts.SyntaxKind.Identifier
-        ) {
-            return undefined;
-        }
-
-        const name = ((operand as ts.TypeReferenceNode).typeName as ts.Identifier).text;
+        const name = constraint.type.typeName.text;
         return context.getParameters().includes(name) ? name : undefined;
     }
 

@@ -47,11 +47,9 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     }
 
     if (type instanceof UnionType) {
-        const [firstKeys, ...otherKeys] = type.getTypes().map((subType) => getTypeKeys(subType));
-        return uniqueLiterals(
-            (firstKeys ?? []).filter((key) =>
-                otherKeys.every((keys) => keys.some((other) => other.getValue() === key.getValue())),
-            ),
+        const [firstKeys = [], ...otherKeys] = type.getTypes().map(getTypeKeys);
+        return firstKeys.filter((key) =>
+            otherKeys.every((keys) => keys.some((other) => other.getValue() === key.getValue())),
         );
     }
 
