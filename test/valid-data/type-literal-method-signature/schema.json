@@ -1,0 +1,77 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "methods": {
+          "additionalProperties": false,
+          "properties": {
+            "getName": {
+              "$comment": "() => string",
+              "description": "Returns the name."
+            },
+            "reset": {
+              "$comment": "() => void"
+            },
+            "setName": {
+              "$comment": "(name: string, force?: boolean) => void",
+              "properties": {
+                "namedArgs": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "force": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "getName",
+            "setName",
+            "value"
+          ],
+          "type": "object"
+        },
+        "parameters": {
+          "additionalProperties": false,
+          "properties": {
+            "force": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
+        "returned": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "methods",
+        "returned",
+        "parameters"
+      ],
+      "type": "object"
+    }
+  }
+}
