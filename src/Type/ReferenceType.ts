@@ -46,7 +46,11 @@ export class ReferenceType extends BaseType {
 
     public setType(type: BaseType): void {
         this.type = type;
-        this.setId(type.getId());
-        this.setName(type.getName());
+        if (this.id == null) {
+            this.setId(type.getId());
+        }
+        if (this.name == null) {
+            this.setName(type.getName());
+        }
     }
 }
