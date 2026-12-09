@@ -67,6 +67,10 @@ jobs:
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          disable_search: true
 
   # This job aggregates all test results to have a simpler branch protection check
   test-complete:
