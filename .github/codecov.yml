@@ -1,0 +1,4 @@
+codecov:
+  notify:
+    # one upload per test shard; wait for all of them before reporting
+    after_n_builds: 8
