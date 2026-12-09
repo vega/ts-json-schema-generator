@@ -37,9 +37,10 @@ export interface Config {
      * - "all": Exposes all types except type literals
      * - "none": Exposes no types automatically
      * - "export": Only exposes exported types (respects @internal JSDoc tag)
+     * - string[]: Only exposes the specified named types
      * @default "export"
      */
-    expose?: "all" | "none" | "export";
+    expose?: "all" | "none" | "export" | string[];
 
     /**
      * Wraps the root type in a `$ref` definition.

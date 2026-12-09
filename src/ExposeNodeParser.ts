@@ -15,7 +15,7 @@ export class ExposeNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
         protected subNodeParser: SubNodeParser,
-        protected expose: "all" | "none" | "export",
+        protected expose: "all" | "none" | "export" | string[],
         protected jsDoc: "none" | "extended" | "basic",
     ) {}
 
@@ -26,18 +26,27 @@ export class ExposeNodeParser implements SubNodeParser {
     public createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType {
         const baseType = this.subNodeParser.createType(node, context, reference);
 
-        if (!this.isExportNode(node)) {
+        if (!this.isExportNode(node, context)) {
             return baseType;
         }
 
         return new DefinitionType(this.getDefinitionName(node, context), baseType);
     }
 
-    protected isExportNode(node: ts.Node): boolean {
+    protected isExportNode(node: ts.Node, context: Context): boolean {
         if (this.expose === "all") {
             return node.kind !== ts.SyntaxKind.TypeLiteral;
         } else if (this.expose === "none") {
             return false;
+        } else if (Array.isArray(this.expose)) {
+            if (node.kind === ts.SyntaxKind.TypeLiteral) {
+                return false;
+            }
+            const names = this.getNodeNames(node, context);
+            if (!names) {
+                return false;
+            }
+            return this.expose.includes(names.fullName) || this.expose.includes(names.definitionName);
         } else if (!isExported(node)) {
             return false;
         }
@@ -45,12 +54,19 @@ export class ExposeNodeParser implements SubNodeParser {
         return this.jsDoc === "none" || !hasJsDocTag(node, "internal");
     }
 
-    protected getDefinitionName(node: ts.Node, context: Context): string {
-        const fullName =
-            getLocalFullName(node) ??
-            getFullyQualifiedName(this.typeChecker, symbolAtNode(node)!).replace(/^".*"\./, "");
+    protected getNodeNames(node: ts.Node, context: Context): { fullName: string; definitionName: string } | undefined {
+        const localName = getLocalFullName(node);
+        const sym = localName ? undefined : symbolAtNode(node);
+        if (!localName && !sym) {
+            return undefined;
+        }
+        const fullName = localName ?? getFullyQualifiedName(this.typeChecker, sym!).replace(/^".*"\./, "");
         const argumentIds = context.getArguments().map((arg) => arg?.getName());
+        const definitionName = argumentIds.length ? `${fullName}<${argumentIds.join(",")}>` : fullName;
+        return { fullName, definitionName };
+    }
 
-        return argumentIds.length ? `${fullName}<${argumentIds.join(",")}>` : fullName;
+    protected getDefinitionName(node: ts.Node, context: Context): string {
+        return this.getNodeNames(node, context)!.definitionName;
     }
 }
