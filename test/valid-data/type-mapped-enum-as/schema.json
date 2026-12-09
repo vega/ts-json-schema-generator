@@ -1,0 +1,52 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "filtered": {
+          "additionalProperties": false,
+          "properties": {
+            "click": {
+              "type": "number"
+            },
+            "hover": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "click",
+            "hover"
+          ],
+          "type": "object"
+        },
+        "renamed": {
+          "additionalProperties": false,
+          "properties": {
+            "onClick": {
+              "type": "string"
+            },
+            "onFocus": {
+              "type": "string"
+            },
+            "onHover": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "onClick",
+            "onHover",
+            "onFocus"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "renamed",
+        "filtered"
+      ],
+      "type": "object"
+    }
+  }
+}
