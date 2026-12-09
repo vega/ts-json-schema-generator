@@ -1,4 +1,5 @@
 {
+  "$ref": "#/definitions/MyObject",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "Column": {
@@ -13,13 +14,13 @@
       ],
       "type": "object"
     },
-    "ColumnList": {
-      "$ref": "#/definitions/List%3CColumn%3E"
-    },
-    "Inferred": {
+    "MyObject": {
       "additionalProperties": false,
       "properties": {
-        "list": {
+        "declared": {
+          "$ref": "#/definitions/NamedColumns"
+        },
+        "inferred": {
           "additionalProperties": false,
           "patternProperties": {
             "^-?[0-9]+(\\.[0-9]+)?$": {
@@ -30,44 +31,17 @@
         }
       },
       "required": [
-        "list"
+        "inferred"
       ],
       "type": "object"
     },
-    "List<Column>": {
+    "NamedColumns": {
       "additionalProperties": false,
       "patternProperties": {
         "^-?[0-9]+(\\.[0-9]+)?$": {
           "$ref": "#/definitions/Column"
         }
       },
-      "type": "object"
-    },
-    "NumericAliasIndex": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "NumericBase": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "type": "object"
-    },
-    "NumericChild": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
       "properties": {
         "name": {
           "type": "string"
@@ -77,94 +51,6 @@
         "name"
       ],
       "type": "object"
-    },
-    "NumericClass": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "properties": {
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "NumericIndex": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "boolean"
-        }
-      },
-      "type": "object"
-    },
-    "NumericIntersection": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "properties": {
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "NumericWithProperty": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "properties": {
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "StringChild": {
-      "additionalProperties": {
-        "type": "string"
-      },
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "string"
-        }
-      },
-      "properties": {
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "name"
-      ],
-      "type": "object"
-    },
-    "StringOrNumberKey": {
-      "additionalProperties": {
-        "type": "boolean"
-      },
-      "type": "object"
-    },
-    "createList": {
-      "$comment": "() =>undefined"
     }
   }
 }
