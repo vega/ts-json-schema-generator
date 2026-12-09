@@ -11,6 +11,7 @@ import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
+import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
@@ -40,7 +41,14 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         return this.withPropertyNamesAnnotation(
             node,
             context,
-            new ObjectType(id, [], properties, this.getAdditionalProperties(node, context)),
+            new ObjectType(
+                id,
+                [],
+                properties,
+                this.getAdditionalProperties(node, context),
+                false,
+                hasNumericIndex(node.members, this.childNodeParser, context),
+            ),
         );
     }
 

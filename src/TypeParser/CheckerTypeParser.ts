@@ -397,7 +397,9 @@ export class CheckerTypeParser implements TypeParser {
             ? this.createType(indexInfos[0].valueType, node, context)
             : this.additionalProperties;
 
-        return new ObjectType(id, [], objectProperties, additionalProperties);
+        const numericIndex = indexInfos.length === 1 && !!(indexInfos[0].keyType.flags & TypeFlags.Number);
+
+        return new ObjectType(id, [], objectProperties, additionalProperties, false, numericIndex);
     }
 
     protected createPropertyType(property: TsSymbol, node: ts.Node, context: Context): BaseType {
