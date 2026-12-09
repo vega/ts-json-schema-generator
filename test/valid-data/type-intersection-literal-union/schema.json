@@ -1,0 +1,87 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Capitalized": {
+      "additionalProperties": false,
+      "properties": {
+        "getAge": {
+          "type": "number"
+        },
+        "getName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "getName",
+        "getAge"
+      ],
+      "type": "object"
+    },
+    "Common": {
+      "enum": [
+        "b",
+        "c"
+      ],
+      "type": "string"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "capitalized": {
+          "$ref": "#/definitions/Capitalized"
+        },
+        "common": {
+          "$ref": "#/definitions/Common"
+        },
+        "narrowed": {
+          "$ref": "#/definitions/Narrowed"
+        },
+        "narrowedNumber": {
+          "$ref": "#/definitions/NarrowedNumber"
+        },
+        "prefixed": {
+          "$ref": "#/definitions/Prefixed"
+        }
+      },
+      "required": [
+        "common",
+        "narrowed",
+        "narrowedNumber",
+        "prefixed",
+        "capitalized"
+      ],
+      "type": "object"
+    },
+    "Narrowed": {
+      "enum": [
+        "a",
+        "b"
+      ],
+      "type": "string"
+    },
+    "NarrowedNumber": {
+      "enum": [
+        1,
+        2
+      ],
+      "type": "number"
+    },
+    "Prefixed": {
+      "additionalProperties": false,
+      "properties": {
+        "user_age": {
+          "type": "number"
+        },
+        "user_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "user_name",
+        "user_age"
+      ],
+      "type": "object"
+    }
+  }
+}
