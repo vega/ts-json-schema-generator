@@ -76,7 +76,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             // Key type widens to `string`
             const type = this.childNodeParser.createType(node.type!, this.createSubContext(node, keyListType, context));
             // const resultType = type instanceof NeverType ? new NeverType() : new ObjectType(id, [], [], type);
-            const resultType = new ObjectType(id, [], [], type);
+            const resultType = new ObjectType(id, [], [], type, false, keyListType instanceof NumberType);
             if (resultType) {
                 let annotations;
 

@@ -15,6 +15,12 @@ import type { StringMap } from "../Utils/StringMap.js";
 import { uniqueArray } from "../Utils/uniqueArray.js";
 import { NeverType } from "../Type/NeverType.js";
 
+/**
+ * A `number` index signature accepts every key that is the string form of a number, so not only array indexes.
+ * Exponents, `NaN` and `Infinity` are left out.
+ */
+const NUMERIC_KEY = "^-?[0-9]+(\\.[0-9]+)?$";
+
 export class ObjectTypeFormatter implements SubTypeFormatter {
     public constructor(protected childTypeFormatter: TypeFormatter) {}
 
@@ -84,16 +90,23 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
             type: "object",
             ...(Object.keys(properties).length > 0 ? { properties } : {}),
             ...(required.length > 0 ? { required } : {}),
-            ...(additionalProperties === true ||
-            additionalProperties instanceof AnyType ||
-            additionalProperties instanceof SymbolType
-                ? {}
-                : {
-                      additionalProperties:
-                          additionalProperties instanceof BaseType
-                              ? this.childTypeFormatter.getDefinition(additionalProperties)
-                              : additionalProperties,
-                  }),
+            ...(additionalProperties instanceof BaseType && type.hasNumericIndex()
+                ? {
+                      patternProperties: {
+                          [NUMERIC_KEY]: this.childTypeFormatter.getDefinition(additionalProperties),
+                      },
+                      additionalProperties: false,
+                  }
+                : additionalProperties === true ||
+                    additionalProperties instanceof AnyType ||
+                    additionalProperties instanceof SymbolType
+                  ? {}
+                  : {
+                        additionalProperties:
+                            additionalProperties instanceof BaseType
+                                ? this.childTypeFormatter.getDefinition(additionalProperties)
+                                : additionalProperties,
+                    }),
         };
     }
 

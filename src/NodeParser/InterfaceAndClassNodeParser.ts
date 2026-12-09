@@ -16,6 +16,7 @@ import { isPublic, isStatic } from "../Utils/modifiers.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
+import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 
 function isOptional(
     member: ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration,
@@ -78,7 +79,14 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return this.withPropertyNamesAnnotation(
             node,
             context,
-            new ObjectType(id, this.getBaseTypes(node, context), properties, additionalProperties),
+            new ObjectType(
+                id,
+                this.getBaseTypes(node, context),
+                properties,
+                additionalProperties,
+                false,
+                hasNumericIndex(node.members, this.childNodeParser, context),
+            ),
         );
     }
 
