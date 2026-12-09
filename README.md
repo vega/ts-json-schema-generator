@@ -285,7 +285,8 @@ const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(si
 - type aliases
 - generics
 - `typeof`
-- `keyof`
+- `keyof`, including `keyof (A | B)`, which gives only the keys that all union members share
+- mapped types, including utility types such as `Partial`, `Pick` and `Omit`. Homomorphic mapped types distribute over unions, so `Partial<A | B>` is `Partial<A> | Partial<B>`
 - conditional types
 - functions
 - `Promise<T>` unwraps to `T`
