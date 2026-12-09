@@ -26,34 +26,23 @@
           "type": "object"
         },
         "partial": {
-          "anyOf": [
-            {
-              "additionalProperties": false,
-              "properties": {
-                "kind": {
-                  "const": "a",
-                  "type": "string"
-                },
-                "x": {
-                  "type": "number"
-                }
-              },
-              "type": "object"
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b"
+              ],
+              "type": "string"
             },
-            {
-              "additionalProperties": false,
-              "properties": {
-                "kind": {
-                  "const": "b",
-                  "type": "string"
-                },
-                "y": {
-                  "type": "string"
-                }
-              },
-              "type": "object"
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "string"
             }
-          ]
+          },
+          "type": "object"
         }
       },
       "required": [
