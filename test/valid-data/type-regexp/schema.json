@@ -12,11 +12,27 @@
         "regexpAlias": {
           "format": "regex",
           "type": "string"
+        },
+        "regexpOrNumber": {
+          "anyOf": [
+            {
+              "format": "regex",
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "stringOrRegexp": {
+          "type": "string"
         }
       },
       "required": [
         "regexp",
-        "regexpAlias"
+        "regexpAlias",
+        "regexpOrNumber",
+        "stringOrRegexp"
       ],
       "type": "object"
     }
