@@ -274,6 +274,25 @@ const signature = typeChecker.getSignatureFromDeclaration(node);
 const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(signature), node, new Context(node));
 ```
 
+## Supported JSDoc Annotations
+
+When `jsDoc` is `"basic"` or `"extended"` (default), `ts-json-schema-generator` reads JSDoc tags and maps them to JSON Schema keywords:
+
+### Basic Annotations (`basic` and `extended`)
+
+- **Text tags:** `@title`, `@description`, `@format`, `@pattern`, `@contentMediaType`, `@contentEncoding`, `@discriminator`
+- **Prefixed with `$`:** `@id` → `$id`, `@comment` → `$comment`, `@ref` → `$ref`
+- **JSON / JSON5-parsed tags** (defaulting to `true` when omitted, e.g. `@deprecated`):
+  `@minimum`, `@exclusiveMinimum`, `@maximum`, `@exclusiveMaximum`, `@multipleOf`, `@minLength`, `@maxLength`, `@minProperties`, `@maxProperties`, `@minItems`, `@maxItems`, `@uniqueItems`, `@propertyNames`, `@contains`, `@const`, `@examples`, `@default`, `@required`, `@if`, `@then`, `@else`, `@readOnly`, `@writeOnly`, `@deprecated`
+- **Custom tags:** Pass `extraTags` in `Config` to include additional JSDoc tags (parsed as JSON5 when valid, or kept as strings).
+
+### Extended Annotations (`extended` only)
+
+- **JSDoc comment text:** Populates `description` (and `markdownDescription` / `fullDescription` when enabled).
+- **`@asType <type>`:** Overrides the generated schema `type`.
+- **`@example <json5>`:** Collects valid JSON5 examples into `examples`.
+- **`@nullable`:** Marks the property/type as nullable.
+
 ## Current state
 
 - `interface` types
