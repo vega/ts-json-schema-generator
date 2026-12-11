@@ -121,11 +121,20 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             }
         }
 
-        return flattenedDefinitions.length > 1
+        const hasUnrestrictedString = flattenedDefinitions.some(
+            (def) => def.type === "string" && Object.keys(def).length === 1,
+        );
+        const alternatives = hasUnrestrictedString
+            ? flattenedDefinitions.filter(
+                  (def) => !(def.type === "string" && def.format === "regex" && Object.keys(def).length === 2),
+              )
+            : flattenedDefinitions;
+
+        return alternatives.length > 1
             ? {
-                  anyOf: flattenedDefinitions,
+                  anyOf: alternatives,
               }
-            : flattenedDefinitions[0];
+            : alternatives[0];
     }
     public getChildren(type: UnionType): BaseType[] {
         return uniqueArray(
