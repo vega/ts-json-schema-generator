@@ -64,25 +64,28 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     return [];
 }
 
+const implicitAdditionalProperty = new AnyType();
+
 export function getTypeByKey(type: BaseType, index: LiteralType | StringType | NumberType): BaseType | undefined {
     type = derefType(type);
 
     if (type instanceof IntersectionType || type instanceof UnionType) {
         let subTypes: BaseType[] = [];
 
-        // we use the annotation from the first type so we need to get a reference to it
-        let firstType: BaseType | undefined;
-
         for (const subType of type.getTypes()) {
             const subKeyType = getTypeByKey(subType, index);
             if (subKeyType) {
                 subTypes.push(subKeyType);
-                if (!firstType) {
-                    firstType = subKeyType;
-                }
             }
         }
 
+        // An open object does not constrain a property declared by another intersection member.
+        if (type instanceof IntersectionType && subTypes.some((t) => t !== implicitAdditionalProperty)) {
+            subTypes = subTypes.filter((t) => t !== implicitAdditionalProperty);
+        }
+
+        // Preserve the first annotation before deduplicating by type ID.
+        const firstType = subTypes[0];
         subTypes = uniqueTypeArray(subTypes);
         let returnType: BaseType | undefined = undefined;
 
@@ -149,7 +152,7 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         if (additionalProperty instanceof BaseType) {
             return additionalProperty;
         } else if (additionalProperty === true) {
-            return new AnyType();
+            return implicitAdditionalProperty;
         }
 
         return undefined;
