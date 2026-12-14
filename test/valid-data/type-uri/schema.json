@@ -5,6 +5,9 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "stringOrUrl": {
+          "type": "string"
+        },
         "url": {
           "format": "uri",
           "type": "string"
@@ -15,6 +18,7 @@
         }
       },
       "required": [
+        "stringOrUrl",
         "url",
         "urlAlias"
       ],
