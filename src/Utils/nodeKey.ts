@@ -1,6 +1,7 @@
 import stringify from "safe-stable-stringify";
 import type { Node } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
+import { derefAliasedType } from "./derefType.js";
 
 export function hash(
     a: string | boolean | number | (string | boolean | number | Record<string, unknown>)[] | Record<string, unknown>,
@@ -54,5 +55,6 @@ export function getKey(node: Node, context: Context): string {
     const id = ids.join("-");
     const args = context.getArguments();
 
-    return args.length ? `${id}<${args.map((arg) => arg?.getId()).join(",")}>` : id;
+    // Conditional aliases can wrap the same resolved argument repeatedly during recursion.
+    return args.length ? `${id}<${args.map((arg) => (arg ? derefAliasedType(arg).getId() : "")).join(",")}>` : id;
 }
