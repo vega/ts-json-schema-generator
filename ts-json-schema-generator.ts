@@ -1,13 +1,26 @@
 import { Command, Option } from "commander";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import stableStringify from "safe-stable-stringify";
-import { findConfigFile, sys as tsSys } from "typescript";
 import { createGenerator } from "./factory/generator.js";
 import type { Config } from "./src/Config.js";
 import { BaseError } from "./src/Error/BaseError.js";
 
 import pkg from "./package.json";
+
+function findConfigFile(searchPath: string): string | undefined {
+    for (let directory = searchPath; ; directory = dirname(directory)) {
+        const fileName = join(directory, "tsconfig.json");
+
+        if (existsSync(fileName)) {
+            return fileName;
+        }
+
+        if (dirname(directory) === directory) {
+            return undefined;
+        }
+    }
+}
 
 const args = new Command()
     .option("-p, --path <path>", "Source file path")
@@ -48,7 +61,7 @@ const args = new Command()
     .option("--unstable", "Do not sort properties")
     .option("--strict-tuples", "Do not allow additional items on tuples")
     .option("--no-top-ref", "Do not create a top-level $ref definition")
-    .option("--no-type-check", "Skip type checks to improve performance")
+    .option("--no-type-check", "Skip type checks (including tsconfig errors) to improve performance")
     .option("--no-ref-encode", "Do not encode references")
     .option("-o, --out <file>", "Set the output file (default: stdout)")
     .option(
@@ -65,8 +78,7 @@ const args = new Command()
 const config: Config = {
     minify: args.minify,
     path: args.path,
-    tsconfig:
-        typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd(), (f) => tsSys.fileExists(f)),
+    tsconfig: typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd()),
     type: args.type,
     schemaId: args.id,
     expose: args.expose,
@@ -84,7 +96,8 @@ const config: Config = {
 };
 
 try {
-    const schema = createGenerator(config).createSchema(config.type);
+    using generator = createGenerator(config);
+    const schema = generator.createSchema(config.type);
 
     const stringify = config.sortProps ? stableStringify : JSON.stringify;
     // need as string since TS can't figure out that the string | undefined case doesn't happen

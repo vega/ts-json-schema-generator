@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -7,6 +8,7 @@ import { isAssignableTo } from "../Utils/isAssignableTo.js";
 import { narrowType } from "../Utils/narrowType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { NeverType } from "../Type/NeverType.js";
+import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 class CheckType {
     constructor(
@@ -17,7 +19,7 @@ class CheckType {
 
 export class ConditionalTypeNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -76,8 +78,8 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
      */
     protected getTypeParameterName(node: ts.TypeNode): string | null {
         if (ts.isTypeReferenceNode(node)) {
-            const typeSymbol = this.typeChecker.getSymbolAtLocation(node.typeName)!;
-            if (typeSymbol.flags & ts.SymbolFlags.TypeParameter) {
+            const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName)!;
+            if (typeSymbol.flags & SymbolFlags.TypeParameter) {
                 return typeSymbol.name;
             }
         }

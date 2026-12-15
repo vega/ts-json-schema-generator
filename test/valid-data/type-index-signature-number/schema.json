@@ -1,0 +1,56 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Column": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "declared": {
+          "$ref": "#/definitions/NamedColumns"
+        },
+        "inferred": {
+          "additionalProperties": false,
+          "patternProperties": {
+            "^-?[0-9]+(\\.[0-9]+)?$": {
+              "$ref": "#/definitions/Column"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "inferred"
+      ],
+      "type": "object"
+    },
+    "NamedColumns": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^-?[0-9]+(\\.[0-9]+)?$": {
+          "$ref": "#/definitions/Column"
+        }
+      },
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

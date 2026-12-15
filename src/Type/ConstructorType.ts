@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
 import { BaseType } from "./BaseType.js";
 import type { ObjectType } from "./ObjectType.js";
 
@@ -8,8 +8,11 @@ export class ConstructorType extends BaseType {
     constructor(
         node?: ts.ConstructorTypeNode,
         protected namedArguments?: ObjectType,
+        comment?: string,
     ) {
         super();
+
+        this.comment = comment;
 
         if (node) {
             this.comment = `new (${node.parameters

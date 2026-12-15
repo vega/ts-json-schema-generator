@@ -48,6 +48,10 @@ function addReachable(
             addReachable(propDefinition, definitions, reachable);
         }
 
+        for (const propDefinition of Object.values(definition.patternProperties || {})) {
+            addReachable(propDefinition, definitions, reachable);
+        }
+
         const additionalProperties = definition.additionalProperties;
         if (additionalProperties) {
             addReachable(additionalProperties, definitions, reachable);

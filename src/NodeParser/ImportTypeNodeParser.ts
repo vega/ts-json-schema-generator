@@ -1,11 +1,13 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Checker } from "typescript/sync";
 import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
 
 export class ImportTypeNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -19,15 +21,15 @@ export class ImportTypeNodeParser implements SubNodeParser {
         const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation)!;
 
         // Handle transitive re-exports
-        if (typeSymbol.flags & ts.SymbolFlags.Alias) {
+        if (typeSymbol.flags & SymbolFlags.Alias) {
             const aliasedSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
             return this.childNodeParser.createType(
-                aliasedSymbol.declarations![0],
+                getDeclarations(aliasedSymbol)[0],
                 this.createSubContext(node, context),
             );
         }
 
-        return this.childNodeParser.createType(typeSymbol.declarations![0], this.createSubContext(node, context));
+        return this.childNodeParser.createType(getDeclarations(typeSymbol)[0], this.createSubContext(node, context));
     }
 
     protected createSubContext(node: ts.ImportTypeNode, parentContext: Context): Context {

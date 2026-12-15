@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { ArrayType } from "../Type/ArrayType.js";
@@ -9,6 +9,37 @@ import { StringType } from "../Type/StringType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getTypeKeys } from "../Utils/typeKeys.js";
+
+/**
+ * Index signatures can be inherited, like the one of `CSSStyleDeclaration` in the default library.
+ */
+function hasTypedAdditionalProperties(type: ObjectType): boolean {
+    if (type.getAdditionalProperties() instanceof BaseType) {
+        return true;
+    }
+
+    return type.getBaseTypes().some((baseType) => {
+        const base = derefType(baseType);
+        return base instanceof ObjectType && hasTypedAdditionalProperties(base);
+    });
+}
+
+export function createKeyofType(type: BaseType): BaseType {
+    const derefed = derefType(type);
+    if (derefed instanceof ArrayType) {
+        return new NumberType();
+    }
+    const keys = getTypeKeys(type);
+    if (derefed instanceof ObjectType && hasTypedAdditionalProperties(derefed)) {
+        return new UnionType([...keys, new StringType()]);
+    }
+
+    if (keys.length === 1) {
+        return keys[0];
+    }
+
+    return new UnionType(keys);
+}
 
 export class TypeOperatorNodeParser implements SubNodeParser {
     public constructor(protected childNodeParser: NodeParser) {}
@@ -24,18 +55,7 @@ export class TypeOperatorNodeParser implements SubNodeParser {
         if (node.operator === ts.SyntaxKind.ReadonlyKeyword && derefed) {
             return derefed;
         }
-        if (derefed instanceof ArrayType) {
-            return new NumberType();
-        }
-        const keys = getTypeKeys(type);
-        if (derefed instanceof ObjectType && derefed.getAdditionalProperties() instanceof BaseType) {
-            return new UnionType([...keys, new StringType()]);
-        }
 
-        if (keys.length === 1) {
-            return keys[0];
-        }
-
-        return new UnionType(keys);
+        return createKeyofType(type);
     }
 }

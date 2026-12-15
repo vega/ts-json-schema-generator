@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { FunctionType } from "../Type/FunctionType.js";
@@ -36,9 +36,7 @@ export class FunctionNodeParser implements SubNodeParser {
         }
 
         const name = getTypeName(node);
-        const func = new FunctionType(
-            node,
-            getNamedArguments(this.childNodeParser, node, context),
+        const func = new FunctionType(node, getNamedArguments(this.childNodeParser, node, context), () =>
             getReturnType(this.childNodeParser, node, context),
         );
 
