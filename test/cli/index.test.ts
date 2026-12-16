@@ -8,7 +8,12 @@ const ROOT = path.resolve(__dirname, "../..");
 const README = path.resolve(ROOT, "README.md");
 
 function run(...args: string[]) {
-    return spawnSync(process.execPath, ["--import", "tsx", "bin/dev.js", ...args], { cwd: ROOT, encoding: "utf8" });
+    return spawnSync(process.execPath, ["--import", "tsx", "bin/dev.js", ...args], {
+        cwd: ROOT,
+        encoding: "utf8",
+        // The test runner forces colors in a terminal, and the help would be wrapped at another width.
+        env: { ...process.env, FORCE_COLOR: "0", OCLIF_COLUMNS: "80" },
+    });
 }
 
 describe("Command line", () => {
@@ -43,7 +48,10 @@ describe("Command line", () => {
 
     it("documents the current help output in the README", () => {
         const readme = fs.readFileSync(README, "utf8").replaceAll("\r\n", "\n");
-        const usage = `<!-- usage -->\n\n\`\`\`\n${run("--help").stdout.trim()}\n\`\`\`\n\n<!-- usagestop -->`;
+        const help = run("--help");
+        const usage = `<!-- usage -->\n\n\`\`\`\n${help.stdout.trim()}\n\`\`\`\n\n<!-- usagestop -->`;
+
+        assert.strictEqual(help.status, 0);
 
         if (process.env.UPDATE_SCHEMA) {
             fs.writeFileSync(

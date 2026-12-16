@@ -147,10 +147,17 @@ export default class Generate extends Command {
      * Prints errors without the prefix and the line wrapping of oclif, which would break up the diagnostics. Everything
      * goes to stderr, so that stdout only ever has the schema.
      */
-    protected override catch(error: Error): Promise<never> {
+    protected override catch(error: Error): Promise<void> {
         // `--help` and `--version` exit through an error.
         if (error instanceof Errors.ExitError) {
-            throw error;
+            return Promise.reject(error);
+        }
+
+        // Invalid flags or arguments. Returning normally would make oclif warn in development that nothing was parsed.
+        if (error instanceof Errors.CLIError) {
+            console.error(error.message);
+
+            return Promise.reject(new Errors.ExitError(1));
         }
 
         if (error instanceof BaseError) {
@@ -159,13 +166,13 @@ export default class Generate extends Command {
             if (error.cause) {
                 console.error(error.cause);
             }
-        } else if (error instanceof Errors.CLIError) {
-            // Invalid flags or arguments.
-            console.error(error.message);
         } else {
             console.error(error);
         }
 
-        return this.exit(1);
+        // An exit error would end the process right away, which can cut off many diagnostics on a piped stderr.
+        process.exitCode = 1;
+
+        return Promise.resolve();
     }
 }

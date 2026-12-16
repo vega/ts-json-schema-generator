@@ -39,7 +39,7 @@ Put the paths after `--`. `--type` accepts several names, so a path that follows
 
 Note that different platforms (e.g. Windows) may use different path separators so you may have to adjust the command above.
 
-Several paths can be passed. Paths with `*` can be quoted, so that the generator expands them, or left unquoted for the shell to expand.
+Several paths can be passed. Quote paths with `*`, so that the generator expands them and not the shell, which may match other files.
 
 The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
 
