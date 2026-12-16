@@ -25,49 +25,99 @@ The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and 
 Run the schema generator with npx:
 
 ```bash
-npx ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
+npx ts-json-schema-generator --type 'My.Type.Name' -- 'my/project/**/*.ts'
 ```
 
-Or install the package and then run it
+Or install the package and then run it. The command is also available under the shorter name `tjsg`:
 
 ```bash
 npm install --save ts-json-schema-generator
-./node_modules/.bin/ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
+npx tjsg --type 'My.Type.Name' -- 'my/project/**/*.ts'
 ```
+
+Put the paths after `--`. `--type` accepts several names, so a path that follows it directly would be read as a type name.
 
 Note that different platforms (e.g. Windows) may use different path separators so you may have to adjust the command above.
 
-Also note that you need to quote paths with `*` as otherwise the shell will expand the paths and therefore only pass the first path to the generator.
+Several paths can be passed. Paths with `*` can be quoted, so that the generator expands them, or left unquoted for the shell to expand.
+
+The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
 
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
 
-If the files come from the `tsconfig.json` and not from `--path`, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With `--path`, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
+If the files come from the `tsconfig.json` and not from paths, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With paths, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
 
 ### Options
 
+The output of `ts-json-schema-generator --help`. `npm run test:update` refreshes it.
+
+<!-- usage -->
+
 ```
-  -p, --path <path>              Source file path
-  -t, --type <name>              Type name
-  -i, --id <name>                $id for generated schema
-  -f, --tsconfig <path>          Custom tsconfig.json path
-  -e, --expose <expose>          Type exposing (choices: "all", "none", "export", default: "export")
-  -j, --jsDoc <extended>         Read JsDoc annotations (choices: "none", "basic", "extended", default: "extended")
-  --markdown-description         Generate `markdownDescription` in addition to `description`.
-  --full-description             Include the full raw JSDoc comment as `fullDescription` in the schema.
-  --functions <functions>        How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType.
-                                 (choices: "fail", "comment", "hide", default: "comment")
-  --minify                       Minify generated schema (default: false)
-  --unstable                     Do not sort properties
-  --strict-tuples                Do not allow additional items on tuples
-  --no-top-ref                   Do not create a top-level $ref definition
-  --no-type-check                Skip type checks (including tsconfig errors) to improve performance
-  --no-ref-encode                Do not encode references
-  -o, --out <file>               Set the output file (default: stdout)
-  --validation-keywords [value]  Provide additional validation keywords to include (default: [])
-  --additional-properties        Allow additional properties for objects with no index signature (default: false)
-  -V, --version                  output the version number
-  -h, --help                     display help for command
+Generate JSON schema from your Typescript sources
+
+USAGE
+  $ ts-json-schema-generator  [FLAGS] [-- PATH...]
+
+ARGUMENTS
+  [PATH...]  Source file paths or globs
+
+FLAGS
+  -t, --type=<value>...                 Type name(s)
+  -i, --id=<value>                      $id for generated schema
+  -f, --tsconfig=<value>                Custom tsconfig.json path
+  -e, --expose=<option>                 [default: export] Type exposing
+                                        <options: all|none|export>
+  -j, --jsDoc=<option>                  [default: extended] Read JSDoc
+                                        annotations
+                                        <options: none|basic|extended>
+      --markdown-description            Generate `markdownDescription` in
+                                        addition to `description`
+      --full-description                Include the full raw JSDoc comment as
+                                        `fullDescription` in the schema
+      --functions=<option>              [default: comment] How to handle
+                                        functions
+                                        <options: fail|comment|hide>
+      --discriminator-type=<option>     [default: json-schema] Discriminator
+                                        style of discriminated unions
+                                        <options: json-schema|open-api>
+      --minify                          Minify generated schema
+      --unstable                        Do not sort properties
+      --strict-tuples                   Do not allow additional items on tuples
+      --[no-]top-ref                    Create a top-level $ref definition
+      --[no-]type-check                 Run type checks (including tsconfig
+                                        errors). Skipping them improves
+                                        performance
+      --[no-]ref-encode                 Encode references
+  -o, --out=<value>                     Set the output file (default: stdout)
+      --validation-keywords=<value>...  Provide additional validation keywords
+                                        to include
+      --additional-properties           Allow additional properties for objects
+                                        with no index signature
+  -V, --version                         Output the version number
+  -h, --help                            Display help
+
+EXAMPLES
+  Print the schema of one type
+
+    $ ts-json-schema-generator --type MyType -- src/types.ts
+
+  Write the schema of several types from several files
+
+    $ ts-json-schema-generator -t Foo Bar -o schema.json -- 'src/**/*.ts'
+
+  Use the files of a tsconfig.json
+
+    $ ts-json-schema-generator --tsconfig tsconfig.schema.json --type '*'
+
+FLAG DESCRIPTIONS
+  --functions=fail|comment|hide  How to handle functions
+
+    `fail` will throw an error. `comment` will add a comment. `hide` will treat
+    the function like a NeverType or HiddenType.
 ```
+
+<!-- usagestop -->
 
 ## Programmatic Usage
 
@@ -293,11 +343,11 @@ const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(si
 
 ## Run locally
 
-`npm run --silent run -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
+`npm run --silent run -- --type 'MyObject' -- 'test/valid-data/type-mapped-array/*.ts'`
 
 ## Debug
 
-`npm run --silent debug -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
+`npm run --silent debug -- --type 'MyObject' -- 'test/valid-data/type-mapped-array/*.ts'`
 
 And connect via the debugger protocol.
 

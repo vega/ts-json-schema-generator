@@ -5,7 +5,7 @@ export interface Config {
      * Glob pattern(s) for source TypeScript files to process.
      * If not provided, falls back to files from tsconfig.
      */
-    path?: string;
+    path?: string | string[];
 
     /**
      * Name of the type(s)/interface(s) to generate schema for.

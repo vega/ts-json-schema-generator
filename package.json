@@ -32,7 +32,8 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "ts-json-schema-generator": "bin/ts-json-schema-generator.js"
+    "ts-json-schema-generator": "bin/ts-json-schema-generator.js",
+    "tjsg": "bin/ts-json-schema-generator.js"
   },
   "files": [
     "dist",
@@ -43,12 +44,12 @@
   ],
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc",
-    "debug": "tsx --inspect-brk ts-json-schema-generator.ts",
+    "debug": "tsx --inspect-brk bin/dev.js",
     "format": "eslint --fix",
     "lint": "eslint",
     "prepublishOnly": "npm run build",
     "release": "npm run build && auto shipit",
-    "run": "tsx ts-json-schema-generator.ts",
+    "run": "tsx bin/dev.js",
     "test": "tsx --test \"test/**/*.test.ts\"",
     "test:debug": "tsx --inspect-brk --test-concurrency=1 --test",
     "test:fast": "cross-env FAST_TEST=1 tsx --test \"test/**/*.test.ts\"",
@@ -57,8 +58,8 @@
     "watch": "node node_modules/typescript/bin/tsc -w"
   },
   "dependencies": {
+    "@oclif/core": "^5.1.18",
     "@types/json-schema": "^7.0.15",
-    "commander": "^14.0.3",
     "glob": "^14.0.2",
     "json5": "^2.2.3",
     "normalize-path": "^3.0.0",
@@ -97,6 +98,22 @@
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "oclif": {
+    "bin": "ts-json-schema-generator",
+    "binAliases": [
+      "tjsg"
+    ],
+    "commands": {
+      "strategy": "single",
+      "target": "./dist/ts-json-schema-generator.js"
+    },
+    "additionalHelpFlags": [
+      "-h"
+    ],
+    "helpOptions": {
+      "flagSortOrder": "none"
+    }
   },
   "overrides": {
     "typescript": "$typescript"

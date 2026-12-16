@@ -1,12 +1,10 @@
-import { Command, Option } from "commander";
+import { Args, Command, Errors, Flags } from "@oclif/core";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import stableStringify from "safe-stable-stringify";
 import { createGenerator } from "./factory/generator.js";
 import type { Config } from "./src/Config.js";
 import { BaseError } from "./src/Error/BaseError.js";
-
-import pkg from "./package.json";
 
 function findConfigFile(searchPath: string): string | undefined {
     for (let directory = searchPath; ; directory = dirname(directory)) {
@@ -22,109 +20,152 @@ function findConfigFile(searchPath: string): string | undefined {
     }
 }
 
-const args = new Command()
-    .option("-p, --path <path>", "Source file path")
-    .option("-t, --type <name...>", "Type name(s)")
-    .option("-i, --id <name>", "$id for generated schema")
-    .option("-f, --tsconfig <path>", "Custom tsconfig.json path")
-    .addOption(
-        new Option("-e, --expose <expose>", "Type exposing").choices(["all", "none", "export"]).default("export"),
-    )
-    .addOption(
-        new Option("-j, --jsDoc <extended>", "Read JSDoc annotations")
-            .choices(["none", "basic", "extended"])
-            .default("extended"),
-    )
-    .addOption(
-        new Option("--markdown-description", "Generate `markdownDescription` in addition to `description`.").implies({
-            jsDoc: "extended",
+export default class Generate extends Command {
+    static override summary = "Generate JSON schema from your Typescript sources";
+
+    static override examples = [
+        {
+            description: "Print the schema of one type",
+            command: "<%= config.bin %> --type MyType -- src/types.ts",
+        },
+        {
+            description: "Write the schema of several types from several files",
+            command: "<%= config.bin %> -t Foo Bar -o schema.json -- 'src/**/*.ts'",
+        },
+        {
+            description: "Use the files of a tsconfig.json",
+            command: "<%= config.bin %> --tsconfig tsconfig.schema.json --type '*'",
+        },
+    ];
+
+    static override usage = "[FLAGS] [-- PATH...]";
+
+    static override args = {
+        path: Args.string({ description: "Source file paths or globs", multiple: true }),
+    };
+
+    static override flags = {
+        type: Flags.string({ char: "t", description: "Type name(s)", multiple: true }),
+        id: Flags.string({ char: "i", description: "$id for generated schema" }),
+        tsconfig: Flags.string({ char: "f", description: "Custom tsconfig.json path" }),
+        expose: Flags.option({ options: ["all", "none", "export"] as const, default: "export" })({
+            char: "e",
+            description: "Type exposing",
         }),
-    )
-    .addOption(
-        new Option(
-            "--full-description",
-            "Include the full raw JSDoc comment as `fullDescription` in the schema.",
-        ).implies({
-            jsDoc: "extended",
+        jsDoc: Flags.option({ options: ["none", "basic", "extended"] as const, default: "extended" })({
+            char: "j",
+            description: "Read JSDoc annotations",
         }),
-    )
-    .addOption(
-        new Option(
-            "--functions <functions>",
+        "markdown-description": Flags.boolean({
+            description: "Generate `markdownDescription` in addition to `description`",
+            default: false,
+        }),
+        "full-description": Flags.boolean({
+            description: "Include the full raw JSDoc comment as `fullDescription` in the schema",
+            default: false,
+        }),
+        functions: Flags.option({ options: ["fail", "comment", "hide"] as const, default: "comment" })({
+            summary: "How to handle functions",
+            description:
+                "`fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType.",
+        }),
+        "discriminator-type": Flags.option({ options: ["json-schema", "open-api"] as const, default: "json-schema" })({
+            description: "Discriminator style of discriminated unions",
+        }),
+        minify: Flags.boolean({ description: "Minify generated schema", default: false }),
+        unstable: Flags.boolean({ description: "Do not sort properties", default: false }),
+        "strict-tuples": Flags.boolean({ description: "Do not allow additional items on tuples", default: false }),
+        "top-ref": Flags.boolean({ description: "Create a top-level $ref definition", default: true, allowNo: true }),
+        "type-check": Flags.boolean({
+            description: "Run type checks (including tsconfig errors). Skipping them improves performance",
+            default: true,
+            allowNo: true,
+        }),
+        "ref-encode": Flags.boolean({ description: "Encode references", default: true, allowNo: true }),
+        out: Flags.string({ char: "o", description: "Set the output file (default: stdout)" }),
+        "validation-keywords": Flags.string({
+            description: "Provide additional validation keywords to include",
+            multiple: true,
+            multipleNonGreedy: true,
+        }),
+        "additional-properties": Flags.boolean({
+            description: "Allow additional properties for objects with no index signature",
+            default: false,
+        }),
+        version: Flags.boolean({
+            char: "V",
+            description: "Output the version number",
+            // `Flags.version()` prints the platform and the Node.js version as well.
+            parse: (_, command) => {
+                command.log(command.config.version);
+                return command.exit(0);
+            },
+        }),
+        help: Flags.help({ char: "h", description: "Display help" }),
+    };
 
-            "How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType.",
-        )
-            .choices(["fail", "comment", "hide"])
-            .default("comment"),
-    )
-    .option("--minify", "Minify generated schema", false)
-    .option("--unstable", "Do not sort properties")
-    .option("--strict-tuples", "Do not allow additional items on tuples")
-    .option("--no-top-ref", "Do not create a top-level $ref definition")
-    .option("--no-type-check", "Skip type checks (including tsconfig errors) to improve performance")
-    .option("--no-ref-encode", "Do not encode references")
-    .option("-o, --out <file>", "Set the output file (default: stdout)")
-    .option(
-        "--validation-keywords [value]",
-        "Provide additional validation keywords to include",
-        (value: string, list: string[]) => list.concat(value),
-        [],
-    )
-    .option("--additional-properties", "Allow additional properties for objects with no index signature", false)
-    .version(pkg.version)
-    .parse(process.argv)
-    .opts();
+    public async run(): Promise<void> {
+        const { args, flags } = await this.parse(Generate);
 
-const config: Config = {
-    minify: args.minify,
-    path: args.path,
-    tsconfig: typeof args.tsconfig === "string" ? args.tsconfig : findConfigFile(process.cwd()),
-    type: args.type,
-    schemaId: args.id,
-    expose: args.expose,
-    topRef: args.topRef,
-    jsDoc: args.jsDoc,
-    markdownDescription: args.markdownDescription,
-    fullDescription: args.fullDescription,
-    sortProps: !args.unstable,
-    strictTuples: args.strictTuples,
-    skipTypeCheck: !args.typeCheck,
-    encodeRefs: args.refEncode,
-    extraTags: args.validationKeywords,
-    additionalProperties: args.additionalProperties,
-    functions: args.functions,
-};
+        const config: Config = {
+            minify: flags.minify,
+            path: args.path,
+            tsconfig: flags.tsconfig ?? findConfigFile(process.cwd()),
+            type: flags.type,
+            schemaId: flags.id,
+            expose: flags.expose,
+            topRef: flags["top-ref"],
+            jsDoc: flags.jsDoc,
+            markdownDescription: flags["markdown-description"],
+            fullDescription: flags["full-description"],
+            sortProps: !flags.unstable,
+            strictTuples: flags["strict-tuples"],
+            skipTypeCheck: !flags["type-check"],
+            encodeRefs: flags["ref-encode"],
+            extraTags: flags["validation-keywords"] ?? [],
+            additionalProperties: flags["additional-properties"],
+            discriminatorType: flags["discriminator-type"],
+            functions: flags.functions,
+        };
 
-try {
-    using generator = createGenerator(config);
-    const schema = generator.createSchema(config.type);
+        using generator = createGenerator(config);
+        const schema = generator.createSchema(config.type);
 
-    const stringify = config.sortProps ? stableStringify : JSON.stringify;
-    // need as string since TS can't figure out that the string | undefined case doesn't happen
-    const schemaString = (config.minify ? stringify(schema) : stringify(schema, null, 2)) as string;
+        const stringify = config.sortProps ? stableStringify : JSON.stringify;
+        // need as string since TS can't figure out that the string | undefined case doesn't happen
+        const schemaString = (config.minify ? stringify(schema) : stringify(schema, null, 2)) as string;
 
-    if (args.out) {
-        // write to file
-        const outPath = dirname(args.out);
-        mkdirSync(outPath, { recursive: true });
-        writeFileSync(args.out, schemaString);
-    } else {
-        // write to stdout
-        console.log(`${schemaString}\n`);
+        if (flags.out) {
+            mkdirSync(dirname(flags.out), { recursive: true });
+            writeFileSync(flags.out, schemaString);
+        } else {
+            this.log(`${schemaString}\n`);
+        }
     }
-} catch (error) {
-    if (error instanceof BaseError) {
-        console.error(error.format());
 
-        if (error.cause) {
-            console.error(error.cause);
-        } else if (error.stack) {
-            console.debug(error.stack);
+    /**
+     * Prints errors without the prefix and the line wrapping of oclif, which would break up the diagnostics. Everything
+     * goes to stderr, so that stdout only ever has the schema.
+     */
+    protected override catch(error: Error): Promise<never> {
+        // `--help` and `--version` exit through an error.
+        if (error instanceof Errors.ExitError) {
+            throw error;
         }
 
-        // Maybe we are being imported by another script
-        process.exitCode = 1;
-    } else {
-        throw error;
+        if (error instanceof BaseError) {
+            console.error(error.format(process.env.TTY || process.stderr.isTTY));
+
+            if (error.cause) {
+                console.error(error.cause);
+            }
+        } else if (error instanceof Errors.CLIError) {
+            // Invalid flags or arguments.
+            console.error(error.message);
+        } else {
+            console.error(error);
+        }
+
+        return this.exit(1);
     }
 }

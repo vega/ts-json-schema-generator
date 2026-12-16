@@ -23,7 +23,7 @@ const EXPECTED = {
 
 describe("Tests --minify output", () => {
     it("With minify", () => {
-        const stdout = execSync(`npm --silent run run -- -p ${SCHEMA_PATH} --minify`).toString("utf8").trimEnd();
+        const stdout = execSync(`npm --silent run run -- ${SCHEMA_PATH} --minify`).toString("utf8").trimEnd();
 
         // Only a newline at the end
         assert.strictEqual(stdout.split("\n").length, 1);
@@ -36,7 +36,7 @@ describe("Tests --minify output", () => {
     });
 
     it("Without minify", () => {
-        const stdout = execSync(`npm --silent run run -- -p ${SCHEMA_PATH}`).toString().trimEnd();
+        const stdout = execSync(`npm --silent run run -- ${SCHEMA_PATH}`).toString().trimEnd();
 
         // There's more than one \n (formatting)
         assert(stdout.split("\n").length > 2);

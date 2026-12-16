@@ -116,7 +116,9 @@ function getTsConfig(
 export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
     // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
     const rootNamesFromPath = config.path
-        ? globSync(normalize(path.resolve(config.path))).map((rootName) => normalize(rootName))
+        ? globSync([config.path].flat().map((pattern) => normalize(path.resolve(pattern)))).map((rootName) =>
+              normalize(rootName),
+          )
         : [];
     const tsconfig = getTsConfig(config, api);
     const rootNames = rootNamesFromPath.length ? rootNamesFromPath : tsconfig.fileNames;
