@@ -59,6 +59,7 @@
   },
   "dependencies": {
     "@oclif/core": "^5.1.18",
+    "@oclif/plugin-warn-if-update-available": "^4.0.5",
     "@types/json-schema": "^7.0.15",
     "glob": "^14.0.2",
     "json5": "^2.2.3",
@@ -113,6 +114,14 @@
     ],
     "helpOptions": {
       "flagSortOrder": "none"
+    },
+    "plugins": [
+      "@oclif/plugin-warn-if-update-available"
+    ],
+    "warn-if-update-available": {
+      "timeoutInDays": 7,
+      "frequency": 1,
+      "frequencyUnit": "days"
     }
   },
   "overrides": {

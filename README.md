@@ -43,6 +43,8 @@ Several paths can be passed. Quote paths with `*`, so that the generator expands
 
 The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
 
+The command looks for a newer version on npm once a week, in the background, and mentions it on stderr at most once a day. Set `TS_JSON_SCHEMA_GENERATOR_SKIP_NEW_VERSION_CHECK=true` to turn that off.
+
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
 
 If the files come from the `tsconfig.json` and not from paths, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With paths, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
