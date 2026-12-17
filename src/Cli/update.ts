@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { styleText } from "node:util";
 
 const NAME = "ts-json-schema-generator";
@@ -33,12 +33,14 @@ fetch(${JSON.stringify(url)}, { signal: AbortSignal.timeout(10000) })
 }
 
 function cacheFile(): string {
-    const directory =
-        process.env.XDG_CACHE_HOME ??
-        (process.platform === "win32" ? process.env.LOCALAPPDATA : undefined) ??
-        join(homedir(), ".cache");
+    const candidates = [
+        process.env.XDG_CACHE_HOME,
+        process.platform === "win32" ? process.env.LOCALAPPDATA : undefined,
+    ];
+    // An empty or relative value would put the cache into the working directory.
+    const directory = candidates.find((candidate) => candidate && isAbsolute(candidate));
 
-    return join(directory, NAME, "update.json");
+    return join(directory ?? join(homedir(), ".cache"), NAME, "update.json");
 }
 
 function isNewer(latest: string, current: string): boolean {
@@ -46,6 +48,14 @@ function isNewer(latest: string, current: string): boolean {
     const index = a.findIndex((part, i) => part !== b[i]);
 
     return index !== -1 && a[index] > b[index];
+}
+
+/**
+ * A time that is not a number, or that is in the future, comes from a broken cache or from a clock that was wrong.
+ * It must not turn the check off for good.
+ */
+function isDue(time: unknown, period: number, now: number): boolean {
+    return typeof time !== "number" || time > now || now - time > period;
 }
 
 /**
@@ -65,7 +75,11 @@ export function notifyUpdate(current: string): void {
         let cache: Cache = {};
 
         try {
-            cache = JSON.parse(readFileSync(file, "utf8")) as Cache;
+            const content: unknown = JSON.parse(readFileSync(file, "utf8"));
+
+            if (typeof content === "object" && content !== null) {
+                cache = content as Cache;
+            }
         } catch {
             // First run.
         }
@@ -74,8 +88,24 @@ export function notifyUpdate(current: string): void {
             typeof cache.latest === "string" &&
             /^\d+\.\d+\.\d+$/.test(cache.latest) &&
             isNewer(cache.latest, current) &&
-            now - (cache.noticedAt ?? 0) > DAY;
-        const refresh = now - (cache.checkedAt ?? 0) > 7 * DAY;
+            isDue(cache.noticedAt, DAY, now);
+        const refresh = isDue(cache.checkedAt, 7 * DAY, now);
+
+        if (!notice && !refresh) {
+            return;
+        }
+
+        // Saved before the notice and the refresh. If the cache cannot be written, the notice is not repeated on
+        // every run, and a refresh that fails is not tried again on every run.
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(
+            file,
+            JSON.stringify({
+                ...cache,
+                noticedAt: notice ? now : cache.noticedAt,
+                checkedAt: refresh ? now : cache.checkedAt,
+            }),
+        );
 
         if (notice) {
             console.error(
@@ -85,26 +115,15 @@ export function notifyUpdate(current: string): void {
             );
         }
 
-        if (notice || refresh) {
-            // The time of the check is saved before the refresh, so that a refresh that fails is not tried again
-            // on every run.
-            mkdirSync(dirname(file), { recursive: true });
-            writeFileSync(
-                file,
-                JSON.stringify({
-                    ...cache,
-                    noticedAt: notice ? now : cache.noticedAt,
-                    checkedAt: refresh ? now : cache.checkedAt,
-                }),
-            );
-        }
-
         if (refresh) {
             spawn(process.execPath, ["-e", refreshScript(DIST_TAGS, file)], {
                 detached: true,
                 stdio: "ignore",
                 windowsHide: true,
-            }).unref();
+            })
+                // A process that cannot be started emits an error later, which would end the command.
+                .on("error", () => {})
+                .unref();
         }
     } catch {
         // The notice must never break the command.

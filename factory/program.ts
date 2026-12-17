@@ -107,6 +107,28 @@ function getTsConfig(
 }
 
 /**
+ * A path without files is an error. The files of the tsconfig would be used instead, which hides a mistyped path or,
+ * on the command line, a type name that is not behind `--type`.
+ */
+function getRootNamesFromPath(patterns: string | string[]): string[] {
+    const rootNames = [patterns].flat().flatMap((pattern) => {
+        const rootName = normalize(path.resolve(pattern));
+        // The name of a file can have characters that are special in a glob, like `[id].ts`.
+        // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
+        const matches = fs.existsSync(rootName) ? [rootName] : globSync(rootName).map((match) => normalize(match));
+
+        // An empty path would resolve to the working directory.
+        if (!pattern || !matches.length) {
+            throw new BuildError({ messageText: `No files match the path "${pattern}"` });
+        }
+
+        return matches;
+    });
+
+    return [...new Set(rootNames)];
+}
+
+/**
  * The program is not garbage collected. It lives in the compiler process until it is disposed, for example with
  * `using program = createProgram(config)`, or until the session is closed.
  *
@@ -114,12 +136,7 @@ function getTsConfig(
  * only reported if the files come from the tsconfig and not from `path`.
  */
 export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
-    // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
-    const rootNamesFromPath = config.path
-        ? globSync([config.path].flat().map((pattern) => normalize(path.resolve(pattern)))).map((rootName) =>
-              normalize(rootName),
-          )
-        : [];
+    const rootNamesFromPath = config.path ? getRootNamesFromPath(config.path) : [];
     const tsconfig = getTsConfig(config, api);
     const rootNames = rootNamesFromPath.length ? rootNamesFromPath : tsconfig.fileNames;
 

@@ -41,7 +41,7 @@ function parseValues(argv: string[]) {
     } catch (error) {
         if (error instanceof Error && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS_")) {
             // The message of an unknown option goes on to explain how to pass positionals that start with a dash.
-            throw new UsageError(error.message.split(". ")[0]);
+            throw new UsageError(error.message.replace(/\. To specify a positional[^]*/, ""));
         }
 
         throw error;

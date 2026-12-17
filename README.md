@@ -14,7 +14,7 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 
 ## Contributors
 
-This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct).
+This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct) and the [contributing guide](CONTRIBUTING.md).
 
 ## Requirements
 
@@ -37,7 +37,7 @@ npm install --save ts-json-schema-generator
 
 Every argument that is not an option is a path, and several paths can be passed. `--type` takes one name, so repeat it for several types: `--type First --type Second`. A path that matches no file is an error.
 
-Note that different platforms (e.g. Windows) may use different path separators so you may have to adjust the command above.
+Note that different platforms (e.g. Windows) may use different path separators and quotes so you may have to adjust the command above.
 
 Quote paths with `*`, so that the generator expands them and not the shell, which may match other files.
 
@@ -50,8 +50,6 @@ By default, the command-line generator will use the `tsconfig.json` file in the 
 If the files come from the `tsconfig.json` and not from paths, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With paths, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
 
 ### Options
-
-The output of `ts-json-schema-generator --help`. `npm run test:update` refreshes it.
 
 <!-- usage -->
 
@@ -314,24 +312,3 @@ const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(si
 - functions
 - `Promise<T>` unwraps to `T`
 - Overrides (like `@format`)
-
-## Run locally
-
-`npm run --silent run -- --type 'MyObject' 'test/valid-data/type-mapped-array/*.ts'`
-
-## Debug
-
-`npm run --silent debug -- --type 'MyObject' 'test/valid-data/type-mapped-array/*.ts'`
-
-And connect via the debugger protocol.
-
-[AST Explorer](https://astexplorer.net/) is amazing for developers of this tool!
-
-## Publish
-
-Publishing is handled by a 2-branch [pre-release process](https://intuit.github.io/auto/docs/generated/shipit#next-branch-default), configured in `publish-auto.yml`. All changes should be based off the default `next` branch, and are published automatically.
-
-- PRs made into the default branch are auto-deployed to the `next` pre-release tag on NPM. The result can be installed with `npm install ts-json-schema-generator@next`
-    - When merging into `next`, please use the `squash and merge` strategy.
-- To release a new stable version, open a PR from `next` into `stable` using this [compare link](https://github.com/vega/ts-json-schema-generator/compare/stable...next).
-    - When merging from `next` into `stable`, please use the `create a merge commit` strategy.
