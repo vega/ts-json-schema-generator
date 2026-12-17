@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 import type * as ts from "typescript/ast";
 import { createParser, createProgram, createTypeParser } from "../../../factory";
 import { Context } from "../../../src/NodeParser.js";

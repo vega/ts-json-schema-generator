@@ -61,7 +61,9 @@ export function getNamedArguments(
     // Special case for when function signature is (...args: infer T)
     if (node.parameters.length === 1) {
         const parameterType = childNodeParser.createType(node.parameters[0], context);
-        if (parameterType instanceof InferType) return parameterType as typeof parameterType & ObjectType;
+        if (parameterType instanceof InferType) {
+            return parameterType as typeof parameterType & ObjectType;
+        }
     }
 
     const parameterTypes = node.parameters.map((parameter) => {

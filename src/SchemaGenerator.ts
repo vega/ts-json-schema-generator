@@ -2,7 +2,8 @@ import * as ts from "typescript/ast";
 import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
 import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
-import { Context, type NodeParser } from "./NodeParser.js";
+import { Context } from "./NodeParser.js";
+import type { NodeParser } from "./NodeParser.js";
 import type { Definition } from "./Schema/Definition.js";
 import type { Schema } from "./Schema/Schema.js";
 import type { BaseType } from "./Type/BaseType.js";
@@ -55,7 +56,7 @@ export class SchemaGenerator implements Disposable {
 
     public createSchemaFromNodes(rootNodes: ts.Node[]): Schema {
         const roots = rootNodes.map((rootNode) => ({
-            rootNode: rootNode,
+            rootNode,
             rootType: this.nodeParser.createType(rootNode, new Context()),
         }));
 
@@ -153,7 +154,7 @@ export class SchemaGenerator implements Disposable {
             // Strip def- prefixes from IDs. DefinitionType.getId() returns "def-{innerType.getId()}"
             // and for generic types, nested DefinitionTypes also add def- prefixes. Stripping all
             // of them normalizes the comparison for types that may be wrapped differently.
-            const childId = child.getId().replace(/def-/g, "");
+            const childId = child.getId().replaceAll("def-", "");
             // Also track the base type ID (without AnnotatedType wrapper) to handle cases where
             // the same type appears with different annotations (e.g., a discriminated union type
             // referenced directly vs from a property - one has @discriminator annotation, one doesn't)
@@ -170,7 +171,7 @@ export class SchemaGenerator implements Disposable {
                 throw new MultipleDefinitionsError(
                     name,
                     child,
-                    children.find((c) => c.getId().replace(/def-/g, "") === previousId),
+                    children.find((c) => c.getId().replaceAll("def-", "") === previousId),
                 );
             }
             ids.set(name, childId);

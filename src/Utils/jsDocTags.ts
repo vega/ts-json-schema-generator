@@ -1,6 +1,7 @@
 import * as ts from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
-import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
+import { isRemoteNode } from "typescript/sync";
+import type { Checker, Symbol as TsSymbol } from "typescript/sync";
 import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
 import { symbolAtNode } from "./symbolAtNode.js";
 import { getDeclarations } from "./symbolDeclarations.js";
@@ -191,7 +192,7 @@ function renderJsDocTagText(tag: ts.JSDocTag): string {
  * Tags in code spans are not tags.
  */
 function maskCodeSpans(text: string): string {
-    return text.replace(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
+    return text.replaceAll(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
 }
 
 /**
@@ -214,7 +215,7 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
         return [];
     }
 
-    const text = comment.replace(/^\/\*\*|\*\/$/g, "").replace(/^[ \t]*\*?/gm, "");
+    const text = comment.replaceAll(/^\/\*\*|\*\/$/g, "").replaceAll(/^[ \t]*\*?/gm, "");
     // Like TypeScript, an `@` after whitespace and before non-whitespace starts a tag.
     const starts = [...maskCodeSpans(text).matchAll(/(?<=^|\s)@(?=\S)/g)].map((match) => match.index);
     const infos: JsDocTagInfo[] = [];
@@ -223,7 +224,7 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
         const match = /^@@([\w-]+)/.exec(text.slice(start));
         if (match) {
             const tagText = text.slice(start + match[0].length, starts[i + 1]);
-            infos.push({ name: match[1], text: tagText.replace(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
+            infos.push({ name: match[1], text: tagText.replaceAll(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
         }
     });
 
@@ -414,9 +415,15 @@ function findLinkNameEnd(text: string): number {
     if (text.startsWith("<")) {
         let brackets = 0;
         for (let i = 0; i < text.length; i++) {
-            if (text[i] === "<") brackets++;
-            if (text[i] === ">") brackets--;
-            if (brackets === 0) return i + 1;
+            if (text[i] === "<") {
+                brackets++;
+            }
+            if (text[i] === ">") {
+                brackets--;
+            }
+            if (brackets === 0) {
+                return i + 1;
+            }
         }
     }
 

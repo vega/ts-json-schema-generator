@@ -97,8 +97,12 @@ export function assertConfigSchema(
         assert.deepStrictEqual(actual, expected);
 
         const keywords: string[] = [];
-        if (config.markdownDescription) keywords.push("markdownDescription");
-        if (config.fullDescription) keywords.push("fullDescription");
+        if (config.markdownDescription) {
+            keywords.push("markdownDescription");
+        }
+        if (config.fullDescription) {
+            keywords.push("fullDescription");
+        }
 
         const localValidator = new Ajv({
             // skip full check if we are not encoding refs
@@ -120,7 +124,7 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
             path: path.resolve(baseInvalidPath, name, fixtureFiles),
-            type: type,
+            type,
             expose: "export",
             topRef: true,
             jsDoc: "basic",

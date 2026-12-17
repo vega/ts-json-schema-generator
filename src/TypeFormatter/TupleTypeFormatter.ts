@@ -90,9 +90,7 @@ export class TupleTypeFormatter implements SubTypeFormatter {
             ...(itemsTotal ? { items: requiredDefinitions.concat(optionalDefinitions) } : {}), // with items
             ...(!itemsTotal && additionalItems ? { items: additionalItems } : {}), // with only rest param
             ...(!itemsTotal && !additionalItems ? { maxItems: 0 } : {}), // empty
-            ...(additionalItems && !Array.isArray(additionalItems) && itemsTotal
-                ? { additionalItems: additionalItems }
-                : {}), // with rest items
+            ...(additionalItems && !Array.isArray(additionalItems) && itemsTotal ? { additionalItems } : {}), // with rest items
             ...(!additionalItems && itemsTotal ? { maxItems: itemsTotal } : {}), // without rest
         };
     }

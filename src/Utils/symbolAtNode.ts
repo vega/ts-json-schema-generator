@@ -1,5 +1,6 @@
 import * as ts from "typescript/ast";
-import { getSymbol, isRemoteNode, type Symbol as TsSymbol } from "typescript/sync";
+import { getSymbol, isRemoteNode } from "typescript/sync";
+import type { Symbol as TsSymbol } from "typescript/sync";
 
 /**
  * Looking up the symbol of a node is a request to the compiler. The most common kinds of nodes that never declare a

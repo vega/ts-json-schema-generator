@@ -1,5 +1,5 @@
-import assert from "assert";
-import fs from "fs";
+import assert from "node:assert";
+import fs from "node:fs";
 import { it } from "node:test";
 import stringify from "safe-stable-stringify";
 import { API } from "typescript/sync";
@@ -10,7 +10,7 @@ import { createProgram } from "../../factory/program.js";
 import type { CompletedConfig } from "../../src/Config.js";
 import { DEFAULT_CONFIG } from "../../src/Config.js";
 import { SchemaGenerator } from "../../src/SchemaGenerator.js";
-import path from "path";
+import path from "node:path";
 
 const config: CompletedConfig = {
     ...DEFAULT_CONFIG,
@@ -35,7 +35,7 @@ it("vega-lite - schema", async () => {
 });
 
 // Every request is a round trip to the compiler process. Raise the limit only for a change that needs more requests.
-const MAX_REQUESTS = 3_100;
+const MAX_REQUESTS = 3100;
 
 it("vega-lite - compiler requests", () => {
     using api = new API({ collectTiming: true });

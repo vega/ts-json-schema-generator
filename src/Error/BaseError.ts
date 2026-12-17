@@ -4,8 +4,8 @@ import {
     flattenDiagnosticMessage,
     formatDiagnostics,
     formatDiagnosticsWithColorAndContext,
-    type Diagnostic,
 } from "typescript/sync";
+import type { Diagnostic } from "typescript/sync";
 
 export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> & {
     messageText: string;

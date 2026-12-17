@@ -102,7 +102,9 @@ export class UnionTypeFormatter implements SubTypeFormatter {
     public getDefinition(type: UnionType): Definition {
         const discriminator = type.getDiscriminator();
         if (discriminator !== undefined) {
-            if (this.discriminatorType === "open-api") return this.getOpenApiDiscriminatorDefinition(type);
+            if (this.discriminatorType === "open-api") {
+                return this.getOpenApiDiscriminatorDefinition(type);
+            }
             return this.getJsonSchemaDiscriminatorDefinition(type);
         }
 

@@ -19,7 +19,7 @@ import { NeverType } from "../Type/NeverType.js";
  * A `number` index signature accepts every key that is the string form of a number, so not only array indexes.
  * Exponents, `NaN` and `Infinity` are left out.
  */
-const NUMERIC_KEY = "^-?[0-9]+(\\.[0-9]+)?$";
+const NUMERIC_KEY = String.raw`^-?[0-9]+(\.[0-9]+)?$`;
 
 export class ObjectTypeFormatter implements SubTypeFormatter {
     public constructor(protected childTypeFormatter: TypeFormatter) {}

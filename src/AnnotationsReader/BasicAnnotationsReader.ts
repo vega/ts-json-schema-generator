@@ -1,6 +1,7 @@
 import json5 from "json5";
 import type * as ts from "typescript/ast";
-import { getJsDocTags, type JsDocTagInfo } from "../Utils/jsDocTags.js";
+import { getJsDocTags } from "../Utils/jsDocTags.js";
+import type { JsDocTagInfo } from "../Utils/jsDocTags.js";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
 

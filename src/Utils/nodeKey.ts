@@ -44,7 +44,7 @@ export function getKey(node: Node, context: Context): string {
         if (!source) {
             ids.push(Math.random());
         } else {
-            const filename = source.fileName.substring(process.cwd().length + 1).replace(/\//g, "_");
+            const filename = source.fileName.substring(process.cwd().length + 1).replaceAll("/", "_");
             ids.push(hash(filename), node.pos, node.end);
         }
 
