@@ -1,3 +1,4 @@
+import type { JSONSchema7Definition } from "json-schema";
 import type { Definition } from "../Schema/Definition.js";
 import type { RawTypeName } from "../Schema/RawType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -29,13 +30,13 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
         ) {
             // additional properties is false only if all children also set additional properties to false
             // collect additional properties and merge into a single definition
-            let additionalProps: Definition[] = [];
+            let additionalProps: JSONSchema7Definition[] = [];
             let additionalTypes: RawTypeName[] = [];
             const addAdditionalProps: (addProps: Definition) => void = (addProps: Definition) => {
                 if (addProps) {
                     if (addProps.anyOf) {
-                        for (const prop of addProps.anyOf as Definition[]) {
-                            if (prop.type) {
+                        for (const prop of addProps.anyOf) {
+                            if (typeof prop === "object" && prop.type) {
                                 additionalTypes = additionalTypes.concat(
                                     Array.isArray(prop.type) ? prop.type : [prop.type],
                                 );

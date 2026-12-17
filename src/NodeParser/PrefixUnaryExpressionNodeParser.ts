@@ -20,12 +20,14 @@ export class PrefixUnaryExpressionNodeParser implements SubNodeParser {
                 case ts.SyntaxKind.PlusToken:
                     return new LiteralType(+operand.getValue());
                 case ts.SyntaxKind.MinusToken:
-                    // oxlint-disable-next-line typescript/no-unsafe-unary-minus
-                    return new LiteralType(-operand.getValue());
+                    return new LiteralType(-Number(operand.getValue()));
                 case ts.SyntaxKind.TildeToken:
                     return new LiteralType(~operand.getValue());
                 case ts.SyntaxKind.ExclamationToken:
                     return new LiteralType(!operand.getValue());
+                case ts.SyntaxKind.PlusPlusToken:
+                case ts.SyntaxKind.MinusMinusToken:
+                    break;
             }
 
             throw new ExpectationFailedError("Unsupported prefix unary operator", node);

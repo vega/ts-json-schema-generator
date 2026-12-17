@@ -48,7 +48,9 @@ function getMemberNames(owner: ts.InterfaceDeclaration | ts.TypeLiteralNode): Ma
  * which is a request to the compiler for every property. All declarations of a symbol contribute to its
  * documentation, so this must not be true for a property that is declared more than once.
  */
-function isOnlyDeclaration(node: ts.Node): node is ts.PropertySignatureDeclaration {
+function isOnlyDeclaration(
+    node: ts.Node,
+): node is ts.PropertySignatureDeclaration & { name: ts.Identifier | ts.StringLiteral } {
     if (!ts.isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
         return false;
     }
@@ -153,31 +155,23 @@ function renderJsDocTagText(tag: ts.JSDocTag): string {
     const comment = renderJsDocComment(tag.comment, "");
     let prefix: string | undefined;
 
-    switch (tag.kind) {
-        case ts.SyntaxKind.JSDocThrowsTag:
-        case ts.SyntaxKind.JSDocTypeTag:
-        case ts.SyntaxKind.JSDocSatisfiesTag:
-            prefix = (tag as ts.JSDocThrowsTag | ts.JSDocTypeTag | ts.JSDocSatisfiesTag).typeExpression?.getText();
-            break;
-        case ts.SyntaxKind.JSDocImplementsTag:
-        case ts.SyntaxKind.JSDocAugmentsTag:
-            prefix = (tag as ts.JSDocImplementsTag | ts.JSDocAugmentsTag).className.getText();
-            break;
-        case ts.SyntaxKind.JSDocSeeTag:
-            prefix = (tag as ts.JSDocSeeTag).nameExpression?.getText();
-            break;
-        case ts.SyntaxKind.JSDocParameterTag:
-        case ts.SyntaxKind.JSDocPropertyTag:
-        case ts.SyntaxKind.JSDocTypedefTag:
-        case ts.SyntaxKind.JSDocCallbackTag:
-            prefix = (tag as ts.JSDocParameterOrPropertyTag | ts.JSDocTypedefTag | ts.JSDocCallbackTag).name?.getText();
-            break;
-        case ts.SyntaxKind.JSDocTemplateTag: {
-            const { constraint, typeParameters } = tag as ts.JSDocTemplateTag;
-            const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
-            prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
-            break;
-        }
+    if (ts.isJSDocThrowsTag(tag) || ts.isJSDocTypeTag(tag) || ts.isJSDocSatisfiesTag(tag)) {
+        prefix = tag.typeExpression?.getText();
+    } else if (ts.isJSDocImplementsTag(tag) || ts.isJSDocAugmentsTag(tag)) {
+        prefix = tag.className.getText();
+    } else if (ts.isJSDocSeeTag(tag)) {
+        prefix = tag.nameExpression?.getText();
+    } else if (
+        ts.isJSDocParameterTag(tag) ||
+        ts.isJSDocPropertyTag(tag) ||
+        ts.isJSDocTypedefTag(tag) ||
+        ts.isJSDocCallbackTag(tag)
+    ) {
+        prefix = tag.name?.getText();
+    } else if (ts.isJSDocTemplateTag(tag)) {
+        const { constraint, typeParameters } = tag;
+        const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
+        prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
     }
 
     if (prefix === undefined || !comment) {
@@ -244,8 +238,7 @@ function hasInheritDocTag(declaration: ts.Node): boolean {
  */
 export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
     if (isOnlyDeclaration(node)) {
-        const name = (node.name as ts.Identifier | ts.StringLiteral).text;
-        return getInheritedDocumentationComment(node, [node], name, checker, new Set());
+        return getInheritedDocumentationComment(node, [node], node.name.text, checker, new Set());
     }
 
     const symbol = symbolAtNode(node);

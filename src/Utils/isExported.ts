@@ -38,8 +38,8 @@ export function isExported(node: ts.Node): boolean {
             return false;
         }
         container = parent;
-    } else if (ts.isModuleBlock(parent)) {
-        container = parent.parent as ts.ModuleDeclaration;
+    } else if (ts.isModuleBlock(parent) && ts.isModuleDeclaration(parent.parent)) {
+        container = parent.parent;
     } else {
         return false;
     }
