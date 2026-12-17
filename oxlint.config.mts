@@ -15,6 +15,11 @@ export default defineConfig({
     rules: {
         "typescript/array-type": ["error", { default: "array" }],
 
+        // Types are classes, and `instanceof` is how parsers and formatters tell them apart, also in user code.
+        "@nkzw/no-instanceof": "off",
+        // `ts.` is the usual way to reach the compiler API.
+        "import/no-namespace": ["error", { ignore: ["typescript/*"] }],
+
         // Rules of the ESLint setup that the preset does not have.
         "no-return-assign": "error",
         "no-shadow": "error",
@@ -43,6 +48,13 @@ export default defineConfig({
                         ],
                     },
                 ],
+            },
+        },
+        {
+            // stdout and stderr are the output of the command line.
+            files: ["src/Cli/**", "test/utils.ts"],
+            rules: {
+                "no-console": "off",
             },
         },
     ],
