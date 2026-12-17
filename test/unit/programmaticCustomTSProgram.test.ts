@@ -1,7 +1,6 @@
-import { createFSBackedSystem, createVirtualTypeScriptEnvironment } from "@typescript/vfs";
 import assert from "node:assert";
 import { it } from "node:test";
-import ts from "typescript";
+import { tsApi, tsFs } from "../../index";
 import { createGenerator } from "../../factory/generator";
 import type { Config } from "../../src/Config";
 
@@ -16,17 +15,16 @@ it("Can generate a schema from a vfs", () => {
     }
     `;
 
-    const fsMap = new Map<string, string>();
-    fsMap.set("/schema.ts", tsInterface);
-
-    // The FS backed API means that it will use the node_modules for lib.d.ts lookups
-    const system = createFSBackedSystem(fsMap, __dirname, ts);
-    const env = createVirtualTypeScriptEnvironment(system, ["/schema.ts"], ts);
-    const program = env.languageService.getProgram();
-    if (!program) throw new Error("No program");
+    // The files of the program only exist in memory. Only the default library is read from the file system.
+    using api = new tsApi.API();
+    using snapshot = api.createSnapshot({
+        fileSystem: tsFs.createFileSystemWithLib([["/schema.ts", tsInterface]]),
+        createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
+    });
+    const [program] = snapshot.operation.createdPrograms;
 
     const schemaConfig: Config = { path: "/schema.ts", tsProgram: program };
-    const generator = createGenerator(schemaConfig);
+    using generator = createGenerator(schemaConfig);
 
     const result = generator.createSchema();
     assert.deepStrictEqual(result, {

@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { LogicError } from "../Error/Errors.js";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";

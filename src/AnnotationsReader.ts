@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
 import type { Annotations } from "./Type/AnnotatedType.js";
 
 export interface AnnotationsReader {

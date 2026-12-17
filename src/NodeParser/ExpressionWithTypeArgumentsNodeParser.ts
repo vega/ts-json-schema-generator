@@ -1,12 +1,15 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import { getAliasedSymbol, getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -14,17 +17,20 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
         return node.kind === ts.SyntaxKind.ExpressionWithTypeArguments;
     }
     public createType(node: ts.ExpressionWithTypeArguments, context: Context): BaseType {
-        const typeSymbol = this.typeChecker.getSymbolAtLocation(node.expression)!;
-        if (typeSymbol.flags & ts.SymbolFlags.Alias) {
-            const aliasedSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
+        const typeSymbol = getSymbolAtLocation(this.typeChecker, node.expression)!;
+        if (typeSymbol.flags & SymbolFlags.Alias) {
+            const aliasedSymbol = getAliasedSymbol(this.typeChecker, typeSymbol);
             return this.childNodeParser.createType(
-                aliasedSymbol.declarations![0],
+                getDeclarations(aliasedSymbol)[0],
                 this.createSubContext(node, context),
             );
-        } else if (typeSymbol.flags & ts.SymbolFlags.TypeParameter) {
+        } else if (typeSymbol.flags & SymbolFlags.TypeParameter) {
             return context.getArgument(typeSymbol.name);
         } else {
-            return this.childNodeParser.createType(typeSymbol.declarations![0], this.createSubContext(node, context));
+            return this.childNodeParser.createType(
+                getDeclarations(typeSymbol)[0],
+                this.createSubContext(node, context),
+            );
         }
     }
 

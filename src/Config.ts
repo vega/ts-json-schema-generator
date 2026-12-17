@@ -1,4 +1,4 @@
-import type ts from "typescript";
+import type { Program } from "typescript/sync";
 
 export interface Config {
     /**
@@ -132,11 +132,11 @@ export interface Config {
     functions?: FunctionOptions;
 
     /**
-     * Pre-compiled TypeScript Program instance to use.
+     * Pre-compiled TypeScript Program instance to use, created with the `typescript/sync` API.
      * Bypasses the default setup of a TypeScript program, and so some configuration options may not be applied.
-     * Useful for programmatic usage with existing TypeScript compilation, or for vfs scenarios where you do not want file-system representation.
+     * Useful for programmatic usage with existing TypeScript compilation, or for in-memory file systems where you do not want file-system representation.
      */
-    tsProgram?: ts.Program;
+    tsProgram?: Program;
 }
 
 export const DEFAULT_CONFIG: Omit<Required<Config>, "path" | "type" | "schemaId" | "tsconfig" | "tsProgram"> = {

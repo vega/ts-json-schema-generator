@@ -1,0 +1,57 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "additionalProperties": false,
+          "properties": {
+            "plain": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plain"
+          ],
+          "type": "object"
+        },
+        "interface": {
+          "additionalProperties": false,
+          "properties": {
+            "computed": {
+              "type": "boolean"
+            },
+            "plain": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plain",
+            "computed"
+          ],
+          "type": "object"
+        },
+        "literal": {
+          "additionalProperties": false,
+          "properties": {
+            "plain": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "plain"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "interface",
+        "class",
+        "literal"
+      ],
+      "type": "object"
+    }
+  }
+}

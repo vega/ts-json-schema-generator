@@ -1,8 +1,8 @@
 import json5 from "json5";
-import type ts from "typescript";
+import type * as ts from "typescript/ast";
+import { getJsDocTags, type JsDocTagInfo } from "../Utils/jsDocTags.js";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
-import { symbolAtNode } from "../Utils/symbolAtNode.js";
 
 export class BasicAnnotationsReader implements AnnotationsReader {
     private static requiresDollar = new Set<string>(["id", "comment", "ref"]);
@@ -65,13 +65,8 @@ export class BasicAnnotationsReader implements AnnotationsReader {
     public constructor(private extraTags?: Set<string>) {}
 
     public getAnnotations(node: ts.Node): Annotations | undefined {
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            return undefined;
-        }
-
-        const jsDocTags: ts.JSDocTagInfo[] = symbol.getJsDocTags();
-        if (!jsDocTags || !jsDocTags.length) {
+        const jsDocTags = getJsDocTags(node);
+        if (!jsDocTags.length) {
             return undefined;
         }
 
@@ -90,11 +85,11 @@ export class BasicAnnotationsReader implements AnnotationsReader {
         return Object.keys(annotations).length ? annotations : undefined;
     }
 
-    private parseJsDocTag(jsDocTag: ts.JSDocTagInfo): any {
+    private parseJsDocTag(jsDocTag: JsDocTagInfo): any {
         const isTextTag = BasicAnnotationsReader.textTags.has(jsDocTag.name);
         // Non-text tags without explicit value (e.g. `@deprecated`) default to `true`.
         const defaultText = isTextTag ? "" : "true";
-        const text = jsDocTag.text?.map((part) => part.text).join("") || defaultText;
+        const text = jsDocTag.text || defaultText;
 
         if (isTextTag) {
             return text;

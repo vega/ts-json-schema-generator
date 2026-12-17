@@ -1,14 +1,16 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
-import { UnknownNodeError } from "../Error/Errors.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class NewExpressionParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser: TypeParser,
     ) {}
 
     public supportsNode(node: ts.NewExpression): boolean {
@@ -18,18 +20,7 @@ export class NewExpressionParser implements SubNodeParser {
     public createType(node: ts.NewExpression, context: Context): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
 
-        const symbol = type.symbol || type.aliasSymbol;
-
-        const decl =
-            this.typeChecker.typeToTypeNode(type, node, ts.NodeBuilderFlags.IgnoreErrors) ||
-            symbol?.valueDeclaration ||
-            symbol?.declarations?.[0];
-
-        if (!decl) {
-            throw new UnknownNodeError(node);
-        }
-
-        return this.childNodeParser.createType(decl, this.createSubContext(node, context));
+        return this.typeParser.createType(type, node, this.createSubContext(node, context));
     }
 
     protected createSubContext(node: ts.NewExpression, parentContext: Context): Context {

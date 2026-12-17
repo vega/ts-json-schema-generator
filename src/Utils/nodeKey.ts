@@ -1,5 +1,5 @@
 import stringify from "safe-stable-stringify";
-import type { Node } from "typescript";
+import type { Node } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
 
 export function hash(

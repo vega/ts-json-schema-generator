@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
@@ -9,7 +10,7 @@ import { getKey } from "../Utils/nodeKey.js";
 
 export class TypeAliasNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -20,12 +21,12 @@ export class TypeAliasNodeParser implements SubNodeParser {
     public createType(node: ts.TypeAliasDeclaration, context: Context, reference?: ReferenceType): BaseType {
         if (node.typeParameters?.length) {
             for (const typeParam of node.typeParameters) {
-                const nameSymbol = this.typeChecker.getSymbolAtLocation(typeParam.name)!;
-                context.pushParameter(nameSymbol.name);
+                const name = typeParam.name.text;
+                context.pushParameter(name);
 
-                if (typeParam.default) {
-                    const type = this.childNodeParser.createType(typeParam.default, context);
-                    context.setDefault(nameSymbol.name, type);
+                if (typeParam.defaultType) {
+                    const type = this.childNodeParser.createType(typeParam.defaultType, context);
+                    context.setDefault(name, type);
                 }
             }
         }
