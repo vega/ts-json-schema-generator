@@ -145,6 +145,20 @@ function createSchema(config) {
     }
 }
 
+function tempDescribeProcesses() {
+    for (const pid of fs.readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
+        try {
+            const cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").join(" ");
+            if (pid === String(process.pid) || cmdline.includes("--api")) {
+                console.log(`[TEMP] pid ${pid} exe ${fs.readlinkSync(`/proc/${pid}/exe`)} cmdline ${cmdline}`);
+            }
+        } catch {
+            // The process may have exited.
+        }
+    }
+    console.log(`[TEMP] VALGRIND_OPTS=${process.env.VALGRIND_OPTS}`);
+}
+
 // Simulation counts instructions instead of time, so each scenario is measured once. Mirrors what
 // @codspeed/tinybench-plugin does for each task.
 async function measureWithCodSpeed() {
@@ -170,6 +184,7 @@ async function measureWithCodSpeed() {
         // The generator caches per checker, so the measured run needs a program that no earlier run has used.
         const program = target.createProgram(config);
         const t2 = performance.now();
+        if (name === "vega-lite") tempDescribeProcesses();
         let t3, t4;
         try {
             globalThis.gc();
