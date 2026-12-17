@@ -1,4 +1,4 @@
 #!/usr/bin/env node
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+// oxlint-disable-next-line typescript/no-require-imports
 require("../dist/src/Cli/main.js").main(process.argv.slice(2));

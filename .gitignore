@@ -4,6 +4,7 @@ dist/
 cjs/
 node_modules/
 !auto.config.ts
+!index.ts
 /.idea/
 
 # local config for auto
