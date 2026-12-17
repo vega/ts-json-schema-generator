@@ -1,7 +1,6 @@
 import * as ts from "typescript/ast";
 import { SymbolFlags } from "typescript/sync";
 import type { Checker } from "typescript/sync";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -19,10 +18,7 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
         return node.kind === ts.SyntaxKind.ExpressionWithTypeArguments;
     }
     public createType(node: ts.ExpressionWithTypeArguments, context: Context): BaseType {
-        const typeSymbol = getSymbolAtLocation(this.typeChecker, node.expression);
-        if (!typeSymbol) {
-            throw new ExpectationFailedError("Could not find the symbol of the expression", node);
-        }
+        const typeSymbol = getSymbolAtLocation(this.typeChecker, node.expression)!;
         if (typeSymbol.flags & SymbolFlags.Alias) {
             const aliasedSymbol = getAliasedSymbol(this.typeChecker, typeSymbol);
             return this.childNodeParser.createType(

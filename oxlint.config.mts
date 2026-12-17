@@ -17,6 +17,9 @@ export default defineConfig({
 
         // Types are classes, and `instanceof` is how parsers and formatters tell them apart, also in user code.
         "@nkzw/no-instanceof": "off",
+        // The compiler API types mark nodes and symbols as optional that are always there for the code that reaches
+        // them, and `!` says so without a branch that never runs.
+        "typescript/no-non-null-assertion": "off",
         // `ts.` is the usual way to reach the compiler API.
         "import/no-namespace": ["error", { ignore: ["typescript/*"] }],
 

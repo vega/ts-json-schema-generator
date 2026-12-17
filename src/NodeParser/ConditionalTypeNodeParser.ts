@@ -1,7 +1,6 @@
 import * as ts from "typescript/ast";
 import { SymbolFlags } from "typescript/sync";
 import type { Checker } from "typescript/sync";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -80,10 +79,7 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
      */
     protected getTypeParameterName(node: ts.TypeNode): string | null {
         if (ts.isTypeReferenceNode(node)) {
-            const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName);
-            if (!typeSymbol) {
-                throw new ExpectationFailedError("Could not find the symbol of the type reference", node);
-            }
+            const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName)!;
             if (typeSymbol.flags & SymbolFlags.TypeParameter) {
                 return typeSymbol.name;
             }

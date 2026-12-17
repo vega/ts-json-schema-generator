@@ -1,6 +1,5 @@
 import * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -198,11 +197,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             return this.additionalProperties;
         }
 
-        if (!indexSignature.type) {
-            throw new ExpectationFailedError("Missing type of the index signature", indexSignature);
-        }
-
-        return this.childNodeParser.createType(indexSignature.type, context) ?? this.additionalProperties;
+        return this.childNodeParser.createType(indexSignature.type!, context) ?? this.additionalProperties;
     }
 
     /**

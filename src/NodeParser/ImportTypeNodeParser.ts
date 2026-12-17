@@ -1,7 +1,6 @@
 import * as ts from "typescript/ast";
 import { SymbolFlags } from "typescript/sync";
 import type { Checker } from "typescript/sync";
-import { ExpectationFailedError } from "../Error/Errors.js";
 import { Context } from "../NodeParser.js";
 import type { NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -21,10 +20,7 @@ export class ImportTypeNodeParser implements SubNodeParser {
     public createType(node: ts.ImportTypeNode, context: Context): BaseType {
         // Resolve the symbol from the qualifier (e.g., `MyType` in `import("./module").MyType`)
         const symbolLocation = node.qualifier ?? node;
-        const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation);
-        if (!typeSymbol) {
-            throw new ExpectationFailedError("Could not find the symbol of the import type", node);
-        }
+        const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation)!;
 
         // Handle transitive re-exports
         if (typeSymbol.flags & SymbolFlags.Alias) {

@@ -1,7 +1,7 @@
 import * as ts from "typescript/ast";
 import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
-import { LogicError, MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
+import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
 import { Context } from "./NodeParser.js";
 import type { NodeParser } from "./NodeParser.js";
 import type { Definition } from "./Schema/Definition.js";
@@ -366,16 +366,6 @@ export class SchemaGenerator implements Disposable {
     }
 
     protected getFullName(node: ts.Declaration, typeChecker: Checker): string {
-        const localFullName = getLocalFullName(node);
-        if (localFullName !== undefined) {
-            return localFullName;
-        }
-
-        const symbol = symbolAtNode(node);
-        if (!symbol) {
-            throw new LogicError(node, "Could not find the symbol of the declaration");
-        }
-
-        return getFullyQualifiedName(typeChecker, symbol).replace(/".*"\./, "");
+        return getLocalFullName(node) ?? getFullyQualifiedName(typeChecker, symbolAtNode(node)!).replace(/".*"\./, "");
     }
 }

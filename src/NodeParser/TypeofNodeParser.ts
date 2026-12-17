@@ -26,10 +26,7 @@ export class TypeofNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.TypeQueryNode, context: Context, reference?: ReferenceType): BaseType {
-        let symbol = getSymbolAtLocation(this.typeChecker, node.exprName);
-        if (!symbol) {
-            throw new LogicError(node, "No symbol found for the type query");
-        }
+        let symbol = getSymbolAtLocation(this.typeChecker, node.exprName)!;
         if (symbol.flags & SymbolFlags.Alias) {
             symbol = getAliasedSymbol(this.typeChecker, symbol);
         }
