@@ -68,6 +68,7 @@
     "@auto-it/conventional-commits": "^11.3.6",
     "@auto-it/first-time-contributor": "^11.3.6",
     "@cloudflare/oxlint-config": "^0.3.0",
+    "@codspeed/core": "^6.1.1",
     "@types/node": "^26.0.1",
     "@types/normalize-path": "^3.0.2",
     "@typescript/typescript-wasip1-wasm": "7.1.2",
