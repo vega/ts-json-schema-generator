@@ -36,6 +36,16 @@ With the default options, a change in total time below about 3% is not detected,
 
 Differences in the output are listed for information. The tests decide whether a schema is correct.
 
+### CodSpeed
+
+The CodSpeed workflow runs `bench/runner.mjs` under [CodSpeed](https://codspeed.io) on pull requests and on pushes to `next`. It measures one benchmark for `vega-lite` and one for each folder in `test/valid-data`, named `fixtures/<folder>`, split over five jobs. Each benchmark runs the generator once on a fresh program, after one unmeasured run, and CodSpeed simulates the CPU cost of that run.
+
+- The program is created outside the measurement. The measurement covers `createGenerator` and `createSchema`, which includes the JavaScript side of the `typescript` client.
+- The compiler process of TypeScript 7 is neither traced nor measured, and the time spent waiting for it is a system call, which CodSpeed does not count. More compiler requests show up only as more work in the client.
+- CodSpeed compares a pull request with the latest commit of the base branch that has a CodSpeed run, so the comparison starts once the workflow has run on `next`.
+
+To investigate a regression, open the link in the CodSpeed comment on the pull request and compare the flame graphs of the benchmark. Agents can use the [CodSpeed MCP server](https://codspeed.io/docs/ai/mcp), for example `compare_runs` and `query_flamegraph`. `npm run bench` then shows whether the request counts changed.
+
 ## Command line
 
 The code of the command line is in `src/Cli`. Its options are defined in `src/Cli/options.ts`, and the help is generated from them.
