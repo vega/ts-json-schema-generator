@@ -20,12 +20,11 @@ const { default: tseslint } = await import("typescript-eslint");
 /** @type {import('@types/eslint').Linter.Config[]} */
 export default tseslint.config(
     {
-        ignores: ["dist", "cjs", "build", "eslint.config.mjs", "bin"],
+        ignores: ["dist", "cjs", "build", "eslint.config.mjs", "bin/ts-json-schema-generator.js"],
     },
     eslint.configs.recommended,
     {
         files: [
-            "ts-json-schema-generator.ts",
             "index.ts",
             "src/**/*.ts",
             "factory/**/*.ts",

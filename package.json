@@ -32,24 +32,22 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
-    "ts-json-schema-generator": "bin/ts-json-schema-generator.js",
-    "tjsg": "bin/ts-json-schema-generator.js"
+    "ts-json-schema-generator": "bin/ts-json-schema-generator.js"
   },
   "files": [
     "dist",
     "src",
     "factory",
-    "index.*",
-    "ts-json-schema-generator.*"
+    "index.*"
   ],
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc",
-    "debug": "tsx --inspect-brk bin/dev.js",
+    "debug": "npm run --silent build && node --inspect-brk bin/ts-json-schema-generator.js",
     "format": "eslint --fix",
     "lint": "eslint",
     "prepublishOnly": "npm run build",
     "release": "npm run build && auto shipit",
-    "run": "tsx bin/dev.js",
+    "run": "npm run --silent build && node bin/ts-json-schema-generator.js",
     "test": "tsx --test \"test/**/*.test.ts\"",
     "test:debug": "tsx --inspect-brk --test-concurrency=1 --test",
     "test:fast": "cross-env FAST_TEST=1 tsx --test \"test/**/*.test.ts\"",
@@ -58,8 +56,6 @@
     "watch": "node node_modules/typescript/bin/tsc -w"
   },
   "dependencies": {
-    "@oclif/core": "^5.1.18",
-    "@oclif/plugin-warn-if-update-available": "^4.0.5",
     "@types/json-schema": "^7.0.15",
     "glob": "^14.0.2",
     "json5": "^2.2.3",
@@ -99,30 +95,6 @@
   },
   "engines": {
     "node": ">=22.12.0"
-  },
-  "oclif": {
-    "bin": "ts-json-schema-generator",
-    "binAliases": [
-      "tjsg"
-    ],
-    "commands": {
-      "strategy": "single",
-      "target": "./dist/ts-json-schema-generator.js"
-    },
-    "additionalHelpFlags": [
-      "-h"
-    ],
-    "helpOptions": {
-      "flagSortOrder": "none"
-    },
-    "plugins": [
-      "@oclif/plugin-warn-if-update-available"
-    ],
-    "warn-if-update-available": {
-      "timeoutInDays": 7,
-      "frequency": 1,
-      "frequencyUnit": "days"
-    }
   },
   "overrides": {
     "typescript": "$typescript"
