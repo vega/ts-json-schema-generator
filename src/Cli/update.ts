@@ -14,19 +14,23 @@ interface Cache {
     noticedAt?: number;
 }
 
-// Runs with `node -e` in a process of its own, so that the command never waits for the network.
-const REFRESH = `
-const [url, file] = process.argv.slice(1);
+/**
+ * The script runs with `node -e` in a process of its own, so that the command never waits for the network.
+ */
+function refreshScript(url: string, file: string): string {
+    // JSON.stringify quotes the values for JavaScript, including the backslashes of Windows paths.
+    return /* js */ `
 const fs = require("node:fs");
 
-fetch(url, { signal: AbortSignal.timeout(10000) })
+fetch(${JSON.stringify(url)}, { signal: AbortSignal.timeout(10000) })
     .then((response) => response.json())
     .then((tags) => {
-        const cache = JSON.parse(fs.readFileSync(file, "utf8"));
-        fs.writeFileSync(file, JSON.stringify({ ...cache, latest: tags.latest }));
+        const cache = JSON.parse(fs.readFileSync(${JSON.stringify(file)}, "utf8"));
+        fs.writeFileSync(${JSON.stringify(file)}, JSON.stringify({ ...cache, latest: tags.latest }));
     })
     .catch(() => {});
 `;
+}
 
 function cacheFile(): string {
     const directory =
@@ -96,7 +100,7 @@ export function notifyUpdate(current: string): void {
         }
 
         if (refresh) {
-            spawn(process.execPath, ["-e", REFRESH, DIST_TAGS, file], {
+            spawn(process.execPath, ["-e", refreshScript(DIST_TAGS, file)], {
                 detached: true,
                 stdio: "ignore",
                 windowsHide: true,
