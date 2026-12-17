@@ -1,27 +1,28 @@
 name: Bug report
-description: The generated schema is wrong, or the generator throws an error.
+description: Report an incorrect schema, a crash or another unexpected result.
 type: Bug
 labels: ["needs triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Please search the [open issues](https://github.com/vega/ts-json-schema-generator/issues) first, and keep the reproduction as small as possible. Issues without a reproduction are closed.
+        If you find the same bug in [existing issues](https://github.com/vega/ts-json-schema-generator/issues), add your example there.
 
   - type: input
     id: version
     attributes:
-      label: Version
-      description: Output of `npx ts-json-schema-generator --version`.
-      placeholder: 3.0.0-next.4
+      label: ts-json-schema-generator version
+      description: |
+        Run `--version` with the same command that triggered the bug, including any `@version` or `@next` suffix.
+        For the API, give the exact version your project resolved.
     validations:
       required: true
 
   - type: dropdown
     id: next
     attributes:
-      label: Does it happen on the latest pre-release?
-      description: Install it with `npm i ts-json-schema-generator@next`. Many old bugs are already fixed there.
+      label: Does the bug also occur on the latest prerelease?
+      description: For the CLI, try the same arguments with `npx ts-json-schema-generator@next`.
       options:
         - "Yes"
         - "No"
@@ -29,31 +30,21 @@ body:
     validations:
       required: true
 
-  - type: dropdown
-    id: usage
-    attributes:
-      label: How do you run it?
-      options:
-        - CLI
-        - Programmatic API
-    validations:
-      required: true
-
   - type: textarea
     id: input
     attributes:
-      label: TypeScript input
-      description: The smallest set of types that shows the problem. No third-party imports if you can avoid them.
-      render: typescript
+      label: TypeScript example
+      description: Paste the smallest example that reproduces the bug, or link to a minimal project if it spans multiple files.
     validations:
       required: true
 
   - type: textarea
     id: command
     attributes:
-      label: Command or config
-      description: The CLI command, or the config object passed to `createGenerator`.
-      placeholder: npx ts-json-schema-generator --path main.ts --type MyType
+      label: Steps to reproduce
+      description: |
+        Paste the exact CLI command or the API calls, including the config passed to `createGenerator()` and the root type passed to `createSchema()`.
+        Include relevant `tsconfig.json` settings even if you didn't pass `--tsconfig`. The CLI can load the file automatically.
     validations:
       required: true
 
@@ -61,7 +52,7 @@ body:
     id: actual
     attributes:
       label: Actual output
-      description: The generated schema, or the full error with stack trace.
+      description: Paste the affected part of the schema or the error and stack trace.
       render: text
     validations:
       required: true
@@ -70,13 +61,6 @@ body:
     id: expected
     attributes:
       label: Expected output
-      description: The schema you expected, or the part of it that differs.
-      render: json
+      description: Show the expected schema or an example value it should accept or reject.
     validations:
       required: true
-
-  - type: textarea
-    id: context
-    attributes:
-      label: Additional context
-      description: Related issues, workarounds, or anything else that helps.

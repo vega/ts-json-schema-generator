@@ -5,24 +5,17 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please check the [README](https://github.com/vega/ts-json-schema-generator#readme) and the [open issues](https://github.com/vega/ts-json-schema-generator/issues) first. If the output looks wrong, use the bug report form instead.
+        See the [README](https://github.com/vega/ts-json-schema-generator#readme) for CLI options and API examples.
 
   - type: textarea
     id: question
     attributes:
-      label: Question
+      label: What do you need help with?
     validations:
       required: true
 
   - type: textarea
-    id: input
-    attributes:
-      label: TypeScript input
-      description: The types involved, if any.
-      render: typescript
-
-  - type: textarea
     id: tried
     attributes:
-      label: What you tried
-      description: Commands, config or annotations you tried, and the output you got.
+      label: What have you tried?
+      description: Include the relevant TypeScript types, command or API call, and the output you got.
