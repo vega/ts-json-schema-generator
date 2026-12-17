@@ -8,8 +8,8 @@ import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 
 export function makeNullable(def: Definition): Definition {
-    const union = (def.oneOf || def.anyOf) as Definition[] | undefined;
-    if (union && union.filter((d: Definition) => d.type === "null").length === 0) {
+    const union = def.oneOf || def.anyOf;
+    if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
         union.push({ type: "null" });
     } else if (def.type && def.type !== "object") {
         if (Array.isArray(def.type)) {
@@ -25,21 +25,21 @@ export function makeNullable(def: Definition): Definition {
             def.enum.push(null);
         }
     } else {
-        const subdef: Definition = {};
-
-        if ("anyOf" in def) {
-            for (const d of def.anyOf as Definition[]) {
-                if (d.type === "null") {
+        if (def.anyOf) {
+            for (const d of def.anyOf) {
+                if (typeof d === "object" && d.type === "null") {
                     return def;
                 }
             }
         }
 
-        for (const key of Object.keys(def) as (keyof Definition)[]) {
-            if (key !== "description" && key !== "title" && key !== "default") {
-                (subdef as any)[key] = def[key] as any;
-                delete def[key];
-            }
+        const subdef: Definition = { ...def };
+        delete subdef.description;
+        delete subdef.title;
+        delete subdef.default;
+
+        for (const key of Object.keys(subdef)) {
+            Reflect.deleteProperty(def, key);
         }
         def.anyOf = [subdef, { type: "null" }];
     }
@@ -58,7 +58,10 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         if ("discriminator" in annotations) {
             const deref = derefType(type.getType());
             if (deref instanceof UnionType) {
-                deref.setDiscriminator(annotations.discriminator as string);
+                if (typeof annotations.discriminator !== "string") {
+                    throw new JsonTypeError("The discriminator tag must name a property.", deref);
+                }
+                deref.setDiscriminator(annotations.discriminator);
                 delete annotations.discriminator;
             } else {
                 throw new JsonTypeError(
