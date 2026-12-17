@@ -155,34 +155,40 @@ async function measureWithCodSpeed() {
     const { InstrumentHooks } = codspeed;
     const file = codspeed.getCallingFile(0);
     const scenarios = [
-        { name: "vega-lite", config: vegaLiteConfig() },
-        ...fixtureFolders().map(({ name, config }) => ({ name: `fixtures/${name}`, config })),
+        { name: "vega-lite", config: vegaLiteConfig(), optimize: true },
+        ...fixtureFolders().map(({ name, config }) => ({ name: `fixtures/${name}`, config, optimize: false })),
     ];
-
-    // Runs every scenario once first, so the result of a scenario does not depend on which ones ran before it.
-    for (const { config } of scenarios) createSchema(config);
 
     codspeed.setupCore();
 
-    for (const { name, config } of scenarios) {
+    for (const { name, config, optimize } of scenarios) {
         const uri = `${file}::${name}`;
-        await codspeed.optimizeFunction(() => createSchema(config));
+        const t0 = performance.now();
+        if (optimize) await codspeed.optimizeFunction(() => createSchema(config));
+        const t1 = performance.now();
 
         // The generator caches per checker, so the measured run needs a program that no earlier run has used.
         const program = target.createProgram(config);
+        const t2 = performance.now();
+        let t3, t4;
         try {
             globalThis.gc();
+            t3 = performance.now();
             await codspeed.wrapWithRootFrame(async () => {
                 InstrumentHooks.startBenchmark();
                 target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
                 InstrumentHooks.stopBenchmark();
                 InstrumentHooks.setExecutedBenchmark(process.pid, uri);
             })();
+            t4 = performance.now();
         } finally {
             program.dispose();
         }
+        const t5 = performance.now();
 
-        console.log(`[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri}`);
+        console.log(
+            `[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri} (TEMP optimize ${Math.round(t1 - t0)} ms, program ${Math.round(t2 - t1)} ms, gc ${Math.round(t3 - t2)} ms, measured ${Math.round(t4 - t3)} ms, dispose ${Math.round(t5 - t4)} ms)`,
+        );
     }
 
     codspeed.teardownCore();
