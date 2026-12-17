@@ -153,8 +153,8 @@ function parseShard(spec = "0/1") {
     return { index, count };
 }
 
-// The shard of a scenario depends only on its name, so adding a fixture does not move the others. vega-lite takes
-// about as long as all fixtures of a shard together, so it gets shard 0 to itself.
+// The shard of a scenario depends only on its name, so adding a fixture does not move the others. Under CodSpeed,
+// vega-lite takes longer than a shard of fixtures, so it gets shard 0 to itself.
 function shardOf(name, count) {
     if (count === 1 || name === "vega-lite") return 0;
     return 1 + (createHash("sha256").update(name).digest().readUInt32BE(0) % (count - 1));
@@ -179,34 +179,25 @@ async function measureWithCodSpeed() {
 
     for (const { name, config } of scenarios) {
         const uri = `${file}::${name}`;
-        const t0 = performance.now();
         // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
         // codspeed.optimizeFunction would only add six more runs.
         createSchema(config);
-        const t1 = performance.now();
 
         // The generator caches per checker, so the measured run needs a program that no earlier run has used.
         const program = target.createProgram(config);
-        const t2 = performance.now();
-        let t3, t4, t5;
         try {
             globalThis.gc();
-            t3 = performance.now();
             await codspeed.wrapWithRootFrame(async () => {
                 InstrumentHooks.startBenchmark();
                 target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
-                t4 = performance.now();
                 InstrumentHooks.stopBenchmark();
                 InstrumentHooks.setExecutedBenchmark(process.pid, uri);
             })();
-            t5 = performance.now();
         } finally {
             program.dispose();
         }
 
-        console.log(
-            `[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri} (TEMP warm-up ${Math.round(t1 - t0)} ms, program ${Math.round(t2 - t1)} ms, gc ${Math.round(t3 - t2)} ms, measured ${Math.round(t4 - t3)} ms, stop ${Math.round(t5 - t4)} ms)`,
-        );
+        console.log(`[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri}`);
     }
 
     codspeed.teardownCore();
