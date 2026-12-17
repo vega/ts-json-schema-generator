@@ -41,24 +41,19 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
         const properties = type.getProperties();
         const additionalProperties: BaseType | boolean = type.getAdditionalProperties();
 
-        const childrenOfBase = type
-            .getBaseTypes()
-            .reduce(
-                (result: BaseType[], baseType) => [...result, ...this.childTypeFormatter.getChildren(baseType)],
-                [],
-            );
+        const childrenOfBase = type.getBaseTypes().flatMap((baseType) => this.childTypeFormatter.getChildren(baseType));
 
         const childrenOfAdditionalProps =
             additionalProperties instanceof BaseType ? this.childTypeFormatter.getChildren(additionalProperties) : [];
 
-        const childrenOfProps = properties.reduce((result: BaseType[], property) => {
+        const childrenOfProps = properties.flatMap((property) => {
             const propertyType = property.getType();
             if (propertyType instanceof NeverType) {
-                return result;
+                return [];
             }
 
-            return [...result, ...this.childTypeFormatter.getChildren(propertyType)];
-        }, []);
+            return this.childTypeFormatter.getChildren(propertyType);
+        });
 
         const children = [...childrenOfBase, ...childrenOfAdditionalProps, ...childrenOfProps];
 
@@ -88,8 +83,8 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
 
         return {
             type: "object",
-            ...(Object.keys(properties).length > 0 ? { properties } : {}),
-            ...(required.length > 0 ? { required } : {}),
+            ...(Object.keys(properties).length > 0 ? { properties } : null),
+            ...(required.length > 0 ? { required } : null),
             ...(additionalProperties instanceof BaseType && type.hasNumericIndex()
                 ? {
                       patternProperties: {

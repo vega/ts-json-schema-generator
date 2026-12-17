@@ -42,7 +42,7 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             .filter((item) => !(derefType(item) instanceof NeverType))
             .map((item) => getTypeByKey(item, new LiteralType(discriminator)));
 
-        const undefinedIndex = kindTypes.findIndex((item) => item === undefined);
+        const undefinedIndex = kindTypes.indexOf(undefined);
 
         if (undefinedIndex !== -1) {
             throw new JsonTypeError(
@@ -51,7 +51,9 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             );
         }
 
-        const kindDefinitions = kindTypes.map((item) => this.childTypeFormatter.getDefinition(item as BaseType));
+        const kindDefinitions = kindTypes
+            .filter((item) => item !== undefined)
+            .map((item) => this.childTypeFormatter.getDefinition(item));
 
         const allOf = [];
 
@@ -130,10 +132,6 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             : flattenedDefinitions[0];
     }
     public getChildren(type: UnionType): BaseType[] {
-        return uniqueArray(
-            type
-                .getTypes()
-                .reduce((result: BaseType[], item) => [...result, ...this.childTypeFormatter.getChildren(item)], []),
-        );
+        return uniqueArray(type.getTypes().flatMap((item) => this.childTypeFormatter.getChildren(item)));
     }
 }

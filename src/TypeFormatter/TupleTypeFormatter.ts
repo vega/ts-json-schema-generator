@@ -74,7 +74,7 @@ export class TupleTypeFormatter implements SubTypeFormatter {
                 type: "array",
                 items: this.childTypeFormatter.getDefinition(firstItemType),
                 minItems: requiredElements.length,
-                ...(restType ? {} : { maxItems: requiredElements.length + optionalElements.length }),
+                ...(restType ? null : { maxItems: requiredElements.length + optionalElements.length }),
             };
         }
 
@@ -87,11 +87,11 @@ export class TupleTypeFormatter implements SubTypeFormatter {
         return {
             type: "array",
             minItems: requiredDefinitions.length,
-            ...(itemsTotal ? { items: requiredDefinitions.concat(optionalDefinitions) } : {}), // with items
-            ...(!itemsTotal && additionalItems ? { items: additionalItems } : {}), // with only rest param
-            ...(!itemsTotal && !additionalItems ? { maxItems: 0 } : {}), // empty
-            ...(additionalItems && !Array.isArray(additionalItems) && itemsTotal ? { additionalItems } : {}), // with rest items
-            ...(!additionalItems && itemsTotal ? { maxItems: itemsTotal } : {}), // without rest
+            ...(itemsTotal ? { items: requiredDefinitions.concat(optionalDefinitions) } : null), // with items
+            ...(!itemsTotal && additionalItems ? { items: additionalItems } : null), // with only rest param
+            ...(!itemsTotal && !additionalItems ? { maxItems: 0 } : null), // empty
+            ...(additionalItems && !Array.isArray(additionalItems) && itemsTotal ? { additionalItems } : null), // with rest items
+            ...(!additionalItems && itemsTotal ? { maxItems: itemsTotal } : null), // without rest
         };
     }
 
@@ -100,7 +100,7 @@ export class TupleTypeFormatter implements SubTypeFormatter {
             type
                 .getTypes()
                 .filter(notNever)
-                .reduce((result: BaseType[], item) => [...result, ...this.childTypeFormatter.getChildren(item)], []),
+                .flatMap((item) => this.childTypeFormatter.getChildren(item)),
         );
     }
 }
