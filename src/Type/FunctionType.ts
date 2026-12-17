@@ -1,5 +1,6 @@
 import type * as ts from "typescript/ast";
 import { BaseType } from "./BaseType.js";
+import type { InferType } from "./InferType.js";
 import type { ObjectType } from "./ObjectType.js";
 
 export class FunctionType extends BaseType {
@@ -8,6 +9,7 @@ export class FunctionType extends BaseType {
     private resolveReturnType: (() => BaseType | undefined) | undefined;
 
     /**
+     * @param namedArguments An inferred type for `(...args: infer T)`, an object with the parameters otherwise.
      * @param returnType The return type, or a function that creates it. The schema never contains the
      * return type. It is only needed to match `ReturnType<T>` or `infer` against this function. Pass a
      * function so the return type is created only when it is needed. Creating it right away never ends
@@ -16,7 +18,7 @@ export class FunctionType extends BaseType {
      */
     constructor(
         node?: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,
-        protected namedArguments?: ObjectType,
+        protected namedArguments?: ObjectType | InferType,
         returnType?: BaseType | (() => BaseType | undefined),
         comment?: string,
     ) {
@@ -43,7 +45,7 @@ export class FunctionType extends BaseType {
         return this.comment;
     }
 
-    public getNamedArguments(): ObjectType | undefined {
+    public getNamedArguments(): ObjectType | InferType | undefined {
         return this.namedArguments;
     }
 

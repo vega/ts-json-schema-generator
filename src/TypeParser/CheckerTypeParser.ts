@@ -351,7 +351,7 @@ export class CheckerTypeParser implements TypeParser {
                 if (elementFlags & ElementFlags.Variable) {
                     // Variadic elements are already arrays or tuples.
                     const restType = elementFlags & ElementFlags.Rest ? new ArrayType(elementType) : elementType;
-                    return new RestType(restType as ArrayType | TupleType, title);
+                    return new RestType(restType, title);
                 }
 
                 const annotated = title ? new AnnotatedType(elementType, { title }, false) : elementType;

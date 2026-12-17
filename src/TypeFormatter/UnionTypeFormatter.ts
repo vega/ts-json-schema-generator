@@ -1,4 +1,4 @@
-import type { JSONSchema7 } from "json-schema";
+import type { JSONSchema7, JSONSchema7Definition } from "json-schema";
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -112,24 +112,21 @@ export class UnionTypeFormatter implements SubTypeFormatter {
 
         const definitions = this.getTypeDefinitions(type);
 
-        const flattenedDefinitions: JSONSchema7[] = [];
+        const flattenedDefinitions: JSONSchema7Definition[] = [];
 
         // Flatten anyOf inside anyOf unless the anyOf has an annotation
         for (const def of definitions) {
-            const keys = Object.keys(def);
-
-            if (keys.length === 1 && keys[0] === "anyOf") {
-                flattenedDefinitions.push(...(def.anyOf as any));
+            if (def.anyOf && Object.keys(def).length === 1) {
+                flattenedDefinitions.push(...def.anyOf);
             } else {
                 flattenedDefinitions.push(def);
             }
         }
 
-        return flattenedDefinitions.length > 1
-            ? {
-                  anyOf: flattenedDefinitions,
-              }
-            : flattenedDefinitions[0];
+        const [first] = flattenedDefinitions;
+
+        // A boolean schema of a custom formatter is not a definition, so it stays inside `anyOf`.
+        return flattenedDefinitions.length > 1 || typeof first === "boolean" ? { anyOf: flattenedDefinitions } : first;
     }
     public getChildren(type: UnionType): BaseType[] {
         return uniqueArray(type.getTypes().flatMap((item) => this.childTypeFormatter.getChildren(item)));
