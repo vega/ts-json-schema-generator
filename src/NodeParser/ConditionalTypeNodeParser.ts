@@ -36,7 +36,7 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
         const inferMap = new Map();
 
         // If check-type is not a type parameter then condition is very simple, no type narrowing needed
-        if (checkTypeParameterName == null) {
+        if (checkTypeParameterName === null) {
             const result = isAssignableTo(extendsType, checkType, inferMap);
             return this.childNodeParser.createType(
                 result ? node.trueType : node.falseType,

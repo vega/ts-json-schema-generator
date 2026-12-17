@@ -29,7 +29,7 @@ export class Context {
     }
 
     public getCacheKey(): string {
-        if (this.cacheKey == null) {
+        if (this.cacheKey === null) {
             this.cacheKey = stringify([
                 this.reference ? getKey(this.reference, this) : "",
                 this.arguments.map((argument) => argument?.getId()),

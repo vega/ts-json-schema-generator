@@ -254,11 +254,11 @@ export function isAssignableTo(
                 targetMembers.every((targetMember) => {
                     // Make sure that every required property in target type is present
                     const sourceMember = sourceMembers.find((member) => targetMember.getName() === member.getName());
-                    return sourceMember == null ? inCommon && !targetMember.isRequired() : true;
+                    return sourceMember === undefined ? inCommon && !targetMember.isRequired() : true;
                 }) &&
                 sourceMembers.every((sourceMember) => {
                     const targetMember = targetMembers.find((member) => member.getName() === sourceMember.getName());
-                    if (targetMember == null) {
+                    if (targetMember === undefined) {
                         return true;
                     }
                     return isAssignableTo(
@@ -304,7 +304,7 @@ export function isAssignableTo(
                 const numTarget = targetMembers.length;
                 const numSource = sourceMembers.length;
 
-                if (i == numTarget - 1) {
+                if (i === numTarget - 1) {
                     if (numTarget <= numSource + 1) {
                         if (targetMember instanceof RestType) {
                             const remaining: BaseType[] = [];

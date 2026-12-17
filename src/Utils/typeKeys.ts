@@ -86,7 +86,7 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         subTypes = uniqueTypeArray(subTypes);
         let returnType: BaseType | undefined = undefined;
 
-        if (subTypes.length == 1) {
+        if (subTypes.length === 1) {
             return firstType;
         } else if (subTypes.length > 1) {
             if (type instanceof UnionType) {

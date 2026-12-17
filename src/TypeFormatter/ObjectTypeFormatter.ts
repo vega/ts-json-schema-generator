@@ -122,7 +122,7 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
 
         const { newType: newPropType, numRemoved } = removeUndefined(propType);
 
-        if (numRemoved == 0) {
+        if (numRemoved === 0) {
             return property;
         }
 

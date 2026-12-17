@@ -90,7 +90,7 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
 
         if (
             (other.additionalProperties || other.additionalProperties === undefined) &&
-            definition.additionalProperties == false
+            definition.additionalProperties === false
         ) {
             delete definition.additionalProperties;
         }
