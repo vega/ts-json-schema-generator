@@ -1,0 +1,28 @@
+name: Question
+description: Ask how to get a specific schema or use an option.
+labels: ["question", "needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [README](https://github.com/vega/ts-json-schema-generator#readme) and the [open issues](https://github.com/vega/ts-json-schema-generator/issues) first. If the output looks wrong, use the bug report form instead.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+    validations:
+      required: true
+
+  - type: textarea
+    id: input
+    attributes:
+      label: TypeScript input
+      description: The types involved, if any.
+      render: typescript
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Commands, config or annotations you tried, and the output you got.

@@ -1,0 +1,46 @@
+name: Feature request
+description: Support a new TypeScript construct, annotation or option.
+type: Enhancement
+labels: ["needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search the [open issues](https://github.com/vega/ts-json-schema-generator/issues) first. New CLI flags are added only when a config or annotation cannot do the job.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do and why the current output does not work for it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: input
+    attributes:
+      label: TypeScript input
+      description: A small example of the types involved.
+      render: typescript
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected schema
+      description: The JSON Schema you would like to get for that input.
+      render: json
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Workarounds you use today, or other ways to solve it.
+
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you open a pull request for it?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"
