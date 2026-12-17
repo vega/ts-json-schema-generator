@@ -81,6 +81,12 @@ export default tseslint.config(
         ...tseslint.configs.disableTypeChecked,
     },
     {
+        files: ["bench/**/*.mjs"],
+        languageOptions: {
+            globals: globals.node,
+        },
+    },
+    {
         files: ["test/**/*.test.ts"],
         languageOptions: {
             globals: {

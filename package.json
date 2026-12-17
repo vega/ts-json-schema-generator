@@ -41,6 +41,7 @@
     "index.*"
   ],
   "scripts": {
+    "bench": "node bench/run.mjs",
     "build": "node node_modules/typescript/bin/tsc",
     "debug": "npm run --silent build && node --inspect-brk bin/ts-json-schema-generator.js",
     "format": "eslint --fix",
