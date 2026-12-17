@@ -1,6 +1,5 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { globSync } from "glob";
 import normalize from "normalize-path";
 import {
     API,
@@ -114,8 +113,7 @@ function getRootNamesFromPath(patterns: string | string[]): string[] {
     const rootNames = [patterns].flat().flatMap((pattern) => {
         const rootName = normalize(path.resolve(pattern));
         // The name of a file can have characters that are special in a glob, like `[id].ts`.
-        // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
-        const matches = fs.existsSync(rootName) ? [rootName] : globSync(rootName).map((match) => normalize(match));
+        const matches = fs.existsSync(rootName) ? [rootName] : fs.globSync(rootName).map((match) => normalize(match));
 
         // An empty path would resolve to the working directory.
         if (!pattern || !matches.length) {

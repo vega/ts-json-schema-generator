@@ -18,7 +18,7 @@ This project is made possible by a [community of contributors](https://github.co
 
 ## Requirements
 
-The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.12 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
 
 ## CLI Usage
 
