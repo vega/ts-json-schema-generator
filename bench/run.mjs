@@ -9,7 +9,6 @@ import { groups, summarizeProfile } from "./profile.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const runner = path.join(import.meta.dirname, "runner.mjs");
 const allWorkloads = ["vega-lite", "fixtures"];
-const listLimit = 20;
 const profileIterations = 5;
 const versionPattern = /^[\w.-]+$/;
 
@@ -222,6 +221,7 @@ function summarizeFixtures(output) {
                     hash: ok ? passes[0].hash : undefined,
                     programMs: ok ? median(passes.map((pass) => pass.programMs)) : undefined,
                     schemaMs: ok ? median(passes.map((pass) => pass.schemaMs)) : undefined,
+                    totalMs: ok ? median(passes.map((pass) => pass.totalMs)) : undefined,
                     requestCount: metrics?.requestCount,
                     bytesReceived: metrics?.bytesReceived,
                 },
@@ -230,7 +230,24 @@ function summarizeFixtures(output) {
     );
 }
 
+function succeededOnBoth([base, head]) {
+    return [...head.keys()].filter((name) => base.has(name) && !base.get(name).error && !head.get(name).error);
+}
+
+function fixtureTimes(tables) {
+    const ok = succeededOnBoth(tables);
+    const sum = (table, phase) => ok.reduce((total, name) => total + table.get(name)[phase], 0);
+
+    return Object.fromEntries(
+        ["base", "head"].map((name, index) => [
+            name,
+            { programMs: sum(tables[index], "programMs"), schemaMs: sum(tables[index], "schemaMs") },
+        ]),
+    );
+}
+
 const ms = (value) => (value === undefined ? "-" : `${value.toFixed(1)} ms`);
+const fixed = (value) => (value === undefined ? "-" : value.toFixed(1));
 const number = (value) => (value === undefined ? "-" : Math.round(value).toLocaleString("en-US"));
 const megabytes = (value) => (value === undefined ? "-" : `${(value / 1e6).toFixed(2)} MB`);
 
@@ -255,166 +272,331 @@ function verdict(base, head) {
     return "within noise";
 }
 
-function capped(lines) {
-    const shown = lines.slice(0, listLimit);
-    if (lines.length > listLimit) shown.push(`- and ${lines.length - listLimit} more`);
-    return shown;
+// Error messages and names go into table cells, where a pipe ends the cell and `<` can start HTML.
+function cell(text) {
+    return String(text).split("\n")[0].replaceAll("|", "\\|").replaceAll("<", "&lt;");
 }
 
-function errorLines(targets, errorsByTarget) {
-    return targets.flatMap((target) => {
-        const errors = errorsByTarget[target.name];
-        return errors.length ? [`Errors of ${target.name}:`, "", ...capped(errors.map((e) => `- ${e}`)), ""] : [];
-    });
+function table(header, rows) {
+    return [header, header.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 }
 
-function vegaLiteReport(targets, summaries) {
-    const [base, head] = summaries;
-    const lines = [
-        "## vega-lite",
-        "",
-        "Median of the per-round medians, with the range of the round medians in parentheses.",
-        "",
-        "| | base | head | change | verdict |",
-        "| --- | --- | --- | --- | --- |",
-        ...phases.map(
-            (phase) =>
-                `| ${phase} | ${range(base[phase])} | ${range(head[phase])} | ${change(base[phase]?.median, head[phase]?.median)} | ${verdict(base[phase], head[phase])} |`,
+// GitHub renders a Markdown table inside <details> only after a blank line.
+function details(summary, body) {
+    return `<details><summary>${summary}</summary>\n\n${body}\n\n</details>`;
+}
+
+// A quote ends a Mermaid string, and backticks start Markdown strings in Mermaid labels.
+const chartText = (text) => text.replace(/["`]/g, "");
+
+function barChart(title, entries) {
+    const max = Math.max(...entries.map(([, value]) => value));
+    return [
+        "```mermaid",
+        "xychart-beta",
+        `    title "${chartText(title)}"`,
+        `    x-axis [${entries.map(([label]) => `"${chartText(label)}"`).join(", ")}]`,
+        `    y-axis "ms" 0 --> ${Math.ceil(max * 1.1)}`,
+        `    bar [${entries.map(([, value]) => value.toFixed(1)).join(", ")}]`,
+        "```",
+    ].join("\n");
+}
+
+// Pie values must be greater than zero and have at most two decimals.
+function pieChart(title, entries) {
+    return [
+        "```mermaid",
+        `pie title ${chartText(title)}`,
+        ...entries
+            .map(([label, value]) => [label, Math.round(value * 100) / 100])
+            .filter(([, value]) => value > 0)
+            .map(([label, value]) => `    "${chartText(label)}" : ${value}`),
+        "```",
+    ].join("\n");
+}
+
+const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+function environmentSection(result) {
+    const [base, head] = result.targets;
+    const requested = result.options.base === base.version ? "" : ` (\`${result.options.base}\`)`;
+    const headState = [result.git.localChanges && "with local changes", result.buildSkipped && "not rebuilt"]
+        .filter(Boolean)
+        .join(", ");
+    const ran = [
+        ...result.workloads.map((workload) =>
+            workload === "vega-lite"
+                ? `vega-lite with ${counted(result.options.rounds, "round", "rounds")} of ${result.options.iterations} iterations`
+                : `fixtures with ${counted(result.options.fixturePasses, "pass", "passes")}`,
         ),
-        `| first iteration (cold) totalMs | ${ms(base.coldMs)} | ${ms(head.coldMs)} | ${change(base.coldMs, head.coldMs)} | |`,
-        "",
+        ...(result.options.profile ? ["profiles"] : []),
     ];
+    const { node, platform, cpu } = result.environment;
 
-    if (targets[0].typescript.split(".")[0] !== targets[1].typescript.split(".")[0]) {
-        lines.push(
-            "The targets use different major versions of TypeScript, which do different work while creating the program. Only totalMs is comparable.",
-            "",
+    return [
+        table(
+            ["target", "version", "typescript"],
+            [
+                ["base", `${base.version}${requested}`, base.typescript],
+                ["head", `${head.version}${headState ? `, ${headState}` : ""}`, head.typescript],
+            ],
+        ),
+        `Node.js ${node}, ${platform}, ${cpu}`,
+        `Ran: ${ran.join(", ")}`,
+    ];
+}
+
+function vegaLiteSection(result) {
+    const [baseTarget, headTarget] = result.targets;
+    const [base, head] = result.summaries.vegaLite;
+    const blocks = ["## vega-lite"];
+
+    if (base.totalMs && head.totalMs) {
+        blocks.push(
+            barChart("vega-lite totalMs, median of the rounds", [
+                [`base ${baseTarget.version}`, base.totalMs.median],
+                [`head ${headTarget.version}`, head.totalMs.median],
+            ]),
         );
     }
 
-    if (targets.some((target) => target.metrics)) {
+    blocks.push(
+        table(
+            ["time", "base", "head", "change", "verdict"],
+            [
+                ...phases.map((phase) => [
+                    phase,
+                    range(base[phase]),
+                    range(head[phase]),
+                    change(base[phase]?.median, head[phase]?.median),
+                    verdict(base[phase], head[phase]),
+                ]),
+                [
+                    "first iteration (cold) totalMs",
+                    ms(base.coldMs),
+                    ms(head.coldMs),
+                    change(base.coldMs, head.coldMs),
+                    "",
+                ],
+            ],
+        ),
+    );
+
+    if (result.targets.some((target) => target.metrics)) {
         const value = (summary, name) => summary.metrics?.[name];
-        const row = (label, name, format) =>
-            `| ${label} | ${format(value(base, name))} | ${format(value(head, name))} | ${change(value(base, name), value(head, name))} | |`;
+        const row = (label, name, format) => [
+            label,
+            format(value(base, name)),
+            format(value(head, name)),
+            change(value(base, name), value(head, name)),
+            "",
+        ];
         const time = (summary) => value(summary, "serverTimeMs");
-        lines.push(
-            "Compiler metrics of one schema creation on a warm session, with the range of compiler time over the rounds:",
-            "",
-            "| | base | head | change | verdict |",
-            "| --- | --- | --- | --- | --- |",
-            row("requests", "requestCount", number),
-            row("bytes received", "bytesReceived", megabytes),
-            `| compiler time | ${range(time(base))} | ${range(time(head))} | ${change(time(base)?.median, time(head)?.median)} | ${verdict(time(base), time(head))} |`,
-            "",
+        blocks.push(
+            table(
+                ["compiler", "base", "head", "change", "verdict"],
+                [
+                    row("requests", "requestCount", number),
+                    row("bytes received", "bytesReceived", megabytes),
+                    [
+                        "compiler time",
+                        range(time(base)),
+                        range(time(head)),
+                        change(time(base)?.median, time(head)?.median),
+                        verdict(time(base), time(head)),
+                    ],
+                ],
+            ),
         );
-        if (targets.every((target) => target.metrics)) {
-            lines.push(
-                "Bytes include file paths, so the base, which is installed in a deeper folder, receives slightly more with identical code.",
-                "",
-            );
-        }
     }
-
-    if (!targets[0].metrics) lines.push("The base has no compiler metrics, it runs TypeScript in process.", "");
 
     if (base.hash && head.hash) {
-        lines.push(
-            base.hash === head.hash
-                ? "Output differences: none."
-                : "Output differences: the vega-lite schema differs between base and head.",
-            "",
-        );
-    }
-    lines.push(...errorLines(targets, { base: base.errors, head: head.errors }));
-
-    return lines;
-}
-
-function succeededOnBoth([base, head]) {
-    return [...head.keys()].filter((name) => base.has(name) && !base.get(name).error && !head.get(name).error);
-}
-
-function fixturesReport(targets, tables) {
-    const [base, head] = tables;
-    const ok = succeededOnBoth(tables);
-    const lines = ["## fixtures", "", `${head.size} fixture folders ran, ${ok.length} succeeded on both targets.`, ""];
-
-    if (targets.every((target) => target.metrics)) {
-        const requests = (table) => ok.reduce((total, name) => total + table.get(name).requestCount, 0);
-        const changed = ok
-            .map((name) => ({ name, base: base.get(name).requestCount, head: head.get(name).requestCount }))
-            .filter((entry) => entry.base !== entry.head)
-            .sort((a, b) => Math.abs(b.head - b.base) - Math.abs(a.head - a.base));
-
-        lines.push(
-            `Compiler requests of schema creation, summed over these fixtures: base ${number(requests(base))}, head ${number(requests(head))} (${change(requests(base), requests(head))}).`,
-            "",
-        );
-        if (changed.length) {
-            lines.push(
-                `Fixtures whose request count changed (${changed.length}):`,
-                "",
-                ...capped(
-                    changed.map(
-                        (entry) =>
-                            `- ${entry.name}: ${number(entry.base)} to ${number(entry.head)} (${entry.head - entry.base > 0 ? "+" : ""}${entry.head - entry.base})`,
-                    ),
-                ),
-                "",
-            );
-        } else {
-            lines.push("No fixture changed its request count.", "");
-        }
-    } else {
-        lines.push("The base has no compiler metrics, so request counts are not compared.", "");
+        blocks.push(`Output: ${base.hash === head.hash ? "same schema" : "different schema"} on base and head.`);
     }
 
-    const differing = ok.filter((name) => base.get(name).hash !== head.get(name).hash);
-    lines.push(
-        differing.length
-            ? `Output differences: the schemas of ${differing.length} fixtures differ.`
-            : "Output differences: none.",
-        "",
-        ...(differing.length ? [...capped(differing.map((name) => `- ${name}`)), ""] : []),
+    const errors = result.targets.flatMap((target, index) =>
+        result.summaries.vegaLite[index].errors.map((error) => [target.name, cell(error)]),
     );
+    if (errors.length) blocks.push(details("Errors", table(["target", "error"], errors)));
 
-    const errors = (table) =>
-        [...table].filter(([, entry]) => entry.error).map(([name, entry]) => `${name}: ${entry.error.split("\n")[0]}`);
-    lines.push(...errorLines(targets, { base: errors(base), head: errors(head) }));
-
-    return lines;
+    return blocks;
 }
 
-// The fixture times come from one process per target and follow the load of the machine, so they are kept in
-// result.json but not reported.
-function fixtureTimes(tables) {
-    const ok = succeededOnBoth(tables);
-    const sum = (table, phase) => ok.reduce((total, name) => total + table.get(name)[phase], 0);
-
-    return Object.fromEntries(
-        ["base", "head"].map((name, index) => [
-            name,
-            { programMs: sum(tables[index], "programMs"), schemaMs: sum(tables[index], "schemaMs") },
-        ]),
-    );
+function fixtureOutcome(base, head) {
+    if (base.error && head.error) return "failed on both";
+    if (base.error) return "failed on base only";
+    if (head.error) return "failed on head only";
+    return base.hash === head.hash ? "same output" : "different output";
 }
 
-function profileReport(targets, summaries) {
-    const share = (summary, group) =>
-        summary ? `${((summary.groups[group] / summary.totalUs) * 100).toFixed(1)}%` : "-";
+const outcomes = ["same output", "different output", "failed on base only", "failed on head only", "failed on both"];
+
+function fixturesSection(result) {
+    const [baseTarget, headTarget] = result.targets;
+    const [baseTable, headTable] = result.targets.map((target) => summarizeFixtures(result.raw.fixtures[target.name]));
+    const fixtures = [...headTable.keys()].map((name) => {
+        const base = baseTable.get(name);
+        const head = headTable.get(name);
+        return { name, base, head, outcome: fixtureOutcome(base, head) };
+    });
+    const count = (outcome) => fixtures.filter((fixture) => fixture.outcome === outcome).length;
+    const comparable = fixtures.filter((fixture) => !fixture.base.error && !fixture.head.error);
+    const sum = (target, key) =>
+        target.metrics || key !== "requestCount"
+            ? comparable.reduce((total, fixture) => total + fixture[target.name][key], 0)
+            : undefined;
+    const time = [sum(baseTarget, "totalMs"), sum(headTarget, "totalMs")];
+    const requests = [sum(baseTarget, "requestCount"), sum(headTarget, "requestCount")];
+
+    const summaryRows = [
+        ["folders that ran", fixtures.length],
+        ["same output on both", count("same output")],
+        ["different output", count("different output")],
+        ["failed on base", fixtures.filter((fixture) => fixture.base.error).length],
+        ["failed on head", fixtures.filter((fixture) => fixture.head.error).length],
+        ["total time of comparable fixtures, base", ms(time[0])],
+        ["total time of comparable fixtures, head", ms(time[1])],
+        ["total time change", change(...time)],
+    ];
+    if (result.targets.some((target) => target.metrics)) {
+        summaryRows.push(
+            ["requests of comparable fixtures, base", number(requests[0])],
+            ["requests of comparable fixtures, head", number(requests[1])],
+            ["requests change", change(...requests)],
+        );
+    }
+
+    const slowdown = (fixture) =>
+        fixture.base.totalMs && fixture.head.totalMs !== undefined
+            ? (fixture.head.totalMs - fixture.base.totalMs) / fixture.base.totalMs
+            : -Infinity;
+    const sorted = [...fixtures].sort((a, b) => slowdown(b) - slowdown(a) || a.name.localeCompare(b.name));
+    const different = fixtures.filter((fixture) => fixture.outcome === "different output");
+    const errors = fixtures.flatMap((fixture) =>
+        [
+            ["base", fixture.base],
+            ["head", fixture.head],
+        ]
+            .filter(([, entry]) => entry.error)
+            .map(([target, entry]) => [cell(fixture.name), target, cell(entry.error)]),
+    );
+
+    const blocks = [
+        "## fixtures",
+        table(["fixtures", "value"], summaryRows),
+        pieChart(
+            "Fixture outcomes",
+            outcomes.map((outcome) => [outcome, count(outcome)]),
+        ),
+    ];
+    if (comparable.length) {
+        blocks.push(
+            barChart("Total time of comparable fixtures", [
+                [`base ${baseTarget.version}`, time[0]],
+                [`head ${headTarget.version}`, time[1]],
+            ]),
+        );
+    }
+    blocks.push(
+        details(
+            "All fixtures",
+            table(
+                ["fixture", "base totalMs", "head totalMs", "change", "base requests", "head requests", "outcome"],
+                sorted.map(({ name, base, head, outcome }) => [
+                    cell(name),
+                    fixed(base.totalMs),
+                    fixed(head.totalMs),
+                    change(base.totalMs, head.totalMs),
+                    number(base.requestCount),
+                    number(head.requestCount),
+                    outcome,
+                ]),
+            ),
+        ),
+    );
+    if (different.length) {
+        blocks.push(details("Different output", different.map((fixture) => `- ${cell(fixture.name)}`).join("\n")));
+    }
+    if (errors.length) blocks.push(details("Errors", table(["fixture", "target", "error"], errors)));
+
+    return blocks;
+}
+
+function profilesSection(result) {
+    const share = (profile, group) => `${((profile.groups[group] / profile.totalUs) * 100).toFixed(1)}%`;
 
     return [
         "## Profiles",
-        "",
-        `Self time of one vega-lite process per target with ${profileIterations} iterations. The \`.cpuprofile\` files open in Chrome DevTools and speedscope, and the \`.profile.txt\` files list the top functions. CPU time of the compiler process is not part of the profile. Line numbers refer to the compiled JavaScript in \`dist\`.`,
-        "",
-        "The profile also contains module loading, the cold iteration, schema hashing and the forced garbage collections.",
-        "",
-        `| group | ${targets.map((target) => target.name).join(" | ")} |`,
-        `| --- | ${targets.map(() => "---").join(" | ")} |`,
-        ...groups.map((group) => `| ${group} | ${summaries.map((summary) => share(summary, group)).join(" | ")} |`),
-        "",
+        ...result.profiles.map((profile) =>
+            pieChart(
+                `Self time of ${profile.target} in ms`,
+                groups.map((group) => [group, profile.groups[group] / 1000]),
+            ),
+        ),
+        table(
+            ["group", ...result.profiles.map((profile) => profile.target)],
+            groups.map((group) => [group, ...result.profiles.map((profile) => share(profile, group))]),
+        ),
     ];
+}
+
+function notesSection(result) {
+    const [base, head] = result.targets;
+    const notes = [];
+
+    if (result.summaries.vegaLite) {
+        notes.push(
+            "vega-lite times are the median of the per-round medians, with the range of the round medians in parentheses. A change counts as faster or slower only when the two ranges do not overlap.",
+        );
+        if (result.options.rounds === 1) notes.push("With one round there is no noise estimate.");
+    }
+    if (base.typescript.split(".")[0] !== head.typescript.split(".")[0]) {
+        notes.push(
+            "The targets use different major versions of TypeScript, which do different work while creating the program. Only totalMs is comparable.",
+        );
+    } else if (base.typescript !== head.typescript) {
+        notes.push(
+            "The typescript versions differ because the base install resolves its dependency range freshly, while the head uses the lockfile.",
+        );
+    }
+    if (result.fixturesSkipped) {
+        notes.push(
+            "The fixtures were skipped because the base has no compiler metrics. Use `--workload fixtures` to run them.",
+        );
+    }
+    if (result.raw.fixtures) {
+        notes.push(
+            "Fixture times come from one process per target and follow the load of the machine, so they only show large differences.",
+            "A fixture fails when the generator throws. The fixture folders belong to the head, so an older version may not support what they test. Totals and the time chart use only the comparable fixtures, which succeeded on both targets.",
+        );
+    }
+    if (result.summaries.vegaLite && result.targets.every((target) => target.metrics)) {
+        notes.push(
+            "Bytes include file paths, so the base, which is installed in a deeper folder, receives slightly more with identical code.",
+        );
+    }
+    if (result.profiles) {
+        notes.push(
+            `Each profile covers one vega-lite process with ${profileIterations} iterations, including module loading, the cold iteration, schema hashing and the forced garbage collections. CPU time of the compiler process is not part of it. The \`.cpuprofile\` and \`.profile.txt\` files are in the results folder, with line numbers of the compiled JavaScript in \`dist\`.`,
+        );
+    }
+
+    return notes.length ? [details("Notes", notes.map((note) => `- ${note}`).join("\n"))] : [];
+}
+
+function renderReport(result) {
+    const [base, head] = result.targets;
+
+    return (
+        [
+            `# Benchmark: ${base.version} (base) against ${head.version} (head)`,
+            ...environmentSection(result),
+            ...(result.summaries.vegaLite ? vegaLiteSection(result) : []),
+            ...(result.raw.fixtures ? fixturesSection(result) : []),
+            ...(result.profiles ? profilesSection(result) : []),
+            ...notesSection(result),
+        ].join("\n\n") + "\n"
+    );
 }
 
 const options = parseOptions();
@@ -456,7 +638,6 @@ if (workloads.includes("vega-lite")) {
     summaries.vegaLite = targets.map((target) => summarizeVegaLite(raw.vegaLite[target.name]));
 }
 
-let fixtureTables;
 if (workloads.includes("fixtures")) {
     raw.fixtures = {};
     for (const target of targets) {
@@ -465,8 +646,7 @@ if (workloads.includes("fixtures")) {
         raw.fixtures[target.name] = runChild(target, { ...job, workload: "fixtures", metrics: target.metrics });
         raw.fixtures[target.name].durationMs = performance.now() - start;
     }
-    fixtureTables = targets.map((target) => summarizeFixtures(raw.fixtures[target.name]));
-    summaries.fixtureTimes = fixtureTimes(fixtureTables);
+    summaries.fixtureTimes = fixtureTimes(targets.map((target) => summarizeFixtures(raw.fixtures[target.name])));
 }
 
 const environment = {
@@ -493,9 +673,8 @@ const writeResult = () =>
     fs.writeFileSync(path.join(resultsDir, "result.json"), JSON.stringify(result, null, 2) + "\n");
 writeResult();
 
-let profiles;
 if (options.profile) {
-    profiles = targets.map((target) => {
+    result.profiles = targets.map((target) => {
         console.error(`profile: ${target.name}`);
         runChild(target, { iterations: profileIterations, workload: "vega-lite", metrics: false }, [
             "--cpu-prof",
@@ -506,53 +685,12 @@ if (options.profile) {
         ]);
         const summary = summarizeProfile(path.join(resultsDir, `${target.name}.cpuprofile`), target.dir, root);
         fs.writeFileSync(path.join(resultsDir, `${target.name}.profile.txt`), summary.text);
-        return summary;
+        return { target: target.name, totalUs: summary.totalUs, groups: summary.groups };
     });
-    result.profiles = profiles.map((profile, index) => ({
-        target: targets[index].name,
-        totalUs: profile.totalUs,
-        groups: profile.groups,
-    }));
     writeResult();
 }
 
-const counted = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-const ran = [
-    ...workloads.map((workload) =>
-        workload === "vega-lite"
-            ? `vega-lite with ${counted(options.rounds, "round", "rounds")} of ${options.iterations} iterations`
-            : `fixtures with ${counted(options.fixturePasses, "pass", "passes")}`,
-    ),
-    ...(options.profile ? ["profiles"] : []),
-];
-const report = [
-    `# Benchmark of ts-json-schema-generator ${baseTarget.version} (base) against the checkout (head)`,
-    "",
-    `- Node.js ${environment.node}, ${environment.platform}, ${environment.cpu}`,
-    `- base: ${baseTarget.version}${options.base === baseTarget.version ? "" : ` (requested \`${options.base}\`)`}, typescript ${baseTarget.typescript}`,
-    `- head: ${headTarget.version}${localChanges ? " with local changes" : ""}, typescript ${headTarget.typescript}${options.build ? "" : ", not rebuilt (--no-build)"}`,
-    `- Ran: ${ran.join(", ")}`,
-    "",
-];
-if (baseTarget.typescript !== headTarget.typescript) {
-    report.push(
-        baseTarget.typescript.split(".")[0] === headTarget.typescript.split(".")[0]
-            ? "The targets use different versions of typescript. The base install resolves its dependency range freshly, while the head uses the lockfile."
-            : `The targets use different versions of typescript: base ${baseTarget.typescript}, head ${headTarget.typescript}.`,
-        "",
-    );
-}
-if (fixturesSkipped) {
-    report.push(
-        "The fixtures workload was skipped because the base has no compiler metrics. Use `--workload fixtures` to run it.",
-        "",
-    );
-}
-if (summaries.vegaLite) report.push(...vegaLiteReport(targets, summaries.vegaLite));
-if (fixtureTables) report.push(...fixturesReport(targets, fixtureTables));
-if (profiles) report.push(...profileReport(targets, profiles));
-
-const markdown = report.join("\n");
+const markdown = renderReport(result);
 fs.writeFileSync(path.join(resultsDir, "report.md"), markdown);
 console.log(markdown);
 console.error(`Results in ${path.relative(root, resultsDir)}`);
