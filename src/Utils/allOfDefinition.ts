@@ -6,6 +6,10 @@ import { uniqueArray } from "./uniqueArray.js";
 import { deepMerge } from "./deepMerge.js";
 import { derefType } from "./derefType.js";
 
+function additionalPropsDefinition(props?: boolean | Definition): props is Definition {
+    return props !== undefined && props !== true;
+}
+
 // TODO: Can we do this at parse time? See heritage clause in interfaces.
 // TODO: We really only need this if the children use additionalProperties: false.
 export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
@@ -17,10 +21,6 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
 
         if (other.patternProperties) {
             definition.patternProperties = { ...other.patternProperties, ...definition.patternProperties };
-        }
-
-        function additionalPropsDefinition(props?: boolean | Definition): props is Definition {
-            return props !== undefined && props !== true;
         }
 
         if (
