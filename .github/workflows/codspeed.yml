@@ -14,13 +14,20 @@ concurrency:
 
 jobs:
   benchmarks:
-    name: Run benchmarks
+    name: Run benchmarks (shard ${{ matrix.shard }}/5)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     permissions:
       contents: read
       id-token: write
+
+    # CodSpeed combines the shards of one workflow run into one report. Shard 0 is vega-lite, the others split the
+    # fixtures, see bench/runner.mjs.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4]
 
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +47,9 @@ jobs:
       - name: Run benchmarks
         uses: CodSpeedHQ/action@v5
         env:
+          # The runner traces child processes with Valgrind. The compiler of TypeScript 7 is a child process that is
+          # not measured, and tracing it makes every compiler request many times slower.
           VALGRIND_OPTS: "--trace-children-skip-by-arg=--api"
         with:
           mode: simulation
-          run: node bench/runner.mjs
+          run: node bench/runner.mjs ${{ matrix.shard }}/5

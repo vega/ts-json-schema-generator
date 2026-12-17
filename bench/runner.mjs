@@ -145,18 +145,19 @@ function createSchema(config) {
     }
 }
 
-function tempDescribeProcesses() {
-    for (const pid of fs.readdirSync("/proc").filter((entry) => /^\d+$/.test(entry))) {
-        try {
-            const cmdline = fs.readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0").join(" ");
-            if (pid === String(process.pid) || cmdline.includes("--api")) {
-                console.log(`[TEMP] pid ${pid} exe ${fs.readlinkSync(`/proc/${pid}/exe`)} cmdline ${cmdline}`);
-            }
-        } catch {
-            // The process may have exited.
-        }
+function parseShard(spec = "0/1") {
+    const [index, count] = spec.split("/").map(Number);
+    if (!Number.isInteger(index) || !Number.isInteger(count) || index < 0 || index >= count) {
+        throw new Error(`"${spec}" is not a shard, use <index>/<count> such as 0/5`);
     }
-    console.log(`[TEMP] VALGRIND_OPTS=${process.env.VALGRIND_OPTS}`);
+    return { index, count };
+}
+
+// The shard of a scenario depends only on its name, so adding a fixture does not move the others. vega-lite takes
+// about as long as all fixtures of a shard together, so it gets shard 0 to itself.
+function shardOf(name, count) {
+    if (count === 1 || name === "vega-lite") return 0;
+    return 1 + (createHash("sha256").update(name).digest().readUInt32BE(0) % (count - 1));
 }
 
 // Simulation counts instructions instead of time, so each scenario is measured once. Mirrors what
@@ -168,41 +169,43 @@ async function measureWithCodSpeed() {
 
     const { InstrumentHooks } = codspeed;
     const file = codspeed.getCallingFile(0);
+    const shard = parseShard(process.argv[2]);
     const scenarios = [
-        { name: "vega-lite", config: vegaLiteConfig(), optimize: true },
-        ...fixtureFolders().map(({ name, config }) => ({ name: `fixtures/${name}`, config, optimize: false })),
-    ];
+        { name: "vega-lite", config: vegaLiteConfig() },
+        ...fixtureFolders().map(({ name, config }) => ({ name: `fixtures/${name}`, config })),
+    ].filter(({ name }) => shardOf(name, shard.count) === shard.index);
 
     codspeed.setupCore();
 
-    for (const { name, config, optimize } of scenarios) {
+    for (const { name, config } of scenarios) {
         const uri = `${file}::${name}`;
         const t0 = performance.now();
-        if (optimize) await codspeed.optimizeFunction(() => createSchema(config));
+        // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
+        // codspeed.optimizeFunction would only add six more runs.
+        createSchema(config);
         const t1 = performance.now();
 
         // The generator caches per checker, so the measured run needs a program that no earlier run has used.
         const program = target.createProgram(config);
         const t2 = performance.now();
-        if (name === "vega-lite") tempDescribeProcesses();
-        let t3, t4;
+        let t3, t4, t5;
         try {
             globalThis.gc();
             t3 = performance.now();
             await codspeed.wrapWithRootFrame(async () => {
                 InstrumentHooks.startBenchmark();
                 target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
+                t4 = performance.now();
                 InstrumentHooks.stopBenchmark();
                 InstrumentHooks.setExecutedBenchmark(process.pid, uri);
             })();
-            t4 = performance.now();
+            t5 = performance.now();
         } finally {
             program.dispose();
         }
-        const t5 = performance.now();
 
         console.log(
-            `[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri} (TEMP optimize ${Math.round(t1 - t0)} ms, program ${Math.round(t2 - t1)} ms, gc ${Math.round(t3 - t2)} ms, measured ${Math.round(t4 - t3)} ms, dispose ${Math.round(t5 - t4)} ms)`,
+            `[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri} (TEMP warm-up ${Math.round(t1 - t0)} ms, program ${Math.round(t2 - t1)} ms, gc ${Math.round(t3 - t2)} ms, measured ${Math.round(t4 - t3)} ms, stop ${Math.round(t5 - t4)} ms)`,
         );
     }
 
