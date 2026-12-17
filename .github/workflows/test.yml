@@ -35,14 +35,13 @@ jobs:
         run: npm run build
 
   test:
-    name: Test ${{ matrix.shard }}/4 (${{ matrix.os }})
+    name: Test (${{ matrix.os }})
     needs: build
 
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        shard: [1, 2, 3, 4]
 
     runs-on: ${{ matrix.os }}
 
@@ -63,7 +62,7 @@ jobs:
       - name: Test coverage
         run: npm run test:coverage
         env: # node ignores test flags after the test glob, so pass them here
-          NODE_OPTIONS: "--test-shard=${{ matrix.shard }}/4 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml"
+          NODE_OPTIONS: "--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml"
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v7
