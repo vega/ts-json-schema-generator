@@ -51,7 +51,7 @@ export default defineConfig({
             },
         },
         {
-            // stdout and stderr are the output of the command line.
+            // stdout and stderr are the output of the command line, and the test helper prints why a sample failed.
             files: ["src/Cli/**", "test/utils.ts"],
             rules: {
                 "no-console": "off",
