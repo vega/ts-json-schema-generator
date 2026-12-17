@@ -26,7 +26,10 @@ export class TypeofNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.TypeQueryNode, context: Context, reference?: ReferenceType): BaseType {
-        let symbol = getSymbolAtLocation(this.typeChecker, node.exprName)!;
+        let symbol = getSymbolAtLocation(this.typeChecker, node.exprName);
+        if (!symbol) {
+            throw new LogicError(node, "No symbol found for the type query");
+        }
         if (symbol.flags & SymbolFlags.Alias) {
             symbol = getAliasedSymbol(this.typeChecker, symbol);
         }
@@ -50,13 +53,12 @@ export class TypeofNodeParser implements SubNodeParser {
             ts.isPropertySignatureDeclaration(valueDec) ||
             ts.isPropertyDeclaration(valueDec)
         ) {
-            let initializer: ts.Expression | undefined;
             if (valueDec.type) {
                 return this.childNodeParser.createType(valueDec.type, context);
             }
 
-            if ((initializer = (valueDec as ts.VariableDeclaration | ts.PropertyDeclaration)?.initializer)) {
-                return this.childNodeParser.createType(initializer, context);
+            if (valueDec.initializer) {
+                return this.childNodeParser.createType(valueDec.initializer, context);
             }
         }
 

@@ -1,5 +1,6 @@
 import * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
+import { LogicError } from "./Error/Errors.js";
 import type { Context } from "./NodeParser.js";
 import type { SubNodeParser } from "./SubNodeParser.js";
 import type { BaseType } from "./Type/BaseType.js";
@@ -46,9 +47,14 @@ export class ExposeNodeParser implements SubNodeParser {
     }
 
     protected getDefinitionName(node: ts.Node, context: Context): string {
-        const fullName =
-            getLocalFullName(node) ??
-            getFullyQualifiedName(this.typeChecker, symbolAtNode(node)!).replace(/^".*"\./, "");
+        let fullName = getLocalFullName(node);
+        if (fullName === undefined) {
+            const symbol = symbolAtNode(node);
+            if (!symbol) {
+                throw new LogicError(node, "Could not find the symbol of the declaration");
+            }
+            fullName = getFullyQualifiedName(this.typeChecker, symbol).replace(/^".*"\./, "");
+        }
         const argumentIds = context.getArguments().map((arg) => arg?.getName());
 
         return argumentIds.length ? `${fullName}<${argumentIds.join(",")}>` : fullName;

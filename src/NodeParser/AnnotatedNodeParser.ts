@@ -59,10 +59,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
             let specialCase = false;
 
             // Special case for Exclude<T, U>: use the annotation of T.
-            if (
-                node.kind === ts.SyntaxKind.TypeAliasDeclaration &&
-                (node as ts.TypeAliasDeclaration).name.text === "Exclude"
-            ) {
+            if (ts.isTypeAliasDeclaration(node) && node.name.text === "Exclude") {
                 let t = context.getArgument("T");
 
                 // Handle optional properties.

@@ -23,6 +23,13 @@ import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
 
+function mappedType(node: ts.MappedTypeNode): ts.TypeNode {
+    if (!node.type) {
+        throw new ExpectationFailedError("Missing type of the mapped type", node);
+    }
+    return node.type;
+}
+
 export class MappedTypeNodeParser implements SubNodeParser {
     public constructor(
         protected childNodeParser: NodeParser,
@@ -34,7 +41,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.MappedTypeNode, context: Context): BaseType {
-        const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
+        const constraint = node.typeParameter.constraint;
+        if (!constraint) {
+            throw new ExpectationFailedError("Missing constraint of the mapped type", node);
+        }
+        const constraintType = this.childNodeParser.createType(constraint, context);
         const keyListType = derefType(constraintType);
         const id = `indexed-type-${getKey(node, context)}`;
 
@@ -59,7 +70,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
         }
 
         const maybeUnionType = this.childNodeParser.createType(
-            node.type!,
+            mappedType(node),
             this.createSubContext(node, keyListType, context),
         );
         if (maybeUnionType instanceof UnionType && constraintType?.getId() === "number") {
@@ -74,7 +85,10 @@ export class MappedTypeNodeParser implements SubNodeParser {
             keyListType instanceof AnyType
         ) {
             // Key type widens to `string`
-            const type = this.childNodeParser.createType(node.type!, this.createSubContext(node, keyListType, context));
+            const type = this.childNodeParser.createType(
+                mappedType(node),
+                this.createSubContext(node, keyListType, context),
+            );
             // const resultType = type instanceof NeverType ? new NeverType() : new ObjectType(id, [], [], type);
             const resultType = new ObjectType(id, [], [], type, false, keyListType instanceof NumberType);
             if (resultType) {
@@ -142,7 +156,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             .filter((value): value is [LiteralType, LiteralType] => value[1] instanceof LiteralType)
             .reduce((result: ObjectProperty[], [key, mappedKey]: [LiteralType, LiteralType]) => {
                 const propertyType = this.childNodeParser.createType(
-                    node.type!,
+                    mappedType(node),
                     this.createSubContext(node, key, context),
                 );
 
@@ -171,7 +185,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             .filter((value): value is Exclude<EnumValue, null> => value !== null && value !== undefined)
             .map((value) => {
                 const type = this.childNodeParser.createType(
-                    node.type!,
+                    mappedType(node),
                     this.createSubContext(node, new LiteralType(value), context),
                 );
 
@@ -192,7 +206,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         if (key) {
             return (
-                this.childNodeParser.createType(node.type!, this.createSubContext(node, key, context)) ??
+                this.childNodeParser.createType(mappedType(node), this.createSubContext(node, key, context)) ??
                 this.additionalProperties
             );
         }

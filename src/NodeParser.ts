@@ -41,8 +41,11 @@ export class Context {
     public getArgument(parameterName: string): BaseType {
         const index: number = this.parameters.indexOf(parameterName);
 
-        if ((index < 0 || !this.arguments[index]) && this.defaultArgument.has(parameterName)) {
-            return this.defaultArgument.get(parameterName)!;
+        if (index < 0 || !this.arguments[index]) {
+            const defaultArgument = this.defaultArgument.get(parameterName);
+            if (defaultArgument !== undefined) {
+                return defaultArgument;
+            }
         }
 
         return this.arguments[index];

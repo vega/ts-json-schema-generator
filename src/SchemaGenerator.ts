@@ -1,7 +1,7 @@
 import * as ts from "typescript/ast";
 import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
-import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
+import { LogicError, MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
 import { Context } from "./NodeParser.js";
 import type { NodeParser } from "./NodeParser.js";
 import type { Definition } from "./Schema/Definition.js";
@@ -82,7 +82,7 @@ export class SchemaGenerator implements Disposable {
         );
 
         return {
-            ...(this.config?.schemaId ? { $id: this.config.schemaId } : {}),
+            ...(this.config?.schemaId ? { $id: this.config.schemaId } : null),
             $schema: "http://json-schema.org/draft-07/schema#",
             ...(rootTypeDefinition ?? {}),
             definitions: reachableDefinitions,
@@ -116,8 +116,9 @@ export class SchemaGenerator implements Disposable {
         for (const fileNames of [this.program.getRootFileNames(), projectFiles, externalFiles]) {
             this.appendTypes(this.getSourceFiles(fileNames), typeChecker, allTypes, fullName);
 
-            if (allTypes.has(fullName)) {
-                return allTypes.get(fullName)!;
+            const node = allTypes.get(fullName);
+            if (node) {
+                return node;
             }
         }
 
@@ -191,9 +192,10 @@ export class SchemaGenerator implements Disposable {
     }
 
     protected getSourceFiles(fileNames: readonly string[]): ts.SourceFile[] {
-        return fileNames
-            .map((fileName) => this.program.getSourceFile(fileName))
-            .filter((sourceFile): sourceFile is ts.SourceFile => sourceFile !== undefined);
+        return fileNames.flatMap((fileName) => {
+            const sourceFile = this.program.getSourceFile(fileName);
+            return sourceFile === undefined ? [] : [sourceFile];
+        });
     }
 
     protected partitionFiles(): {
@@ -247,7 +249,7 @@ export class SchemaGenerator implements Disposable {
         ) {
             if (
                 !this.hasOtherName(node, fullName) &&
-                !this.isGenericType(node as ts.TypeAliasDeclaration) &&
+                (ts.isEnumDeclaration(node) || !this.isGenericType(node)) &&
                 (this.config?.expose === "all" || this.isExportType(node))
             ) {
                 allTypes.set(this.getFullName(node, typeChecker), node);
@@ -359,11 +361,21 @@ export class SchemaGenerator implements Disposable {
         return false;
     }
 
-    protected isGenericType(node: ts.TypeAliasDeclaration): boolean {
+    protected isGenericType(node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration): boolean {
         return !!(node.typeParameters && node.typeParameters.length > 0);
     }
 
     protected getFullName(node: ts.Declaration, typeChecker: Checker): string {
-        return getLocalFullName(node) ?? getFullyQualifiedName(typeChecker, symbolAtNode(node)!).replace(/".*"\./, "");
+        const localFullName = getLocalFullName(node);
+        if (localFullName !== undefined) {
+            return localFullName;
+        }
+
+        const symbol = symbolAtNode(node);
+        if (!symbol) {
+            throw new LogicError(node, "Could not find the symbol of the declaration");
+        }
+
+        return getFullyQualifiedName(typeChecker, symbol).replace(/".*"\./, "");
     }
 }

@@ -1,5 +1,6 @@
 import * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
+import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -62,14 +63,16 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
             .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
-            .map(
-                (propertyNode) =>
-                    new ObjectProperty(
-                        this.getPropertyName(propertyNode.name),
-                        this.childNodeParser.createType(propertyNode.type!, context),
-                        propertyNode.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
-                    ),
-            )
+            .map((propertyNode) => {
+                if (!propertyNode.type) {
+                    throw new ExpectationFailedError("Missing type of the property", propertyNode);
+                }
+                return new ObjectProperty(
+                    this.getPropertyName(propertyNode.name),
+                    this.childNodeParser.createType(propertyNode.type, context),
+                    propertyNode.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
+                );
+            })
             .filter((prop) => {
                 const type = prop.getType();
                 if (prop.isRequired() && type instanceof NeverType) {
@@ -91,7 +94,11 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             return this.additionalProperties;
         }
 
-        return this.childNodeParser.createType(indexSignature.type!, context) ?? this.additionalProperties;
+        if (!indexSignature.type) {
+            throw new ExpectationFailedError("Missing type of the index signature", indexSignature);
+        }
+
+        return this.childNodeParser.createType(indexSignature.type, context) ?? this.additionalProperties;
     }
 
     /**
@@ -139,11 +146,15 @@ export class TypeLiteralNodeParser implements SubNodeParser {
 
         try {
             return propertyName.getText();
-        } catch {
+        } catch (error) {
             // When propertyName was programmatically created, it doesn't have a source file.
             // Then, getText() will throw an error. But, for programmatically created nodes,
             // `text` is available.
-            return (propertyName as ts.Identifier | ts.StringLiteral).text;
+            if (ts.isComputedPropertyName(propertyName)) {
+                // Not reached: the symbol lookup above already throws for a programmatically created node.
+                throw error;
+            }
+            return propertyName.text;
         }
     }
 }
