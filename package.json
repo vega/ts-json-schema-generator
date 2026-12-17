@@ -67,6 +67,7 @@
   "devDependencies": {
     "@auto-it/conventional-commits": "^11.3.6",
     "@auto-it/first-time-contributor": "^11.3.6",
+    "@codspeed/core": "^6.1.1",
     "@eslint/js": "^10.0.1",
     "@types/eslint": "^9.6.1",
     "@types/node": "^26.0.1",
