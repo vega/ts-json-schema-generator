@@ -16,7 +16,7 @@
       "request": "launch",
       "runtimeExecutable": "node",
       "runtimeArgs": ["--nolazy"],
-      "args": ["bin/ts-json-schema-generator.js", "${file}"],
+      "args": ["bin/ts-json-schema-generator.js", "-p", "${file}"],
       "cwd": "${workspaceFolder}",
       "internalConsoleOptions": "openOnSessionStart",
       "skipFiles": ["<node_internals>/**", "node_modules/**"]

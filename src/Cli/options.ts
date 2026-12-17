@@ -14,15 +14,32 @@ export interface CliOption {
  * The options of the command line, in the order of the help. They are passed to `parseArgs` as they are.
  */
 export const options = {
+    path: {
+        type: "string",
+        short: "p",
+        multiple: true,
+        value: "path",
+        description: "Source file path. Repeat the option for several paths",
+    },
     type: {
         type: "string",
         short: "t",
         multiple: true,
-        value: "name",
-        description: "Type name. Repeat the option for several types",
+        value: "name...",
+        description: "Type name(s)",
     },
-    id: { type: "string", short: "i", value: "name", description: "$id for generated schema" },
-    tsconfig: { type: "string", short: "f", value: "path", description: "Custom tsconfig.json path" },
+    id: {
+        type: "string",
+        short: "i",
+        value: "name",
+        description: "$id for generated schema",
+    },
+    tsconfig: {
+        type: "string",
+        short: "f",
+        value: "path",
+        description: "Custom tsconfig.json path",
+    },
     expose: {
         type: "string",
         short: "e",
@@ -62,17 +79,39 @@ export const options = {
         default: "json-schema",
         description: "Discriminator style of discriminated unions",
     },
-    minify: { type: "boolean", description: "Minify generated schema" },
-    unstable: { type: "boolean", description: "Do not sort properties" },
-    "strict-tuples": { type: "boolean", description: "Do not allow additional items on tuples" },
-    "top-ref": { type: "boolean", default: true, description: "Do not create a top-level $ref definition" },
+    minify: {
+        type: "boolean",
+        description: "Minify generated schema",
+    },
+    unstable: {
+        type: "boolean",
+        description: "Do not sort properties",
+    },
+    "strict-tuples": {
+        type: "boolean",
+        description: "Do not allow additional items on tuples",
+    },
+    "top-ref": {
+        type: "boolean",
+        default: true,
+        description: "Do not create a top-level $ref definition",
+    },
     "type-check": {
         type: "boolean",
         default: true,
         description: "Skip type checks (including tsconfig errors) to improve performance",
     },
-    "ref-encode": { type: "boolean", default: true, description: "Do not encode references" },
-    out: { type: "string", short: "o", value: "file", description: "Set the output file (default: stdout)" },
+    "ref-encode": {
+        type: "boolean",
+        default: true,
+        description: "Do not encode references",
+    },
+    out: {
+        type: "string",
+        short: "o",
+        value: "file",
+        description: "Set the output file (default: stdout)",
+    },
     "validation-keywords": {
         type: "string",
         multiple: true,
@@ -83,6 +122,14 @@ export const options = {
         type: "boolean",
         description: "Allow additional properties for objects with no index signature",
     },
-    version: { type: "boolean", short: "V", description: "Output the version number" },
-    help: { type: "boolean", short: "h", description: "Display help" },
+    version: {
+        type: "boolean",
+        short: "V",
+        description: "Output the version number",
+    },
+    help: {
+        type: "boolean",
+        short: "h",
+        description: "Display help",
+    },
 } as const satisfies Record<string, CliOption>;

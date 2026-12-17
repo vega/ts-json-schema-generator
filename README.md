@@ -25,21 +25,21 @@ The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and 
 Run the schema generator with npx:
 
 ```bash
-npx ts-json-schema-generator --type 'My.Type.Name' 'my/project/**/*.ts'
+npx ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
 ```
 
 Or install the package and then run it
 
 ```bash
 npm install --save ts-json-schema-generator
-./node_modules/.bin/ts-json-schema-generator --type 'My.Type.Name' 'my/project/**/*.ts'
+./node_modules/.bin/ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
 ```
-
-Every argument that is not an option is a path, and several paths can be passed. `--type` takes one name, so repeat it for several types: `--type First --type Second`. A path that matches no file is an error.
 
 Note that different platforms (e.g. Windows) may use different path separators and quotes so you may have to adjust the command above.
 
-Quote paths with `*`, so that the generator expands them and not the shell, which may match other files.
+Also note that you need to quote paths with `*` as otherwise the shell will expand the paths and therefore only pass the first path to the generator.
+
+`--path` can be repeated for several paths. A path that matches no file is an error.
 
 The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
 
@@ -47,7 +47,7 @@ In a terminal, the command mentions on stderr when a newer version is on npm, at
 
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
 
-If the files come from the `tsconfig.json` and not from paths, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With paths, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
+If the files come from the `tsconfig.json` and not from `--path`, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With `--path`, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
 
 ### Options
 
@@ -56,13 +56,11 @@ If the files come from the `tsconfig.json` and not from paths, errors in the `ts
 ```
 Generate JSON schema from your Typescript sources
 
-Usage: ts-json-schema-generator [options] [path...]
-
-Arguments:
-  [path...]                            Source file paths or globs. Without paths, the files of the tsconfig.json are used
+Usage: ts-json-schema-generator [options]
 
 Options:
-  -t, --type <name>                    Type name. Repeat the option for several types
+  -p, --path <path>                    Source file path. Repeat the option for several paths
+  -t, --type <name...>                 Type name(s)
   -i, --id <name>                      $id for generated schema
   -f, --tsconfig <path>                Custom tsconfig.json path
   -e, --expose <expose>                Type exposing (choices: "all", "none", "export", default: "export")
@@ -84,8 +82,8 @@ Options:
   -h, --help                           Display help
 
 Examples:
-  ts-json-schema-generator --type MyType src/types.ts
-  ts-json-schema-generator -t Foo -t Bar -o schema.json 'src/**/*.ts' other/types.ts
+  ts-json-schema-generator --path src/types.ts --type MyType
+  ts-json-schema-generator -p 'src/**/*.ts' -p other/types.ts -t Foo Bar -o schema.json
   ts-json-schema-generator --tsconfig tsconfig.schema.json --type '*'
 ```
 

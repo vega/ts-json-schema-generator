@@ -37,7 +37,7 @@ function choice<T extends string>(name: string, value: string, choices: readonly
 
 function parseValues(argv: string[]) {
     try {
-        return parseArgs({ args: argv, options, allowPositionals: true, allowNegative: true });
+        return parseArgs({ args: argv, options, allowPositionals: true, allowNegative: true, tokens: true });
     } catch (error) {
         if (error instanceof Error && "code" in error && String(error.code).startsWith("ERR_PARSE_ARGS_")) {
             // The message of an unknown option goes on to explain how to pass positionals that start with a dash.
@@ -48,8 +48,36 @@ function parseValues(argv: string[]) {
     }
 }
 
+/**
+ * `--type` takes every name up to the next option: `--type First Second`. `parseArgs` gives it only the first one
+ * and reports the others as positionals, which are not allowed anywhere else.
+ */
+function getTypes(tokens: ReturnType<typeof parseValues>["tokens"]): string[] | undefined {
+    const types: string[] = [];
+    let afterType = false;
+
+    for (const token of tokens) {
+        if (token.kind === "positional") {
+            if (!afterType) {
+                throw new UsageError(`Unexpected argument "${token.value}"`);
+            }
+
+            types.push(token.value);
+        } else if (token.kind === "option" && token.name === "type" && token.value !== undefined) {
+            // `--type=First` has its value and takes no other names.
+            afterType = !token.inlineValue;
+            types.push(token.value);
+        } else {
+            afterType = false;
+        }
+    }
+
+    return types.length ? types : undefined;
+}
+
 export function parse(argv: string[]): Command {
-    const { values, positionals } = parseValues(argv);
+    const { values, tokens } = parseValues(argv);
+    const type = getTypes(tokens);
 
     if (values.help) {
         return { action: "help" };
@@ -64,9 +92,9 @@ export function parse(argv: string[]): Command {
         out: values.out,
         config: {
             minify: values.minify,
-            path: positionals.length ? positionals : undefined,
+            path: values.path,
             tsconfig: values.tsconfig ?? findConfigFile(process.cwd()),
-            type: values.type,
+            type,
             schemaId: values.id,
             expose: choice("expose", values.expose, options.expose.choices),
             topRef: values["top-ref"],

@@ -5,8 +5,8 @@ import { options } from "./options.js";
 const BIN = "ts-json-schema-generator";
 
 const EXAMPLES = [
-    `${BIN} --type MyType src/types.ts`,
-    `${BIN} -t Foo -t Bar -o schema.json 'src/**/*.ts' other/types.ts`,
+    `${BIN} --path src/types.ts --type MyType`,
+    `${BIN} -p 'src/**/*.ts' -p other/types.ts -t Foo Bar -o schema.json`,
     `${BIN} --tsconfig tsconfig.schema.json --type '*'`,
 ];
 
@@ -28,21 +28,15 @@ function describe(option: CliOption): string {
 }
 
 export function help(): string {
-    const rows = [
-        ["[path...]", "Source file paths or globs. Without paths, the files of the tsconfig.json are used"],
-        ...Object.entries<CliOption>(options).map(([name, option]) => [label(name, option), describe(option)]),
-    ];
+    const rows = Object.entries<CliOption>(options).map(([name, option]) => [label(name, option), describe(option)]);
     const width = Math.max(...rows.map(([left]) => left.length));
-    const [argument, ...flags] = rows.map(([left, right]) => `  ${left.padEnd(width)}  ${right}`);
+    const flags = rows.map(([left, right]) => `  ${left.padEnd(width)}  ${right}`);
     const heading = (text: string) => styleText("bold", text);
 
     return [
         "Generate JSON schema from your Typescript sources",
         "",
-        `${heading("Usage:")} ${BIN} [options] [path...]`,
-        "",
-        heading("Arguments:"),
-        argument,
+        `${heading("Usage:")} ${BIN} [options]`,
         "",
         heading("Options:"),
         ...flags,

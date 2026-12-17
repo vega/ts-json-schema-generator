@@ -4,13 +4,13 @@ All changes are based off the default `next` branch. Install the dependencies wi
 
 ## Run locally
 
-`npm run --silent run -- --type 'MyObject' 'test/valid-data/type-mapped-array/*.ts'`
+`npm run --silent run -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
 
 The script builds the project and runs the compiled command line.
 
 ## Debug
 
-`npm run --silent debug -- --type 'MyObject' 'test/valid-data/type-mapped-array/*.ts'`
+`npm run --silent debug -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
 
 And connect via the debugger protocol.
 
