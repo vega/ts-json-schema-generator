@@ -3,6 +3,8 @@ coverage/
 dist/
 cjs/
 node_modules/
+bench/.cache/
+bench/results/
 !auto.config.ts
 !index.ts
 /.idea/

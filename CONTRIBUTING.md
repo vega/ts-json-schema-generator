@@ -22,6 +22,20 @@ And connect via the debugger protocol.
 - `npm run lint` checks the code and `npm run format` fixes what it can. Both use [Oxlint](https://oxc.rs/docs/guide/usage/linter) with the rules of [@cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config), and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter).
 - `npm run test:update` rewrites the expected schemas of the tests. See [test/README.md](test/README.md) for adding a test case.
 
+## Benchmark
+
+`npm run bench` builds the checkout and compares it with the version published under the npm dist-tag `next`. Give another version or dist-tag as the first argument, for example `npm run bench -- latest` or `npm run bench -- 3.0.0-next.4 --profile`.
+
+- `--rounds`, `--iterations` and `--fixture-passes` set how often each workload runs, `--workload vega-lite` or `--workload fixtures` runs only one of them, and `--no-build` skips the build.
+- `--profile` also writes a CPU profile and a text summary of it for each version.
+- The published version is installed into `bench/.cache`, so the harness needs network access to npm. Each run writes `result.json` and `report.md` to a new folder in `bench/results` and prints the report.
+
+The `vega-lite` workload creates the vega-lite schema in several processes per version. A time change is marked as a difference only when the ranges of the two versions do not overlap. If they overlap, it is within noise. One round gives no noise estimate. The `fixtures` workload creates the schemas of all folders in `test/valid-data` in one process per version. Its times follow the load of the machine, so they are only kept in `result.json`. With TypeScript 7 the report also counts the requests to the compiler process, which do not depend on the load of the machine. The fixtures are skipped against a version that runs TypeScript 6, unless `--workload fixtures` is given.
+
+With the default options, a change in total time below about 3% is not detected, and a change of 3% to 8% only on a quiet machine. Request counts are the sensitive signal.
+
+Differences in the output are listed for information. The tests decide whether a schema is correct.
+
 ## Command line
 
 The code of the command line is in `src/Cli`. Its options are defined in `src/Cli/options.ts`, and the help is generated from them.
