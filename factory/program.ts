@@ -1,5 +1,5 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
+import { existsSync, globSync } from "node:fs";
+import { resolve } from "node:path";
 import normalize from "normalize-path";
 import { API, ModuleKind, ScriptTarget, sortAndDeduplicateDiagnostics } from "typescript/sync";
 import type { CompilerOptions, ParsedCommandLine, Program, RawCompilerOptions } from "typescript/sync";
@@ -37,9 +37,9 @@ export function closeDefaultApi(): void {
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
-    configFile = path.resolve(configFile);
+    configFile = resolve(configFile);
 
-    if (!fs.existsSync(configFile)) {
+    if (!existsSync(configFile)) {
         throw new BuildError({
             messageText: `Cannot read config file "${configFile}"`,
         });
@@ -103,9 +103,9 @@ function getTsConfig(
  */
 function getRootNamesFromPath(patterns: string | string[]): string[] {
     const rootNames = [patterns].flat().flatMap((pattern) => {
-        const rootName = normalize(path.resolve(pattern));
+        const rootName = normalize(resolve(pattern));
         // The name of a file can have characters that are special in a glob, like `[id].ts`.
-        const matches = fs.existsSync(rootName) ? [rootName] : fs.globSync(rootName).map((match) => normalize(match));
+        const matches = existsSync(rootName) ? [rootName] : globSync(rootName).map((match) => normalize(match));
 
         // An empty path would resolve to the working directory.
         if (!pattern || !matches.length) {

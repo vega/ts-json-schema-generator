@@ -82,7 +82,7 @@ export function getJsDocText(jsDoc: ts.JSDoc): string {
     const text = jsDoc.getSourceFile().text;
     const range = getLeadingCommentRanges(text, jsDoc.pos)?.find((comment) => comment.end === jsDoc.end);
 
-    return text.substring(range?.pos ?? jsDoc.pos, jsDoc.end);
+    return text.slice(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
 export function getJsDocTags(node: ts.Node): readonly JsDocTagInfo[] {
