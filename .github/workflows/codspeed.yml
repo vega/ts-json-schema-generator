@@ -39,6 +39,8 @@ jobs:
 
       - name: Run benchmarks
         uses: CodSpeedHQ/action@v5
+        env:
+          VALGRIND_OPTS: "--trace-children-skip-by-arg=--api"
         with:
           mode: simulation
           run: node bench/runner.mjs
