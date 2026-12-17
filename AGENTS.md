@@ -17,12 +17,14 @@
 ## Pull requests
 
 - Check for an open pull request on the same issue before starting (`gh pr list --search "<issue number>"`). Do not open a second one for the same fix.
+- Name branches `<type>/<short-kebab-case-description>`, using the same types as the title: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `ci` or `chore`. For example `feat/expose-type-list` or `fix/keyof-union-common-keys`.
 - One fix or feature per pull request. Do not bundle unrelated changes.
 - Every behavior change needs a fixture. A bug fix needs a fixture that fails without the fix.
 - Never edit `schema.json` by hand. Regenerate it with `npm run test:update`.
 - Run `npm test` and `npm run lint` before opening the pull request. If you could not run them, say so in the body.
 - The title is a Conventional Commit: `fix:`, `feat:`, `docs:`, `test:`, `refactor:`, `perf:`, `ci:` or `chore:`. Add `!` (`fix!:`) when the generated schema or the public API changes for existing input. The title becomes the squash commit and decides the release version.
-- The body follows `.github/pull_request_template.md`. Keep every section and checkbox, fill them in honestly, and write "None" where a section does not apply. Tick the AI assistance box.
+- The body follows `.github/pull_request_template.md`. Keep every section and checkbox, fill them in honestly, and write "None" where a section does not apply.
+- Every pull request opened by an AI agent MUST disclose the agent and the model used in the "AI assistance" section, for example `Claude Code / Claude Opus 4.1` or `Codex / GPT-6`. This is mandatory, even for minor changes. Never omit, guess or misrepresent this information.
 - Use `Closes #N` only when the pull request fully fixes the issue. Otherwise write `Related to #N`.
 - Open it against `next`:
 

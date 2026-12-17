@@ -26,4 +26,6 @@ Closes #
 
 ## AI assistance
 
-- [ ] An AI tool wrote part of this pull request, and I reviewed all of it
+<!-- Required when an AI agent wrote any part of this pull request, even a small one. Name the agent and the exact model, for example `Claude Code / Claude Opus 4.1` or `Codex / GPT-6`. Write "None" if no AI agent was used. -->
+
+Agent and model: 
