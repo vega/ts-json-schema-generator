@@ -18,7 +18,7 @@ jobs:
   benchmarks:
     name: Run benchmarks
     # The benchmarks measure walltime, which needs a dedicated machine to be stable.
-    runs-on: codspeed-macro
+    runs-on: codspeed-macro-x64-ryzen-9950x-ubuntu-24-04
     permissions:
       contents: read # required for actions/checkout
       id-token: write # required for OIDC authentication with CodSpeed
