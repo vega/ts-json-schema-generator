@@ -51,7 +51,9 @@ export function getNamedArguments(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ) {
     if (node.parameters.length === 0) {
@@ -88,7 +90,9 @@ export function getReturnType(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ): BaseType | undefined {
     if (!node.type) {
