@@ -25,7 +25,6 @@ export default tseslint.config(
     eslint.configs.recommended,
     {
         files: [
-            "ts-json-schema-generator.ts",
             "index.ts",
             "src/**/*.ts",
             "factory/**/*.ts",
