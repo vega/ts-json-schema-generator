@@ -3,6 +3,7 @@
 [![CI](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml/badge.svg)](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/vega/ts-json-schema-generator/branch/next/graph/badge.svg)](https://codecov.io/gh/vega/ts-json-schema-generator)
 [![npm version](https://img.shields.io/npm/v/ts-json-schema-generator.svg)](https://www.npmjs.com/package/ts-json-schema-generator)
+[![CodSpeed](https://img.shields.io/endpoint?url=https://codspeed.io/badge.json)](https://app.codspeed.io/vega/ts-json-schema-generator?utm_source=badge)
 
 Extended version of [https://github.com/xiag-ag/typescript-to-json-schema](https://github.com/xiag-ag/typescript-to-json-schema).
 

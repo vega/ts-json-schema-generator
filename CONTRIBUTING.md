@@ -22,6 +22,12 @@ And connect via the debugger protocol.
 - `npm run lint` checks the code and `npm run format` fixes what it can.
 - `npm run test:update` rewrites the expected schemas of the tests. See [test/README.md](test/README.md) for adding a test case.
 
+## Benchmarks
+
+`npm run bench` builds the project and runs the benchmarks in `bench/` with Vitest. They measure the built package in `dist`, on the schemas of vega-lite, vega and a small test fixture.
+
+The [CodSpeed workflow](.github/workflows/codspeed.yml) runs them on every pull request and on `next`, and [CodSpeed](https://app.codspeed.io/vega/ts-json-schema-generator) reports the changes in performance on the pull request. The compiler runs in its own process, so the benchmarks measure walltime on a dedicated CodSpeed machine.
+
 ## Command line
 
 The code of the command line is in `src/Cli`. Its options are defined in `src/Cli/options.ts`, and the help is generated from them.

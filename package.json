@@ -41,6 +41,7 @@
     "index.*"
   ],
   "scripts": {
+    "bench": "npm run --silent build && vitest bench --run",
     "build": "node node_modules/typescript/bin/tsc",
     "debug": "npm run --silent build && node --inspect-brk bin/ts-json-schema-generator.js",
     "format": "eslint --fix",
@@ -66,6 +67,7 @@
   "devDependencies": {
     "@auto-it/conventional-commits": "^11.3.6",
     "@auto-it/first-time-contributor": "^11.3.6",
+    "@codspeed/vitest-plugin": "^6.1.1",
     "@eslint/js": "^10.0.1",
     "@types/eslint": "^9.6.1",
     "@types/node": "^26.0.1",
@@ -85,7 +87,8 @@
     "typescript-6": "npm:typescript@^6.0.2",
     "typescript-eslint": "^8.57.2",
     "vega": "^6.2.0",
-    "vega-lite": "^6.4.2"
+    "vega-lite": "^6.4.2",
+    "vitest": "^5.1.2"
   },
   "packageManager": "npm@11.12.1",
   "publishConfig": {
