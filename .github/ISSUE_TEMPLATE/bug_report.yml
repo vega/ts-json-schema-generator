@@ -1,0 +1,66 @@
+name: Bug report
+description: Report an incorrect schema, a crash or another unexpected result.
+type: Bug
+labels: ["needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If you find the same bug in [existing issues](https://github.com/vega/ts-json-schema-generator/issues), add your example there.
+
+  - type: input
+    id: version
+    attributes:
+      label: ts-json-schema-generator version
+      description: |
+        Run `--version` with the same command that triggered the bug, including any `@version` or `@next` suffix.
+        For the API, give the exact version your project resolved.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: next
+    attributes:
+      label: Does the bug also occur on the latest prerelease?
+      description: For the CLI, try the same arguments with `npx ts-json-schema-generator@next`.
+      options:
+        - "Yes"
+        - "No"
+        - Not tested
+    validations:
+      required: true
+
+  - type: textarea
+    id: input
+    attributes:
+      label: TypeScript example
+      description: Paste the smallest example that reproduces the bug, or link to a minimal project if it spans multiple files.
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Steps to reproduce
+      description: |
+        Paste the exact CLI command or the API calls, including the config passed to `createGenerator()` and the root type passed to `createSchema()`.
+        Include relevant `tsconfig.json` settings even if you didn't pass `--tsconfig`. The CLI can load the file automatically.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual output
+      description: Paste the affected part of the schema or the error and stack trace.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected output
+      description: Show the expected schema or an example value it should accept or reject.
+    validations:
+      required: true
