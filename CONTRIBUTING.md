@@ -44,6 +44,16 @@ The CodSpeed workflow runs `bench/runner.mjs` under [CodSpeed](https://codspeed.
 - The compiler process of TypeScript 7 is neither traced nor measured, and the time spent waiting for it is a system call, which CodSpeed does not count. More compiler requests show up only as more work in the client.
 - CodSpeed compares a pull request with the latest commit of the base branch that has a CodSpeed run, so the comparison starts once the workflow has run on `next`.
 
+CodSpeed and `npm run bench` measure different things:
+
+|              | CodSpeed                                                                                                     | `npm run bench`                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| runs         | in CI, on every pull request and push to `next`                                                              | by hand                                                                                                                  |
+| compares     | the pull request with the latest run of its base branch                                                      | the checkout with a published version, including version 2                                                               |
+| measures     | simulated CPU time of the JavaScript in the process: the generator and the `typescript` client               | real time of program and schema creation, compiler requests, bytes and compiler time, and whether the output is the same |
+| does not see | the compiler process, the time waiting for it, program creation, request counts as a number                  | time changes below about 3%                                                                                              |
+| output       | a comment and the check `CodSpeed Performance Analysis` on the pull request, flame graphs on app.codspeed.io | `report.md`, `result.json` and CPU profiles in `bench/results`                                                           |
+
 To investigate a regression, open the link in the CodSpeed comment on the pull request and compare the flame graphs of the benchmark. Agents can use the [CodSpeed MCP server](https://codspeed.io/docs/ai/mcp), for example `compare_runs` and `query_flamegraph`. `npm run bench` then shows whether the request counts changed.
 
 ## Command line
