@@ -15,6 +15,7 @@ body:
     id: proposal
     attributes:
       label: Proposed behavior
-      description: Describe how the feature should work. For schema changes, include a small TypeScript example and the JSON Schema you want it to produce.
+      description: |
+        Describe how the feature should work. For schema changes, include a [playground](https://vega.github.io/ts-json-schema-generator/) link (click **Share**) or a small TypeScript example, along with the JSON Schema you want it to produce.
     validations:
       required: true
