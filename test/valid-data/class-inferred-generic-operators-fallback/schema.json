@@ -1,0 +1,262 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "grow": {
+          "additionalProperties": false,
+          "properties": {
+            "m": {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "m": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "m": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "x": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "m": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "x": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "m": {
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "x": {
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "m": {
+                                                      "additionalProperties": false,
+                                                      "properties": {
+                                                        "x": {
+                                                          "additionalProperties": false,
+                                                          "properties": {
+                                                            "m": {
+                                                              "additionalProperties": false,
+                                                              "properties": {
+                                                                "x": {
+                                                                  "additionalProperties": false,
+                                                                  "properties": {
+                                                                    "m": {
+                                                                      "additionalProperties": false,
+                                                                      "properties": {
+                                                                        "x": {
+                                                                          "additionalProperties": false,
+                                                                          "properties": {
+                                                                            "m": {
+                                                                              "additionalProperties": false,
+                                                                              "properties": {
+                                                                                "x": {
+                                                                                  "additionalProperties": false,
+                                                                                  "properties": {
+                                                                                    "m": {
+                                                                                      "additionalProperties": false,
+                                                                                      "properties": {
+                                                                                        "x": {
+                                                                                          "additionalProperties": false,
+                                                                                          "properties": {
+                                                                                            "m": {
+                                                                                              "additionalProperties": false,
+                                                                                              "properties": {
+                                                                                                "x": {
+                                                                                                  "additionalProperties": false,
+                                                                                                  "properties": {
+                                                                                                    "m": {}
+                                                                                                  },
+                                                                                                  "required": [
+                                                                                                    "m"
+                                                                                                  ],
+                                                                                                  "type": "object"
+                                                                                                }
+                                                                                              },
+                                                                                              "required": [
+                                                                                                "x"
+                                                                                              ],
+                                                                                              "type": "object"
+                                                                                            }
+                                                                                          },
+                                                                                          "required": [
+                                                                                            "m"
+                                                                                          ],
+                                                                                          "type": "object"
+                                                                                        }
+                                                                                      },
+                                                                                      "required": [
+                                                                                        "x"
+                                                                                      ],
+                                                                                      "type": "object"
+                                                                                    }
+                                                                                  },
+                                                                                  "required": [
+                                                                                    "m"
+                                                                                  ],
+                                                                                  "type": "object"
+                                                                                }
+                                                                              },
+                                                                              "required": [
+                                                                                "x"
+                                                                              ],
+                                                                              "type": "object"
+                                                                            }
+                                                                          },
+                                                                          "required": [
+                                                                            "m"
+                                                                          ],
+                                                                          "type": "object"
+                                                                        }
+                                                                      },
+                                                                      "required": [
+                                                                        "x"
+                                                                      ],
+                                                                      "type": "object"
+                                                                    }
+                                                                  },
+                                                                  "required": [
+                                                                    "m"
+                                                                  ],
+                                                                  "type": "object"
+                                                                }
+                                                              },
+                                                              "required": [
+                                                                "x"
+                                                              ],
+                                                              "type": "object"
+                                                            }
+                                                          },
+                                                          "required": [
+                                                            "m"
+                                                          ],
+                                                          "type": "object"
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "x"
+                                                      ],
+                                                      "type": "object"
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "m"
+                                                  ],
+                                                  "type": "object"
+                                                }
+                                              },
+                                              "required": [
+                                                "x"
+                                              ],
+                                              "type": "object"
+                                            }
+                                          },
+                                          "required": [
+                                            "m"
+                                          ],
+                                          "type": "object"
+                                        }
+                                      },
+                                      "required": [
+                                        "x"
+                                      ],
+                                      "type": "object"
+                                    }
+                                  },
+                                  "required": [
+                                    "m"
+                                  ],
+                                  "type": "object"
+                                }
+                              },
+                              "required": [
+                                "x"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "required": [
+                            "m"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "x"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "m"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "a"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "m"
+          ],
+          "type": "object"
+        },
+        "holder": {
+          "additionalProperties": false,
+          "properties": {
+            "obj": {
+              "additionalProperties": false,
+              "properties": {
+                "get": {
+                  "enum": [
+                    "other",
+                    "str"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "get"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "obj"
+          ],
+          "type": "object"
+        },
+        "index": {
+          "additionalProperties": false,
+          "properties": {
+            "v": {
+              "description": "Failed to correctly infer type"
+            }
+          },
+          "required": [
+            "v"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "holder",
+        "index",
+        "grow"
+      ],
+      "type": "object"
+    }
+  }
+}

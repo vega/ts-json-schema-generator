@@ -1,0 +1,68 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyClass": {
+      "additionalProperties": false,
+      "properties": {
+        "bar": {
+          "description": "Class comment.",
+          "markdownDescription": "Class comment.",
+          "type": "number"
+        },
+        "foo": {
+          "description": "Base comment.   Class comment.",
+          "markdownDescription": "Base comment. \n Class comment.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bar",
+        "foo"
+      ],
+      "type": "object"
+    },
+    "MyInterface": {
+      "additionalProperties": false,
+      "properties": {
+        "bar": {
+          "description": "Base comment.",
+          "markdownDescription": "Base comment.",
+          "type": "number"
+        },
+        "baz": {
+          "description": "Base comment.   Interface comment.",
+          "markdownDescription": "Base comment. \n Interface comment.",
+          "type": "number"
+        },
+        "foo": {
+          "description": "Base comment.   Interface comment.",
+          "markdownDescription": "Base comment. \n Interface comment.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "bar",
+        "baz",
+        "foo"
+      ],
+      "type": "object"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "class": {
+          "$ref": "#/definitions/MyClass"
+        },
+        "interface": {
+          "$ref": "#/definitions/MyInterface"
+        }
+      },
+      "required": [
+        "interface",
+        "class"
+      ],
+      "type": "object"
+    }
+  }
+}

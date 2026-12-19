@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -12,12 +13,16 @@ import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import { getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
+import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class IndexedAccessTypeNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser?: TypeParser,
     ) {}
 
     public supportsNode(node: ts.TypeNode): boolean {
@@ -26,15 +31,15 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
 
     private createIndexedType(objectType: ts.TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
         if (ts.isTypeReferenceNode(objectType) && indexType instanceof LiteralType) {
-            const declaration = this.typeChecker.getSymbolAtLocation(objectType.typeName)?.declarations?.[0];
+            const declaration = getDeclarations(getSymbolAtLocation(this.typeChecker, objectType.typeName))[0];
 
             if (!declaration || !ts.isTypeAliasDeclaration(declaration) || !ts.isTypeLiteralNode(declaration.type)) {
                 return undefined;
             }
 
             const member = declaration.type.members.find(
-                (m): m is ts.PropertySignature & { type: ts.TypeNode } =>
-                    ts.isPropertySignature(m) &&
+                (m): m is ts.PropertySignatureDeclaration & { type: ts.TypeNode } =>
+                    ts.isPropertySignatureDeclaration(m) &&
                     Boolean(m.type) &&
                     ts.isIdentifier(m.name) &&
                     m.name.text === indexType.getValue(),
@@ -54,42 +59,79 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
             return indexedType;
         }
 
-        const objectType = derefType(this.childNodeParser.createType(node.objectType, context));
-        if (objectType instanceof NeverType || indexType instanceof NeverType) {
-            return new NeverType();
+        const objectType = this.childNodeParser.createType(node.objectType, context);
+
+        return (
+            this.createMethodType(node, objectType, indexType, context) ??
+            createIndexedAccessType(objectType, indexType, node)
+        );
+    }
+
+    /**
+     * Methods of interfaces and classes are left out of the object types, because they are not part of the schema.
+     * The type checker still knows them, so that `ReturnType<Foo["method"]>` can be resolved. It is only asked when
+     * the key is not a property, which keeps the requests to the compiler low.
+     */
+    private createMethodType(
+        node: ts.IndexedAccessTypeNode,
+        objectType: BaseType,
+        indexType: BaseType,
+        context: Context,
+    ): BaseType | undefined {
+        if (!this.typeParser || !(indexType instanceof LiteralType) || typeof indexType.getValue() !== "string") {
+            return undefined;
         }
 
-        const indexTypes = indexType instanceof UnionType ? indexType.getTypes() : [indexType];
-        const propertyTypes = indexTypes.map((type) => {
-            if (!(type instanceof LiteralType || type instanceof StringType || type instanceof NumberType)) {
-                throw new LogicError(
-                    node,
-                    `Unexpected type "${type.getId()}" (expected "LiteralType.js" or "StringType.js" or "NumberType.js")`,
-                );
-            }
+        if (getTypeKeys(objectType).some((key) => key.getValue() === indexType.getValue())) {
+            return undefined;
+        }
 
-            const propertyType = getTypeByKey(objectType, type);
-            if (!propertyType) {
-                if (type instanceof NumberType && objectType instanceof TupleType) {
-                    return new UnionType(objectType.getTypes());
-                }
+        const type = getTypeAtLocation(this.typeChecker, node);
 
-                if (type instanceof LiteralType) {
-                    if (objectType instanceof ReferenceType) {
-                        return objectType;
-                    }
-
-                    // When the indexed property does not exist (e.g. constrained generics with
-                    // narrower instantiations), treat it as never so optional properties are dropped
-                    // instead of throwing.
-                    return new NeverType();
-                }
-
-                throw new LogicError(node, `No additional properties in type "${objectType.getId()}"`);
-            }
-
-            return propertyType;
-        });
-        return propertyTypes.length === 1 ? propertyTypes[0] : new UnionType(propertyTypes);
+        // An overloaded method has no single signature to create a function type from.
+        return type.isObjectType() && type.getCallSignatures().length === 1
+            ? this.typeParser.createType(type, node, context)
+            : undefined;
     }
+}
+
+export function createIndexedAccessType(object: BaseType, index: BaseType, node: ts.Node): BaseType {
+    const objectType = derefType(object);
+    const indexType = derefType(index);
+    if (objectType instanceof NeverType || indexType instanceof NeverType) {
+        return new NeverType();
+    }
+
+    const indexTypes = indexType instanceof UnionType ? indexType.getTypes() : [indexType];
+    const propertyTypes = indexTypes.map((type) => {
+        if (!(type instanceof LiteralType || type instanceof StringType || type instanceof NumberType)) {
+            throw new LogicError(
+                node,
+                `Unexpected type "${type.getId()}" (expected "LiteralType.js" or "StringType.js" or "NumberType.js")`,
+            );
+        }
+
+        const propertyType = getTypeByKey(objectType, type);
+        if (!propertyType) {
+            if (type instanceof NumberType && objectType instanceof TupleType) {
+                return new UnionType(objectType.getTypes());
+            }
+
+            if (type instanceof LiteralType) {
+                if (objectType instanceof ReferenceType) {
+                    return objectType;
+                }
+
+                // When the indexed property does not exist (e.g. constrained generics with
+                // narrower instantiations), treat it as never so optional properties are dropped
+                // instead of throwing.
+                return new NeverType();
+            }
+
+            throw new LogicError(node, `No additional properties in type "${objectType.getId()}"`);
+        }
+
+        return propertyType;
+    });
+    return propertyTypes.length === 1 ? propertyTypes[0] : new UnionType(propertyTypes);
 }

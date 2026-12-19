@@ -1,17 +1,20 @@
 import type { NodeParser } from "../NodeParser.js";
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
-import { ExpectationFailedError, UnknownNodeError } from "../Error/Errors.js";
+import { UnknownNodeError } from "../Error/Errors.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
     public constructor(
         protected childNodeParser: NodeParser,
-        protected checker: ts.TypeChecker,
+        protected checker: Checker,
+        protected typeParser: TypeParser,
     ) {}
 
     public supportsNode(node: ts.ObjectLiteralExpression): boolean {
@@ -40,17 +43,7 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
         const types: BaseType[] = [object];
 
         for (const spread of spreadAssignments) {
-            const referenced = this.checker.typeToTypeNode(
-                this.checker.getTypeAtLocation(spread.expression),
-                undefined,
-                ts.NodeBuilderFlags.NoTruncation,
-            );
-
-            if (!referenced) {
-                throw new ExpectationFailedError("Could not find reference for spread type", spread);
-            }
-
-            types.push(this.childNodeParser.createType(referenced, context));
+            types.push(this.typeParser.createType(this.checker.getTypeAtLocation(spread.expression), spread, context));
         }
 
         return new IntersectionType(types);
@@ -67,29 +60,17 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
                 throw new UnknownNodeError(t);
             }
 
-            let type: ts.Node | undefined;
+            let type: BaseType;
 
             if (ts.isShorthandPropertyAssignment(t)) {
-                type = this.checker.typeToTypeNode(
-                    this.checker.getTypeAtLocation(t),
-                    undefined,
-                    ts.NodeBuilderFlags.NoTruncation,
-                );
+                type = this.typeParser.createType(this.checker.getTypeAtLocation(t), t, context);
             } else if (ts.isPropertyAssignment(t)) {
-                type = t.initializer;
+                type = this.childNodeParser.createType(t.initializer, context);
             } else {
-                type = t;
+                type = this.childNodeParser.createType(t, context);
             }
 
-            if (!type) {
-                throw new ExpectationFailedError("Could not find type for property", t);
-            }
-
-            return new ObjectProperty(
-                t.name.getText(),
-                this.childNodeParser.createType(type, context),
-                !(t as any).questionToken,
-            );
+            return new ObjectProperty(t.name.getText(), type, t.postfixToken?.kind !== ts.SyntaxKind.QuestionToken);
         });
     }
 }

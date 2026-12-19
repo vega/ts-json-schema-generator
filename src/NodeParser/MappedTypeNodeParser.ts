@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -10,18 +10,30 @@ import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import type { EnumValue } from "../Type/EnumType.js";
 import { EnumType } from "../Type/EnumType.js";
+import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { StringType } from "../Type/StringType.js";
 import { SymbolType } from "../Type/SymbolType.js";
+import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { derefAnnotatedType, derefType, isDeepLiteralUnion } from "../Utils/derefType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
+
+function isDistributable(type: BaseType): boolean {
+    return (
+        type instanceof ObjectType ||
+        type instanceof IntersectionType ||
+        type instanceof UnionType ||
+        type instanceof ArrayType ||
+        type instanceof TupleType
+    );
+}
 
 export class MappedTypeNodeParser implements SubNodeParser {
     public constructor(
@@ -34,6 +46,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.MappedTypeNode, context: Context): BaseType {
+        const distributedType = this.distributeOverUnion(node, context);
+        if (distributedType) {
+            return distributedType;
+        }
+
         const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
         const keyListType = derefType(constraintType);
         const id = `indexed-type-${getKey(node, context)}`;
@@ -50,7 +67,12 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         if (keyListType instanceof LiteralType) {
             // Key type resolves to single known property
-            return new ObjectType(id, [], this.getProperties(node, new UnionType([keyListType]), context), false);
+            return new ObjectType(
+                id,
+                [],
+                this.getProperties(node, new UnionType([keyListType]), context),
+                this.additionalProperties,
+            );
         }
 
         const maybeUnionType = this.childNodeParser.createType(
@@ -71,7 +93,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             // Key type widens to `string`
             const type = this.childNodeParser.createType(node.type!, this.createSubContext(node, keyListType, context));
             // const resultType = type instanceof NeverType ? new NeverType() : new ObjectType(id, [], [], type);
-            const resultType = new ObjectType(id, [], [], type);
+            const resultType = new ObjectType(id, [], [], type, false, keyListType instanceof NumberType);
             if (resultType) {
                 let annotations;
 
@@ -91,11 +113,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         }
 
         if (keyListType instanceof EnumType) {
-            return new ObjectType(id, [], this.getValues(node, keyListType, context), false);
+            return new ObjectType(id, [], this.getValues(node, keyListType, context), this.additionalProperties);
         }
 
         if (keyListType instanceof NeverType) {
-            return new ObjectType(id, [], [], false);
+            return new ObjectType(id, [], [], this.additionalProperties);
         }
 
         throw new ExpectationFailedError(
@@ -104,6 +126,60 @@ export class MappedTypeNodeParser implements SubNodeParser {
             }" for this node. (expected "UnionType" or "StringType")`,
             node,
         );
+    }
+
+    /**
+     * A homomorphic mapped type (`{ [K in keyof T]: ... }` with a type parameter `T`) distributes over a union
+     * argument, the same as in TypeScript: `Partial<A | B>` is `Partial<A> | Partial<B>`. Nested unions distribute
+     * too, and union members that are not object-like map to themselves.
+     */
+    protected distributeOverUnion(node: ts.MappedTypeNode, context: Context): BaseType | undefined {
+        const parameterName = this.getHomomorphicParameterName(node, context);
+        if (parameterName === undefined) {
+            return undefined;
+        }
+
+        const argument = derefType(context.getArgument(parameterName));
+        if (!(argument instanceof UnionType)) {
+            return undefined;
+        }
+
+        return new UnionType(
+            argument
+                .getTypes()
+                .map((member) =>
+                    isDistributable(derefType(member))
+                        ? this.createType(node, this.createMemberContext(context, parameterName, member))
+                        : member,
+                ),
+        );
+    }
+
+    protected getHomomorphicParameterName(node: ts.MappedTypeNode, context: Context): string | undefined {
+        const constraint = node.typeParameter.constraint;
+        if (
+            !constraint ||
+            !ts.isTypeOperatorNode(constraint) ||
+            constraint.operator !== ts.SyntaxKind.KeyOfKeyword ||
+            !ts.isTypeReferenceNode(constraint.type) ||
+            !ts.isIdentifier(constraint.type.typeName)
+        ) {
+            return undefined;
+        }
+
+        const name = constraint.type.typeName.text;
+        return context.getParameters().includes(name) ? name : undefined;
+    }
+
+    protected createMemberContext(context: Context, parameterName: string, member: BaseType): Context {
+        const memberContext = new Context(context.getReference());
+
+        for (const parameter of context.getParameters()) {
+            memberContext.pushParameter(parameter);
+            memberContext.pushArgument(parameter === parameterName ? member : context.getArgument(parameter));
+        }
+
+        return memberContext;
     }
 
     /**

@@ -1,0 +1,36 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "empty": {
+          "const": 0,
+          "type": "number"
+        },
+        "optional": {
+          "enum": [
+            1,
+            2
+          ],
+          "type": "number"
+        },
+        "pair": {
+          "const": 2,
+          "type": "number"
+        },
+        "rest": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "empty",
+        "pair",
+        "optional",
+        "rest"
+      ],
+      "type": "object"
+    }
+  }
+}

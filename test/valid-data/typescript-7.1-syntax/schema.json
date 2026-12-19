@@ -1,0 +1,55 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "defaultImport": {
+          "type": "string"
+        },
+        "defaultImportOfInterface": {
+          "$ref": "#/definitions/Settings"
+        },
+        "es2026Method": {
+          "type": "string"
+        },
+        "importType": {
+          "$ref": "#/definitions/Settings"
+        },
+        "sourceImport": {
+          "additionalProperties": false,
+          "type": "object"
+        },
+        "typeImport": {
+          "$ref": "#/definitions/Settings"
+        }
+      },
+      "required": [
+        "defaultImport",
+        "defaultImportOfInterface",
+        "typeImport",
+        "importType",
+        "sourceImport",
+        "es2026Method"
+      ],
+      "type": "object"
+    },
+    "Settings": {
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "port": {
+          "description": "Port to listen on.",
+          "type": "number"
+        }
+      },
+      "required": [
+        "port"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -1,22 +1,17 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import { SymbolFlags, type Checker } from "typescript/sync";
+import { ExpectationFailedError } from "../Error/Errors.js";
 import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
-import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AnyType } from "../Type/AnyType.js";
-import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
-import { StringType } from "../Type/StringType.js";
 import { UnknownType } from "../Type/UnknownType.js";
-import { symbolAtNode } from "../Utils/symbolAtNode.js";
-
-const invalidTypes: Record<number, boolean> = {
-    [ts.SyntaxKind.ModuleDeclaration]: true,
-    [ts.SyntaxKind.VariableDeclaration]: true,
-};
+import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFromSymbol.js";
+import { getAliasedSymbol, getSymbolAtLocation } from "../Utils/checkerCache.js";
 
 export class TypeReferenceNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -25,17 +20,15 @@ export class TypeReferenceNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.TypeReferenceNode, context: Context): BaseType {
-        const typeSymbol =
-            this.typeChecker.getSymbolAtLocation(node.typeName) ??
-            // When the node doesn't have a valid source file, its position is -1, so we can't
-            // search for a symbol based on its location. In that case, the ts.factory defines a symbol
-            // property on the node itself.
-            symbolAtNode(node.typeName)!;
+        const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName);
 
-        if (typeSymbol.flags & ts.SymbolFlags.Alias) {
-            const aliasedSymbol = this.typeChecker.getAliasedSymbol(typeSymbol);
+        if (!typeSymbol) {
+            throw new ExpectationFailedError("Could not find the symbol of the type reference", node);
+        }
 
-            const declaration = aliasedSymbol.declarations?.filter((n: ts.Declaration) => !invalidTypes[n.kind])[0];
+        if (typeSymbol.flags & SymbolFlags.Alias) {
+            const aliasedSymbol = getAliasedSymbol(this.typeChecker, typeSymbol);
+            const declaration = getTypeDeclaration(aliasedSymbol);
 
             if (!declaration) {
                 // fallback for bun.sh
@@ -45,42 +38,19 @@ export class TypeReferenceNodeParser implements SubNodeParser {
             return this.childNodeParser.createType(declaration, this.createSubContext(node, context));
         }
 
-        if (typeSymbol.flags & ts.SymbolFlags.TypeParameter) {
+        if (typeSymbol.flags & SymbolFlags.TypeParameter) {
             return context.getArgument(typeSymbol.name) ?? new UnknownType(true);
         }
 
-        // Wraps promise type to avoid resolving to a empty Object type.
-        if (typeSymbol.name === "Promise" || typeSymbol.name === "PromiseLike") {
-            // Promise without type resolves to Promise<any>
-            if (!node.typeArguments || node.typeArguments.length === 0) {
-                return new AnyType();
-            }
-
-            return this.childNodeParser.createType(node.typeArguments[0], context);
-        }
-
-        if (typeSymbol.name === "Array" || typeSymbol.name === "ReadonlyArray") {
-            const type = this.createSubContext(node, context).getArguments()[0];
-
-            return type === undefined ? new AnyType() : new ArrayType(type);
-        }
-
-        if (typeSymbol.name === "Date") {
-            return new AnnotatedType(new StringType(), { format: "date-time" }, false);
-        }
-
-        if (typeSymbol.name === "RegExp") {
-            return new AnnotatedType(new StringType(), { format: "regex" }, false);
-        }
-
-        if (typeSymbol.name === "URL") {
-            return new AnnotatedType(new StringType(), { format: "uri" }, false);
-        }
-
-        return this.childNodeParser.createType(
-            typeSymbol.declarations!.filter((n: ts.Declaration) => !invalidTypes[n.kind])[0],
-            this.createSubContext(node, context),
+        const type = createTypeFromSymbol(this.childNodeParser, typeSymbol, node, () =>
+            (node.typeArguments ?? []).map((typeArg) => this.childNodeParser.createType(typeArg, context)),
         );
+
+        if (!type) {
+            throw new ExpectationFailedError("Could not find a declaration for the type reference", node);
+        }
+
+        return type;
     }
 
     protected createSubContext(node: ts.TypeReferenceNode, parentContext: Context): Context {

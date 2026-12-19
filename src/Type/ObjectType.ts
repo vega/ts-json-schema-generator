@@ -27,6 +27,8 @@ export class ObjectType extends BaseType {
         private additionalProperties: BaseType | boolean,
         // whether the object is `object`
         private nonPrimitive: boolean = false,
+        // whether `additionalProperties` is the value type of a `number` index signature
+        private numericIndex: boolean = false,
     ) {
         super();
     }
@@ -46,5 +48,8 @@ export class ObjectType extends BaseType {
     }
     public getNonPrimitive(): boolean {
         return this.nonPrimitive;
+    }
+    public hasNumericIndex(): boolean {
+        return this.numericIndex;
     }
 }

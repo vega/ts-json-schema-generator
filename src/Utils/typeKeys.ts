@@ -6,6 +6,8 @@ import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
+import { OptionalType } from "../Type/OptionalType.js";
+import { RestType } from "../Type/RestType.js";
 import type { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
@@ -20,12 +22,34 @@ function uniqueLiterals(types: LiteralType[]): LiteralType[] {
     return uniqueArray(values).map((value) => new LiteralType(value));
 }
 
+function getTupleLength(type: TupleType): BaseType {
+    const types = type.getTypes();
+    if (types.some((it) => it instanceof RestType)) {
+        return new NumberType();
+    }
+
+    const required = types.filter((it) => !(it instanceof OptionalType)).length;
+    const lengths: LiteralType[] = [];
+    for (let length = required; length <= types.length; length++) {
+        lengths.push(new LiteralType(length));
+    }
+
+    return lengths.length === 1 ? lengths[0] : new UnionType(lengths);
+}
+
 export function getTypeKeys(type: BaseType): LiteralType[] {
     type = derefType(type);
 
-    if (type instanceof IntersectionType || type instanceof UnionType) {
+    if (type instanceof IntersectionType) {
         return uniqueLiterals(
             type.getTypes().reduce((result: LiteralType[], subType) => [...result, ...getTypeKeys(subType)], []),
+        );
+    }
+
+    if (type instanceof UnionType) {
+        const [firstKeys = [], ...otherKeys] = type.getTypes().map(getTypeKeys);
+        return firstKeys.filter((key) =>
+            otherKeys.every((keys) => keys.some((other) => other.getValue() === key.getValue())),
         );
     }
 
@@ -90,6 +114,9 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
     }
 
     if (type instanceof TupleType && index instanceof LiteralType) {
+        if (index.getValue() === "length") {
+            return getTupleLength(type);
+        }
         return type.getTypes().find((it, idx) => idx === index.getValue());
     }
     if (type instanceof ArrayType && index instanceof NumberType) {

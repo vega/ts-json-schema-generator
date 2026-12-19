@@ -1,4 +1,5 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
+import type { Checker } from "typescript/sync";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -17,7 +18,7 @@ import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
 
 export class IntersectionNodeParser implements SubNodeParser {
     public constructor(
-        protected typeChecker: ts.TypeChecker,
+        protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
     ) {}
 
@@ -26,26 +27,28 @@ export class IntersectionNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.IntersectionTypeNode, context: Context): BaseType {
-        const types = node.types.map((subnode) => this.childNodeParser.createType(subnode, context));
-
-        // if any type is never, the intersection type resolves to never
-        if (types.filter((t) => t instanceof NeverType).length) {
-            return new NeverType();
-        }
-
-        // handle autocomplete hacks like `string & {}`
-        if (types.length === 2 && types.some((t) => isEmptyObject(t))) {
-            if (types.some((t) => t instanceof StringType)) {
-                return new StringType(true);
-            }
-            const nonObject = types.find((t) => !isEmptyObject(t));
-            if (nonObject instanceof LiteralType || (nonObject instanceof UnionType && isLiteralUnion(nonObject))) {
-                return nonObject;
-            }
-        }
-
-        return translate(types);
+        return createIntersectionType(node.types.map((subnode) => this.childNodeParser.createType(subnode, context)));
     }
+}
+
+export function createIntersectionType(types: BaseType[]): BaseType {
+    // if any type is never, the intersection type resolves to never
+    if (types.filter((t) => t instanceof NeverType).length) {
+        return new NeverType();
+    }
+
+    // handle autocomplete hacks like `string & {}`
+    if (types.length === 2 && types.some((t) => isEmptyObject(t))) {
+        if (types.some((t) => t instanceof StringType)) {
+            return new StringType(true);
+        }
+        const nonObject = types.find((t) => !isEmptyObject(t));
+        if (nonObject instanceof LiteralType || (nonObject instanceof UnionType && isLiteralUnion(nonObject))) {
+            return nonObject;
+        }
+    }
+
+    return translate(types);
 }
 
 function isEmptyObject(x: BaseType) {

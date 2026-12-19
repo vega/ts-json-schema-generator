@@ -1,4 +1,4 @@
-import ts from "typescript";
+import * as ts from "typescript/ast";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { FunctionType } from "../Type/FunctionType.js";
@@ -36,9 +36,7 @@ export class FunctionNodeParser implements SubNodeParser {
         }
 
         const name = getTypeName(node);
-        const func = new FunctionType(
-            node,
-            getNamedArguments(this.childNodeParser, node, context),
+        const func = new FunctionType(node, getNamedArguments(this.childNodeParser, node, context), () =>
             getReturnType(this.childNodeParser, node, context),
         );
 
@@ -53,7 +51,9 @@ export function getNamedArguments(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ) {
     if (node.parameters.length === 0) {
@@ -90,7 +90,9 @@ export function getReturnType(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ): BaseType | undefined {
     if (!node.type) {

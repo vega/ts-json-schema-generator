@@ -1,7 +1,7 @@
 # ts-json-schema-generator
 
-![Test](https://github.com/vega/ts-json-schema-generator/workflows/Test/badge.svg)
-[![codecov](https://codecov.io/gh/vega/ts-json-schema-generator/branch/master/graph/badge.svg)](https://codecov.io/gh/vega/ts-json-schema-generator)
+[![CI](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml/badge.svg)](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml)
+[![codecov](https://codecov.io/gh/vega/ts-json-schema-generator/branch/next/graph/badge.svg)](https://codecov.io/gh/vega/ts-json-schema-generator)
 [![npm version](https://img.shields.io/npm/v/ts-json-schema-generator.svg)](https://www.npmjs.com/package/ts-json-schema-generator)
 
 Extended version of [https://github.com/xiag-ag/typescript-to-json-schema](https://github.com/xiag-ag/typescript-to-json-schema).
@@ -14,7 +14,13 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 
 ## Contributors
 
-This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct).
+This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct) and the [contributing guide](CONTRIBUTING.md).
+
+## Requirements
+
+The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+
+See the [ts-json-schema-generator agent skill](skills/ts-json-schema-generator/SKILL.md).
 
 ## CLI Usage
 
@@ -31,37 +37,59 @@ npm install --save ts-json-schema-generator
 ./node_modules/.bin/ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
 ```
 
-Note that different platforms (e.g. Windows) may use different path separators so you may have to adjust the command above.
+Note that different platforms (e.g. Windows) may use different path separators and quotes so you may have to adjust the command above.
 
 Also note that you need to quote paths with `*` as otherwise the shell will expand the paths and therefore only pass the first path to the generator.
 
+`--path` can be repeated for several paths. A path that matches no file is an error.
+
+The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
+
+In a terminal, the command mentions on stderr when a newer version is on npm, at most once a day. It looks that up in the background once a week. Set `NO_UPDATE_NOTIFIER=1` to turn that off. It is also off in CI and when stderr is not a terminal.
+
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
+
+If the files come from the `tsconfig.json` and not from `--path`, errors in the `tsconfig.json`, like unknown compiler options, are reported together with the type errors. `--no-type-check` skips both. With `--path`, only the compiler options of the `tsconfig.json` are used and its errors are ignored.
 
 ### Options
 
+<!-- usage -->
+
 ```
-  -p, --path <path>              Source file path
-  -t, --type <name>              Type name
-  -i, --id <name>                $id for generated schema
-  -f, --tsconfig <path>          Custom tsconfig.json path
-  -e, --expose <expose>          Type exposing (choices: "all", "none", "export", default: "export")
-  -j, --jsDoc <extended>         Read JsDoc annotations (choices: "none", "basic", "extended", default: "extended")
-  --markdown-description         Generate `markdownDescription` in addition to `description`.
-  --full-description             Include the full raw JSDoc comment as `fullDescription` in the schema.
-  --functions <functions>        How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType.
-                                 (choices: "fail", "comment", "hide", default: "comment")
-  --minify                       Minify generated schema (default: false)
-  --unstable                     Do not sort properties
-  --strict-tuples                Do not allow additional items on tuples
-  --no-top-ref                   Do not create a top-level $ref definition
-  --no-type-check                Skip type checks to improve performance
-  --no-ref-encode                Do not encode references
-  -o, --out <file>               Set the output file (default: stdout)
-  --validation-keywords [value]  Provide additional validation keywords to include (default: [])
-  --additional-properties        Allow additional properties for objects with no index signature (default: false)
-  -V, --version                  output the version number
-  -h, --help                     display help for command
+Generate JSON schema from your Typescript sources
+
+Usage: ts-json-schema-generator [options]
+
+Options:
+  -p, --path <path>                    Source file path. Repeat the option for several paths
+  -t, --type <name...>                 Type name(s)
+  -i, --id <name>                      $id for generated schema
+  -f, --tsconfig <path>                Custom tsconfig.json path
+  -e, --expose <expose>                Type exposing (choices: "all", "none", "export", default: "export")
+  -j, --jsDoc <jsDoc>                  Read JSDoc annotations (choices: "none", "basic", "extended", default: "extended")
+      --markdown-description           Generate `markdownDescription` in addition to `description`
+      --full-description               Include the full raw JSDoc comment as `fullDescription` in the schema
+      --functions <functions>          How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType. (choices: "fail", "comment", "hide", default: "comment")
+      --discriminator-type <type>      Discriminator style of discriminated unions (choices: "json-schema", "open-api", default: "json-schema")
+      --minify                         Minify generated schema
+      --unstable                       Do not sort properties
+      --strict-tuples                  Do not allow additional items on tuples
+      --no-top-ref                     Do not create a top-level $ref definition
+      --no-type-check                  Skip type checks (including tsconfig errors) to improve performance
+      --no-ref-encode                  Do not encode references
+  -o, --out <file>                     Set the output file (default: stdout)
+      --validation-keywords <keyword>  Provide an additional validation keyword to include. Repeat the option for several keywords
+      --additional-properties          Allow additional properties for objects with no index signature
+  -V, --version                        Output the version number
+  -h, --help                           Display help
+
+Examples:
+  ts-json-schema-generator --path src/types.ts --type MyType
+  ts-json-schema-generator -p 'src/**/*.ts' -p other/types.ts -t Foo Bar -o schema.json
+  ts-json-schema-generator --tsconfig tsconfig.schema.json --type '*'
 ```
+
+<!-- usagestop -->
 
 ## Programmatic Usage
 
@@ -80,14 +108,20 @@ const config = {
 
 const outputPath = "path/to/output/file";
 
-const schema = tsj.createGenerator(config).createSchema(config.type);
-const schemaString = JSON.stringify(schema, null, 2);
-fs.writeFile(outputPath, schemaString, (err) => {
-    if (err) throw err;
-});
+const generator = tsj.createGenerator(config);
+try {
+    const schema = generator.createSchema(config.type);
+    const schemaString = JSON.stringify(schema, null, 2);
+    fs.writeFileSync(outputPath, schemaString);
+} finally {
+    // Releases the program in the compiler process.
+    generator.dispose();
+}
 ```
 
 Run the schema generator via `node main.js`.
+
+The generator holds a program in the TypeScript compiler process until it is disposed. TypeScript code, and JavaScript on Node.js 24, can write [`using generator = createGenerator(config)`](https://github.com/tc39/proposal-explicit-resource-management) instead of calling `generator.dispose()`. `createGenerator` disposes only the program that it created. A program passed as `tsProgram`, or to `new SchemaGenerator`, stays with its owner unless `ownsProgram` (the fifth constructor argument) is `true`.
 
 ### Custom formatting
 
@@ -98,7 +132,6 @@ Extending the built-in formatting is possible by creating a custom formatter and
 ```ts
 // my-function-formatter.ts
 import { BaseType, Definition, FunctionType, SubTypeFormatter } from "ts-json-schema-generator";
-import ts from "typescript";
 
 export class MyFunctionTypeFormatter implements SubTypeFormatter {
     // You can skip this line if you don't need childTypeFormatter
@@ -155,7 +188,7 @@ const formatter = createFormatter(config, (fmt, circularReferenceTypeFormatter) 
     fmt.addTypeFormatter(new MyFunctionTypeFormatter(circularReferenceTypeFormatter));
 });
 
-const program = createProgram(config);
+using program = createProgram(config);
 const parser = createParser(program, config);
 const generator = new SchemaGenerator(program, parser, formatter, config);
 const schema = generator.createSchema(config.type);
@@ -177,7 +210,7 @@ Similar to custom formatting, extending the built-in parsing works practically t
 // my-constructor-parser.ts
 import { Context, StringType, ReferenceType, BaseType, SubNodeParser } from "ts-json-schema-generator";
 // use typescript exported by TJS to avoid version conflict
-import ts from "ts-json-schema-generator";
+import { ts } from "ts-json-schema-generator";
 
 export class MyConstructorParser implements SubNodeParser {
     supportsNode(node: ts.Node): boolean {
@@ -202,7 +235,7 @@ const config = {
     type: "*", // Or <type-name> if you want to generate schema for that one type only
 };
 
-const program = createProgram(config);
+using program = createProgram(config);
 
 // We configure the parser an add our custom parser to it.
 const parser = createParser(program, config, (prs) => {
@@ -220,6 +253,49 @@ fs.writeFile(outputPath, schemaString, (err) => {
 });
 ```
 
+### TypeScript API
+
+The generator is built on the API of the native TypeScript compiler, which is split into several modules. They are re-exported, so that custom parsers use the same version of TypeScript as the generator:
+
+- `ts` is [`typescript/ast`](https://www.npmjs.com/package/typescript) with the syntax tree: `ts.Node`, `ts.SyntaxKind` and type guards like `ts.isInterfaceDeclaration`.
+- `tsApi` is `typescript/sync` with the program and the type checker: `tsApi.API`, `tsApi.Program`, `tsApi.Checker`.
+- `tsFs` is `typescript/fs` with in-memory file systems: `tsFs.createFileSystemWithLib`, `tsFs.createFileSystemLayer`.
+
+`createProgram(config)` creates a `tsApi.Program`. To use your own program, for example one with an in-memory file system, create it with an `API` session and pass it as `tsProgram` in the config:
+
+```ts
+import { createGenerator, tsApi, tsFs } from "ts-json-schema-generator";
+
+using api = new tsApi.API();
+using snapshot = api.createSnapshot({
+    fileSystem: tsFs.createFileSystemWithLib([["/schema.ts", "export interface MyType { name: string }"]]),
+    createPrograms: [{ rootFiles: ["/schema.ts"], compilerOptions: {} }],
+});
+const [tsProgram] = snapshot.operation.createdPrograms;
+
+using generator = createGenerator({ path: "/schema.ts", tsProgram });
+const schema = generator.createSchema("MyType");
+```
+
+The program has to come from the same copy of `typescript` as the generator, otherwise the factory functions throw. If your project depends on `typescript` itself, install a version that matches the generator's range, so that it is installed only once, or create the program with `tsApi`.
+
+Programs are not garbage collected. They live in the compiler process until they are disposed, or until their session is closed with `api.close()`. `closeDefaultApi()` closes the session that `createProgram(config)` and `createGenerator(config)` use by default.
+
+Types that are not written down in the source code, like the inferred return type of a function, do not have a node. A type parser creates them from the types of the type checker:
+
+```ts
+import { Context, createParser, createProgram, createTypeParser } from "ts-json-schema-generator";
+
+using program = createProgram(config);
+const parser = createParser(program, config);
+const typeParser = createTypeParser(program, config, parser);
+const typeChecker = program.getProject().checker;
+
+// `node` is a function declaration of one of the source files of the program.
+const signature = typeChecker.getSignatureFromDeclaration(node);
+const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(signature), node, new Context(node));
+```
+
 ## Current state
 
 - `interface` types
@@ -231,29 +307,9 @@ fs.writeFile(outputPath, schemaString, (err) => {
 - type aliases
 - generics
 - `typeof`
-- `keyof`
+- `keyof`, including `keyof (A | B)`, which gives only the keys that all union members share
+- mapped types, including utility types such as `Partial`, `Pick` and `Omit`. Homomorphic mapped types distribute over unions, so `Partial<A | B>` is `Partial<A> | Partial<B>`
 - conditional types
 - functions
 - `Promise<T>` unwraps to `T`
 - Overrides (like `@format`)
-
-## Run locally
-
-`npm run --silent run -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
-
-## Debug
-
-`npm run --silent debug -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
-
-And connect via the debugger protocol.
-
-[AST Explorer](https://astexplorer.net/) is amazing for developers of this tool!
-
-## Publish
-
-Publishing is handled by a 2-branch [pre-release process](https://intuit.github.io/auto/docs/generated/shipit#next-branch-default), configured in `publish-auto.yml`. All changes should be based off the default `next` branch, and are published automatically.
-
-- PRs made into the default branch are auto-deployed to the `next` pre-release tag on NPM. The result can be installed with `npm install ts-json-schema-generator@next`
-    - When merging into `next`, please use the `squash and merge` strategy.
-- To release a new stable version, open a PR from `next` into `stable` using this [compare link](https://github.com/vega/ts-json-schema-generator/compare/stable...next).
-    - When merging from `next` into `stable`, please use the `create a merge commit` strategy.
