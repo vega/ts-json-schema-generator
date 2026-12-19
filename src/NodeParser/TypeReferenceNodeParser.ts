@@ -1,7 +1,9 @@
 import * as ts from "typescript/ast";
-import { SymbolFlags, type Checker } from "typescript/sync";
+import { SymbolFlags } from "typescript/sync";
+import type { Checker } from "typescript/sync";
 import { ExpectationFailedError } from "../Error/Errors.js";
-import { Context, type NodeParser } from "../NodeParser.js";
+import { Context } from "../NodeParser.js";
+import type { NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnyType } from "../Type/AnyType.js";
 import type { BaseType } from "../Type/BaseType.js";

@@ -1,19 +1,18 @@
 import * as ts from "typescript/ast";
-import {
-    ElementFlags,
-    SymbolFlags,
-    TypeFlags,
-    type Checker,
-    type ObjectType as TsObjectType,
-    type Signature,
-    type Symbol as TsSymbol,
-    type TupleTypeReference,
-    type Type,
-    type UnionType as TsUnionType,
+import { ElementFlags, SymbolFlags, TypeFlags } from "typescript/sync";
+import type {
+    Checker,
+    ObjectType as TsObjectType,
+    Signature,
+    Symbol as TsSymbol,
+    TupleTypeReference,
+    Type,
+    UnionType as TsUnionType,
 } from "typescript/sync";
 import type { FunctionOptions } from "../Config.js";
 import { UnknownNodeError } from "../Error/Errors.js";
-import { Context, type NodeParser } from "../NodeParser.js";
+import { Context } from "../NodeParser.js";
+import type { NodeParser } from "../NodeParser.js";
 import { createIndexedAccessType } from "../NodeParser/IndexedAccessTypeNodeParser.js";
 import { createIntersectionType } from "../NodeParser/IntersectionNodeParser.js";
 import { createKeyofType } from "../NodeParser/TypeOperatorNodeParser.js";
@@ -62,6 +61,14 @@ function isIndexType(type: BaseType): boolean {
     return index instanceof UnionType
         ? index.getTypes().every(isIndexType)
         : index instanceof LiteralType || index instanceof StringType || index instanceof NumberType;
+}
+
+function isBoolean(type: Type): boolean {
+    return !!(type.flags & TypeFlags.BooleanLiteral);
+}
+
+function nullable(type: Type): boolean {
+    return !!(type.flags & TypeFlags.Nullable);
 }
 
 export class CheckerTypeParser implements TypeParser {
@@ -219,11 +226,9 @@ export class CheckerTypeParser implements TypeParser {
         // knows these enums and aliases, so that they can be referenced.
         const origin = type.getOrigin();
         const subTypes = origin?.isUnionType() ? origin.getTypes() : type.getTypes();
-        const isBoolean = (subType: Type) => !!(subType.flags & TypeFlags.BooleanLiteral);
         const hasBoolean = subTypes.filter(isBoolean).length === 2;
 
         // Mirrors how TypeScript prints unions: `null` and `undefined` come last.
-        const nullable = (subType: Type) => !!(subType.flags & TypeFlags.Nullable);
         const ordered = [
             ...subTypes.filter((subType) => !nullable(subType)),
             ...subTypes.filter((subType) => subType.flags & TypeFlags.Null),
@@ -346,7 +351,7 @@ export class CheckerTypeParser implements TypeParser {
                 if (elementFlags & ElementFlags.Variable) {
                     // Variadic elements are already arrays or tuples.
                     const restType = elementFlags & ElementFlags.Rest ? new ArrayType(elementType) : elementType;
-                    return new RestType(restType as ArrayType | TupleType, title);
+                    return new RestType(restType, title);
                 }
 
                 const annotated = title ? new AnnotatedType(elementType, { title }, false) : elementType;

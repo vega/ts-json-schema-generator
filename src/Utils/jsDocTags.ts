@@ -1,6 +1,7 @@
 import * as ts from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
-import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
+import { isRemoteNode } from "typescript/sync";
+import type { Checker, Symbol as TsSymbol } from "typescript/sync";
 import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
 import { symbolAtNode } from "./symbolAtNode.js";
 import { getDeclarations } from "./symbolDeclarations.js";
@@ -47,7 +48,9 @@ function getMemberNames(owner: ts.InterfaceDeclaration | ts.TypeLiteralNode): Ma
  * which is a request to the compiler for every property. All declarations of a symbol contribute to its
  * documentation, so this must not be true for a property that is declared more than once.
  */
-function isOnlyDeclaration(node: ts.Node): node is ts.PropertySignatureDeclaration {
+function isOnlyDeclaration(
+    node: ts.Node,
+): node is ts.PropertySignatureDeclaration & { name: ts.Identifier | ts.StringLiteral } {
     if (!ts.isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
         return false;
     }
@@ -81,7 +84,7 @@ export function getJsDocText(jsDoc: ts.JSDoc): string {
     const text = jsDoc.getSourceFile().text;
     const range = getLeadingCommentRanges(text, jsDoc.pos)?.find((comment) => comment.end === jsDoc.end);
 
-    return text.substring(range?.pos ?? jsDoc.pos, jsDoc.end);
+    return text.slice(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
 export function getJsDocTags(node: ts.Node): readonly JsDocTagInfo[] {
@@ -152,31 +155,23 @@ function renderJsDocTagText(tag: ts.JSDocTag): string {
     const comment = renderJsDocComment(tag.comment, "");
     let prefix: string | undefined;
 
-    switch (tag.kind) {
-        case ts.SyntaxKind.JSDocThrowsTag:
-        case ts.SyntaxKind.JSDocTypeTag:
-        case ts.SyntaxKind.JSDocSatisfiesTag:
-            prefix = (tag as ts.JSDocThrowsTag | ts.JSDocTypeTag | ts.JSDocSatisfiesTag).typeExpression?.getText();
-            break;
-        case ts.SyntaxKind.JSDocImplementsTag:
-        case ts.SyntaxKind.JSDocAugmentsTag:
-            prefix = (tag as ts.JSDocImplementsTag | ts.JSDocAugmentsTag).className.getText();
-            break;
-        case ts.SyntaxKind.JSDocSeeTag:
-            prefix = (tag as ts.JSDocSeeTag).nameExpression?.getText();
-            break;
-        case ts.SyntaxKind.JSDocParameterTag:
-        case ts.SyntaxKind.JSDocPropertyTag:
-        case ts.SyntaxKind.JSDocTypedefTag:
-        case ts.SyntaxKind.JSDocCallbackTag:
-            prefix = (tag as ts.JSDocParameterOrPropertyTag | ts.JSDocTypedefTag | ts.JSDocCallbackTag).name?.getText();
-            break;
-        case ts.SyntaxKind.JSDocTemplateTag: {
-            const { constraint, typeParameters } = tag as ts.JSDocTemplateTag;
-            const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
-            prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
-            break;
-        }
+    if (ts.isJSDocThrowsTag(tag) || ts.isJSDocTypeTag(tag) || ts.isJSDocSatisfiesTag(tag)) {
+        prefix = tag.typeExpression?.getText();
+    } else if (ts.isJSDocImplementsTag(tag) || ts.isJSDocAugmentsTag(tag)) {
+        prefix = tag.className.getText();
+    } else if (ts.isJSDocSeeTag(tag)) {
+        prefix = tag.nameExpression?.getText();
+    } else if (
+        ts.isJSDocParameterTag(tag) ||
+        ts.isJSDocPropertyTag(tag) ||
+        ts.isJSDocTypedefTag(tag) ||
+        ts.isJSDocCallbackTag(tag)
+    ) {
+        prefix = tag.name?.getText();
+    } else if (ts.isJSDocTemplateTag(tag)) {
+        const { constraint, typeParameters } = tag;
+        const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
+        prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
     }
 
     if (prefix === undefined || !comment) {
@@ -191,7 +186,7 @@ function renderJsDocTagText(tag: ts.JSDocTag): string {
  * Tags in code spans are not tags.
  */
 function maskCodeSpans(text: string): string {
-    return text.replace(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
+    return text.replaceAll(/`[^`\n]*`/g, (span) => "_".repeat(span.length));
 }
 
 /**
@@ -214,7 +209,7 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
         return [];
     }
 
-    const text = comment.replace(/^\/\*\*|\*\/$/g, "").replace(/^[ \t]*\*?/gm, "");
+    const text = comment.replaceAll(/^\/\*\*|\*\/$/g, "").replaceAll(/^[ \t]*\*?/gm, "");
     // Like TypeScript, an `@` after whitespace and before non-whitespace starts a tag.
     const starts = [...maskCodeSpans(text).matchAll(/(?<=^|\s)@(?=\S)/g)].map((match) => match.index);
     const infos: JsDocTagInfo[] = [];
@@ -223,7 +218,7 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
         const match = /^@@([\w-]+)/.exec(text.slice(start));
         if (match) {
             const tagText = text.slice(start + match[0].length, starts[i + 1]);
-            infos.push({ name: match[1], text: tagText.replace(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
+            infos.push({ name: match[1], text: tagText.replaceAll(/^[ \t]+|[ \t\r]+$/gm, "").trim() });
         }
     });
 
@@ -243,8 +238,7 @@ function hasInheritDocTag(declaration: ts.Node): boolean {
  */
 export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
     if (isOnlyDeclaration(node)) {
-        const name = (node.name as ts.Identifier | ts.StringLiteral).text;
-        return getInheritedDocumentationComment(node, [node], name, checker, new Set());
+        return getInheritedDocumentationComment(node, [node], node.name.text, checker, new Set());
     }
 
     const symbol = symbolAtNode(node);
@@ -414,9 +408,15 @@ function findLinkNameEnd(text: string): number {
     if (text.startsWith("<")) {
         let brackets = 0;
         for (let i = 0; i < text.length; i++) {
-            if (text[i] === "<") brackets++;
-            if (text[i] === ">") brackets--;
-            if (brackets === 0) return i + 1;
+            if (text[i] === "<") {
+                brackets++;
+            }
+            if (text[i] === ">") {
+                brackets--;
+            }
+            if (brackets === 0) {
+                return i + 1;
+            }
         }
     }
 

@@ -19,7 +19,7 @@ And connect via the debugger protocol.
 ## Test
 
 - `npm test` runs all tests, `npm run test:fast` skips the type checks.
-- `npm run lint` checks the code and `npm run format` fixes what it can.
+- `npm run lint` checks the code and `npm run format` fixes what it can. Both use [Oxlint](https://oxc.rs/docs/guide/usage/linter) with the rules of [@cloudflare/oxlint-config](https://github.com/cloudflare/oxlint-config), and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter).
 - `npm run test:update` rewrites the expected schemas of the tests. See [test/README.md](test/README.md) for adding a test case.
 
 ## Command line

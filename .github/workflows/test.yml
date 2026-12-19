@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
 
     steps:
@@ -29,14 +29,14 @@ jobs:
         run: npm ci
 
       - name: Lint
-        run: npm run lint
+        run: npx oxlint --format=github
 
-      - name: Build
-        run: npm run build
+      - name: Check formatting
+        if: ${{ !cancelled() }}
+        run: npx oxfmt --check
 
   test:
     name: Test (${{ matrix.os }})
-    needs: build
 
     strategy:
       fail-fast: false
@@ -81,19 +81,3 @@ jobs:
           report_type: test_results
           files: ./junit.xml
           disable_search: true
-
-  # This job aggregates all test results to have a simpler branch protection check
-  test-complete:
-    name: Tests Complete
-    needs: test
-    runs-on: ubuntu-latest
-    if: always()
-
-    steps:
-      - name: Check test matrix status
-        run: |
-          if [ "${{ needs.test.result }}" != "success" ]; then
-            echo "Tests failed or were cancelled"
-            exit 1
-          fi
-          echo "All tests passed successfully"

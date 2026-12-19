@@ -1,5 +1,6 @@
 import * as ts from "typescript/ast";
-import { SymbolFlags, type Checker } from "typescript/sync";
+import { SymbolFlags } from "typescript/sync";
+import type { Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -32,14 +33,14 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
         const extendsType = this.childNodeParser.createType(node.extendsType, context);
         const checkTypeParameterName = this.getTypeParameterName(node.checkType);
 
-        const inferMap = new Map();
+        const inferMap = new Map<string, BaseType>();
 
         // If check-type is not a type parameter then condition is very simple, no type narrowing needed
-        if (checkTypeParameterName == null) {
+        if (checkTypeParameterName === null) {
             const result = isAssignableTo(extendsType, checkType, inferMap);
             return this.childNodeParser.createType(
                 result ? node.trueType : node.falseType,
-                this.createSubContext(node, context, undefined, result ? inferMap : new Map()),
+                this.createSubContext(node, context, undefined, result ? inferMap : new Map<string, BaseType>()),
             );
         }
 

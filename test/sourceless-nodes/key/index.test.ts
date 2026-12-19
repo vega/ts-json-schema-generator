@@ -1,5 +1,5 @@
-import path from "path";
-import type * as ts from "typescript/ast";
+import path from "node:path";
+import * as ts from "typescript/ast";
 import { createParser, createProgram, createTypeParser } from "../../../factory";
 import { Context } from "../../../src/NodeParser.js";
 import { ObjectType } from "../../../src/Type/ObjectType.js";
@@ -18,7 +18,8 @@ describe("multiple sourceless types shouldn't conflict", () => {
 
         // Finds the Typescript function declaration node
         const source = program.getSourceFile(SOURCE);
-        const fn = source!.statements[2] as ts.FunctionDeclaration;
+        const fn = source!.statements[2];
+        assert.ok(ts.isFunctionDeclaration(fn));
 
         // Infers the function return type. There is no node for this type.
         const signature = typeChecker.getSignatureFromDeclaration(fn);
@@ -35,6 +36,6 @@ describe("multiple sourceless types shouldn't conflict", () => {
         }
 
         // Ensures all generated ids are unique
-        assert.deepStrictEqual(ids, Array(...new Set(ids)));
+        assert.deepStrictEqual(ids, [...new Set(ids)]);
     });
 });

@@ -1,8 +1,10 @@
 import json5 from "json5";
 import type * as ts from "typescript/ast";
-import { getJsDocTags, type JsDocTagInfo } from "../Utils/jsDocTags.js";
+import { getJsDocTags } from "../Utils/jsDocTags.js";
+import type { JsDocTagInfo } from "../Utils/jsDocTags.js";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
+import type { RawType } from "../Schema/RawType.js";
 
 export class BasicAnnotationsReader implements AnnotationsReader {
     private static requiresDollar = new Set<string>(["id", "comment", "ref"]);
@@ -85,7 +87,7 @@ export class BasicAnnotationsReader implements AnnotationsReader {
         return Object.keys(annotations).length ? annotations : undefined;
     }
 
-    private parseJsDocTag(jsDocTag: JsDocTagInfo): any {
+    private parseJsDocTag(jsDocTag: JsDocTagInfo): RawType | undefined {
         const isTextTag = BasicAnnotationsReader.textTags.has(jsDocTag.name);
         // Non-text tags without explicit value (e.g. `@deprecated`) default to `true`.
         const defaultText = isTextTag ? "" : "true";
@@ -106,9 +108,9 @@ export class BasicAnnotationsReader implements AnnotationsReader {
         }
     }
 
-    private parseJson(value: string): any {
+    private parseJson(value: string): RawType | undefined {
         try {
-            return json5.parse(value);
+            return json5.parse<RawType>(value);
         } catch {
             return undefined;
         }

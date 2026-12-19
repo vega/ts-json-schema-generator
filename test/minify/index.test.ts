@@ -1,7 +1,7 @@
-import { execSync } from "child_process";
-import path from "path";
+import { execSync } from "node:child_process";
+import path from "node:path";
 import { describe, it } from "node:test";
-import assert from "assert";
+import assert from "node:assert";
 
 const SCHEMA_PATH = path.resolve(__dirname, "./schema.ts");
 

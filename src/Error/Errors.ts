@@ -1,7 +1,8 @@
 import type { JSONSchema7 } from "json-schema";
 import * as ts from "typescript/ast";
 import type { BaseType } from "../Type/BaseType.js";
-import { BaseError, type PartialDiagnostic } from "./BaseError.js";
+import { BaseError } from "./BaseError.js";
+import type { PartialDiagnostic } from "./BaseError.js";
 
 export class UnknownNodeError extends BaseError {
     constructor(readonly node: ts.Node) {

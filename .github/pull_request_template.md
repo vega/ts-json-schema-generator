@@ -15,4 +15,5 @@ Use `!` (e.g. `fix!:`) if existing input produces a different schema or the chan
 ## AI assistance
 
 <!-- If an AI agent wrote or opened this PR, list each agent and exact model, even for minor edits. Otherwise write "None". -->
+
 Agent and model:

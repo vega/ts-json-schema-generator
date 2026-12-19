@@ -90,15 +90,20 @@ export function assertConfigSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: any = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
-        const actual: any = JSON.parse(JSON.stringify(schema));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
+        // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
+        const actual: unknown = JSON.parse(JSON.stringify(schema));
 
-        assert.equal(typeof actual, "object");
+        assert.ok(typeof actual === "object" && actual !== null);
         assert.deepStrictEqual(actual, expected);
 
         const keywords: string[] = [];
-        if (config.markdownDescription) keywords.push("markdownDescription");
-        if (config.fullDescription) keywords.push("fullDescription");
+        if (config.markdownDescription) {
+            keywords.push("markdownDescription");
+        }
+        if (config.fullDescription) {
+            keywords.push("fullDescription");
+        }
 
         const localValidator = new Ajv({
             // skip full check if we are not encoding refs
@@ -108,7 +113,8 @@ export function assertConfigSchema(
 
         addFormats(localValidator);
 
-        localValidator.validateSchema(actual);
+        // Only `$async` schemas are validated asynchronously.
+        void localValidator.validateSchema(actual);
         assert.equal(localValidator.errors, null);
 
         localValidator.compile(actual); // Will find MissingRef errors
@@ -120,7 +126,7 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
             path: path.resolve(baseInvalidPath, name, fixtureFiles),
-            type: type,
+            type,
             expose: "export",
             topRef: true,
             jsDoc: "basic",
@@ -157,13 +163,13 @@ export function assertValidSchema(
          * that should
          * successfully validate.
          */
-        validSamples?: any[];
+        validSamples?: unknown[];
         /**
          * Array of sample data
          * that should
          * fail to validate.
          */
-        invalidSamples?: any[];
+        invalidSamples?: unknown[];
         /**
          * Options to pass to Ajv
          * when creating the Ajv
@@ -202,10 +208,11 @@ export function assertValidSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: any = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
-        const actual: any = JSON.parse(JSON.stringify(schema));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
+        // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
+        const actual: unknown = JSON.parse(JSON.stringify(schema));
 
-        assert.equal(typeof actual, "object");
+        assert.ok(typeof actual === "object" && actual !== null);
         assert.deepStrictEqual(actual, expected);
 
         let localValidator = validator;
@@ -214,7 +221,8 @@ export function assertValidSchema(
             addFormats(localValidator);
         }
 
-        localValidator.validateSchema(actual);
+        // Only `$async` schemas are validated asynchronously.
+        void localValidator.validateSchema(actual);
         assert.equal(localValidator.errors, null);
 
         // Compile in all cases to detect MissingRef errors

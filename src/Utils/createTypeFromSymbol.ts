@@ -1,6 +1,7 @@
 import * as ts from "typescript/ast";
 import type { Symbol as TsSymbol } from "typescript/sync";
-import { Context, type NodeParser } from "../NodeParser.js";
+import { Context } from "../NodeParser.js";
+import type { NodeParser } from "../NodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";

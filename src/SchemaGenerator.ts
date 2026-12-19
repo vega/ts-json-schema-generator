@@ -2,7 +2,8 @@ import * as ts from "typescript/ast";
 import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
 import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
-import { Context, type NodeParser } from "./NodeParser.js";
+import { Context } from "./NodeParser.js";
+import type { NodeParser } from "./NodeParser.js";
 import type { Definition } from "./Schema/Definition.js";
 import type { Schema } from "./Schema/Schema.js";
 import type { BaseType } from "./Type/BaseType.js";
@@ -55,7 +56,7 @@ export class SchemaGenerator implements Disposable {
 
     public createSchemaFromNodes(rootNodes: ts.Node[]): Schema {
         const roots = rootNodes.map((rootNode) => ({
-            rootNode: rootNode,
+            rootNode,
             rootType: this.nodeParser.createType(rootNode, new Context()),
         }));
 
@@ -81,7 +82,7 @@ export class SchemaGenerator implements Disposable {
         );
 
         return {
-            ...(this.config?.schemaId ? { $id: this.config.schemaId } : {}),
+            ...(this.config?.schemaId ? { $id: this.config.schemaId } : null),
             $schema: "http://json-schema.org/draft-07/schema#",
             ...(rootTypeDefinition ?? {}),
             definitions: reachableDefinitions,
@@ -115,8 +116,9 @@ export class SchemaGenerator implements Disposable {
         for (const fileNames of [this.program.getRootFileNames(), projectFiles, externalFiles]) {
             this.appendTypes(this.getSourceFiles(fileNames), typeChecker, allTypes, fullName);
 
-            if (allTypes.has(fullName)) {
-                return allTypes.get(fullName)!;
+            const node = allTypes.get(fullName);
+            if (node) {
+                return node;
             }
         }
 
@@ -153,7 +155,7 @@ export class SchemaGenerator implements Disposable {
             // Strip def- prefixes from IDs. DefinitionType.getId() returns "def-{innerType.getId()}"
             // and for generic types, nested DefinitionTypes also add def- prefixes. Stripping all
             // of them normalizes the comparison for types that may be wrapped differently.
-            const childId = child.getId().replace(/def-/g, "");
+            const childId = child.getId().replaceAll("def-", "");
             // Also track the base type ID (without AnnotatedType wrapper) to handle cases where
             // the same type appears with different annotations (e.g., a discriminated union type
             // referenced directly vs from a property - one has @discriminator annotation, one doesn't)
@@ -170,7 +172,7 @@ export class SchemaGenerator implements Disposable {
                 throw new MultipleDefinitionsError(
                     name,
                     child,
-                    children.find((c) => c.getId().replace(/def-/g, "") === previousId),
+                    children.find((c) => c.getId().replaceAll("def-", "") === previousId),
                 );
             }
             ids.set(name, childId);
@@ -190,9 +192,10 @@ export class SchemaGenerator implements Disposable {
     }
 
     protected getSourceFiles(fileNames: readonly string[]): ts.SourceFile[] {
-        return fileNames
-            .map((fileName) => this.program.getSourceFile(fileName))
-            .filter((sourceFile): sourceFile is ts.SourceFile => sourceFile !== undefined);
+        return fileNames.flatMap((fileName) => {
+            const sourceFile = this.program.getSourceFile(fileName);
+            return sourceFile === undefined ? [] : [sourceFile];
+        });
     }
 
     protected partitionFiles(): {
@@ -246,7 +249,7 @@ export class SchemaGenerator implements Disposable {
         ) {
             if (
                 !this.hasOtherName(node, fullName) &&
-                !this.isGenericType(node as ts.TypeAliasDeclaration) &&
+                (ts.isEnumDeclaration(node) || !this.isGenericType(node)) &&
                 (this.config?.expose === "all" || this.isExportType(node))
             ) {
                 allTypes.set(this.getFullName(node, typeChecker), node);
@@ -358,7 +361,7 @@ export class SchemaGenerator implements Disposable {
         return false;
     }
 
-    protected isGenericType(node: ts.TypeAliasDeclaration): boolean {
+    protected isGenericType(node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration): boolean {
         return !!(node.typeParameters && node.typeParameters.length > 0);
     }
 
