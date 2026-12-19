@@ -30,10 +30,10 @@ The TypeScript 7 compiler runs in a separate process. A call on the checker, a s
 
 CodSpeed measures every PR against `next` and comments on it. Its benchmarks are `vega-lite` and `fixtures/<folder>` for each `test/valid-data/<folder>`. It sees the JavaScript of the generator and of the `typescript` client, not the compiler process and not request counts.
 
-`npm run bench` compares the checkout with the npm tag `next`, and `npm run bench -- latest` with version 2. `CONTRIBUTING.md` explains the options, the report and CodSpeed.
+`npm run bench` runs the same benchmarks on the checkout and on the npm tag `next`, and prints the time and the compiler requests of each. `CONTRIBUTING.md` explains both.
 
 1. On a PR, read the CodSpeed comment: `gh pr view <number> --json comments --jq '.comments[] | select(.body | contains("CODSPEED_PERFORMANCE_REPORT_COMMENT")) | .body'`. The slower benchmarks show which types are affected, and each one links to its flame graph. With the CodSpeed MCP server, use `compare_runs` and `query_flamegraph` with `base_run_id`.
-2. Run `npm run bench` before changing anything and read the request counts first. They are exact. A change in the time of `vega-lite` below about 3% is noise, and so is a change in the time of a single fixture unless it is large.
-3. If the requests went up, the fixtures with more requests show which types are affected. Look for new checker, symbol and type calls in `git diff origin/next -- src factory`.
-4. If the requests are equal, run `npm run bench -- --profile --workload vega-lite` and compare `base.profile.txt` with `head.profile.txt` in the newest folder of `bench/results`.
+2. Run `npm run bench` and read the request counts. They are exact. Times are noisy.
+3. If the requests went up, the benchmarks with more requests show which types are affected. Look for new checker, symbol and type calls in `git diff origin/next -- src factory`.
+4. If the requests are equal, compare the flame graphs from step 1. They show positions in the compiled JavaScript in `dist`.
 5. Put the numbers of before and after in a PR artifact.

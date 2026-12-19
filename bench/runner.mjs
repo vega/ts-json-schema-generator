@@ -10,8 +10,8 @@ codspeed.tryIntrospect();
 
 const underCodSpeed = codspeed.getInstrumentMode() !== "disabled";
 const root = path.resolve(import.meta.dirname, "..");
-// Under CodSpeed there is no job: the target is the checkout, which the workflow builds beforehand.
-const job = underCodSpeed ? { dir: root, root } : JSON.parse(process.argv[2]);
+// Under CodSpeed the target is the checkout, which the workflow builds beforehand, and the argument is the shard.
+const job = underCodSpeed ? { dir: root } : JSON.parse(process.argv[2]);
 
 // Everything measured comes from the target. The parser rejects a program that was created by another copy of
 // `typescript`, so the runner must not import `typescript` itself.
@@ -19,129 +19,89 @@ const require = createRequire(path.join(job.dir, "package.json"));
 const target = require(job.dir);
 const stringify = require("safe-stable-stringify");
 
-function attempt(fn) {
-    try {
-        return fn();
-    } catch (error) {
-        return { error: error instanceof Error ? error.message : String(error) };
-    }
+function scenarios() {
+    const fixtures = path.join(root, "test/valid-data");
+    const isInput = (file) => file.endsWith(".ts") && !file.endsWith(".test.ts");
+
+    return [
+        {
+            name: "vega-lite",
+            config: {
+                ...target.DEFAULT_CONFIG,
+                path: path.join(root, "node_modules/vega-lite/src/index.ts"),
+                type: "TopLevelSpec",
+                encodeRefs: false,
+                skipTypeCheck: true,
+            },
+        },
+        ...fs
+            .readdirSync(fixtures, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory() && fs.readdirSync(path.join(fixtures, entry.name)).some(isInput))
+            .map(({ name }) => ({
+                name: `fixtures/${name}`,
+                config: {
+                    ...target.DEFAULT_CONFIG,
+                    path: path.join(fixtures, name, "!(*.test).ts"),
+                    type: "*",
+                    skipTypeCheck: true,
+                },
+            })),
+    ];
+}
+
+function createSchema(config, program) {
+    return target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
 }
 
 function run(config) {
     globalThis.gc();
     const start = performance.now();
     const program = target.createProgram(config);
-    const programEnd = performance.now();
 
     try {
-        const schema = target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
-        const end = performance.now();
-        const hash = createHash("sha256").update(stringify(schema)).digest("hex").slice(0, 16);
-
-        return { programMs: programEnd - start, schemaMs: end - programEnd, totalMs: end - start, hash };
+        const schema = createSchema(config, program);
+        return { ms: performance.now() - start, schema };
     } finally {
         program.dispose?.();
     }
 }
 
-function count(config, api) {
+function countRequests(config, api) {
     const program = target.createProgram(config, api);
 
     try {
         api.resetTimingInfo();
-        target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
-        const { requestCount, bytesReceived, serverTimeMs } = api.getTimingInfo().totals;
-
-        return { requestCount, bytesReceived, serverTimeMs };
+        createSchema(config, program);
+        return api.getTimingInfo().totals.requestCount;
     } finally {
         program.dispose();
     }
 }
 
-function withMetricsApi(fn) {
-    const api = new target.tsApi.API({ collectTiming: true });
+function measureForReport() {
+    // Versions on TypeScript 6 have no compiler process, so they have no requests to count.
+    const api = target.tsApi && new target.tsApi.API({ collectTiming: true });
 
     try {
-        return fn(api);
+        return scenarios()
+            .filter(({ name }) => name.includes(job.filter))
+            .map(({ name, config }) => {
+                try {
+                    const warmUp = run(config);
+                    const times = Array.from({ length: job.runs }, () => run(config).ms).sort((a, b) => a - b);
+
+                    return {
+                        name,
+                        ms: times[Math.floor(times.length / 2)],
+                        hash: createHash("sha256").update(stringify(warmUp.schema)).digest("hex"),
+                        requests: api && countRequests(config, api),
+                    };
+                } catch (error) {
+                    return { name, error: String(error?.message ?? error).split("\n")[0] };
+                }
+            });
     } finally {
-        api.close();
-    }
-}
-
-function vegaLiteConfig() {
-    return {
-        ...target.DEFAULT_CONFIG,
-        path: path.join(job.root, "node_modules/vega-lite/src/index.ts"),
-        type: "TopLevelSpec",
-        encodeRefs: false,
-        skipTypeCheck: true,
-    };
-}
-
-function fixtureFolders() {
-    const base = path.join(job.root, "test/valid-data");
-    return fs
-        .readdirSync(base, { withFileTypes: true })
-        .filter(
-            (entry) =>
-                entry.isDirectory() &&
-                fs
-                    .readdirSync(path.join(base, entry.name))
-                    .some((file) => file.endsWith(".ts") && !file.endsWith(".test.ts")),
-        )
-        .map((entry) => ({
-            name: entry.name,
-            config: {
-                ...target.DEFAULT_CONFIG,
-                path: path.join(base, entry.name, "!(*.test).ts"),
-                type: "*",
-                skipTypeCheck: true,
-            },
-        }));
-}
-
-function vegaLite() {
-    const config = vegaLiteConfig();
-    const iterations = Array.from({ length: job.iterations }, () => attempt(() => run(config)));
-
-    if (!job.metrics) {
-        return { iterations };
-    }
-
-    const metrics = withMetricsApi((api) => {
-        attempt(() => count(config, api));
-        return attempt(() => count(config, api));
-    });
-
-    return { iterations, metrics };
-}
-
-function fixtures() {
-    const folders = fixtureFolders();
-    const pass = () => folders.map(({ config }) => attempt(() => run(config)));
-
-    pass();
-    const passes = Array.from({ length: job.fixturePasses }, pass);
-    const metrics = job.metrics
-        ? withMetricsApi((api) => folders.map(({ config }) => attempt(() => count(config, api))))
-        : undefined;
-
-    return {
-        fixtures: folders.map(({ name }, index) => ({
-            name,
-            passes: passes.map((results) => results[index]),
-            metrics: metrics?.[index],
-        })),
-    };
-}
-
-function createSchema(config) {
-    const program = target.createProgram(config);
-
-    try {
-        return target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
-    } finally {
-        program.dispose();
+        api?.close();
     }
 }
 
@@ -170,18 +130,14 @@ async function measureWithCodSpeed() {
     const { InstrumentHooks } = codspeed;
     const file = codspeed.getCallingFile(0);
     const shard = parseShard(process.argv[2]);
-    const scenarios = [
-        { name: "vega-lite", config: vegaLiteConfig() },
-        ...fixtureFolders().map(({ name, config }) => ({ name: `fixtures/${name}`, config })),
-    ].filter(({ name }) => shardOf(name, shard.count) === shard.index);
 
     codspeed.setupCore();
 
-    for (const { name, config } of scenarios) {
+    for (const { name, config } of scenarios().filter(({ name }) => shardOf(name, shard.count) === shard.index)) {
         const uri = `${file}::${name}`;
         // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
         // codspeed.optimizeFunction would only add six more runs.
-        createSchema(config);
+        run(config);
 
         // The generator caches per checker, so the measured run needs a program that no earlier run has used.
         const program = target.createProgram(config);
@@ -189,7 +145,7 @@ async function measureWithCodSpeed() {
             globalThis.gc();
             await codspeed.wrapWithRootFrame(async () => {
                 InstrumentHooks.startBenchmark();
-                target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
+                createSchema(config, program);
                 InstrumentHooks.stopBenchmark();
                 InstrumentHooks.setExecutedBenchmark(process.pid, uri);
             })();
@@ -203,19 +159,12 @@ async function measureWithCodSpeed() {
     codspeed.teardownCore();
 }
 
-if (underCodSpeed) {
-    try {
+try {
+    if (underCodSpeed) {
         await measureWithCodSpeed();
-    } finally {
-        target.closeDefaultApi();
+    } else {
+        process.stdout.write(JSON.stringify(measureForReport()));
     }
-} else {
-    let result;
-    try {
-        result = job.workload === "fixtures" ? fixtures() : vegaLite();
-    } finally {
-        target.closeDefaultApi?.();
-    }
-
-    process.stdout.write(JSON.stringify(result));
+} finally {
+    target.closeDefaultApi?.();
 }
