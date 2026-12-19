@@ -56,6 +56,8 @@ CodSpeed and `npm run bench` measure different things:
 
 To investigate a regression, open the link in the CodSpeed comment on the pull request and compare the flame graphs of the benchmark. Agents can use the [CodSpeed MCP server](https://codspeed.io/docs/ai/mcp), for example `compare_runs` and `query_flamegraph`. `npm run bench` then shows whether the request counts changed.
 
+The flame graphs show positions in the compiled JavaScript in `dist`, not in the TypeScript sources. Function names are the same in both. For an anonymous function, look up the line in `dist` after `npm run build`.
+
 ## Command line
 
 The code of the command line is in `src/Cli`. Its options are defined in `src/Cli/options.ts`, and the help is generated from them.
