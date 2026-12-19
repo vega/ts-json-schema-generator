@@ -101,7 +101,7 @@ jobs:
   playground:
     name: Deploy playground
     needs: test-complete
-    if: github.event_name == 'push' && github.ref == 'refs/heads/next'
+    if: github.repository == 'vega/ts-json-schema-generator' && github.event_name == 'push' && github.ref == 'refs/heads/next'
     runs-on: ubuntu-latest
     permissions:
       contents: read

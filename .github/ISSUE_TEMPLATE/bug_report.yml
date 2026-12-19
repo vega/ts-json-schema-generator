@@ -13,6 +13,7 @@ body:
     attributes:
       label: ts-json-schema-generator version
       description: |
+        In the playground, open **Versions** and copy the Generator value.
         Run `--version` with the same command that triggered the bug, including any `@version` or `@next` suffix.
         For the API, give the exact version your project resolved.
     validations:
@@ -22,7 +23,7 @@ body:
     id: next
     attributes:
       label: Does the bug also occur on the latest prerelease?
-      description: For the CLI, try the same arguments with `npx ts-json-schema-generator@next`.
+      description: For the CLI, try the same arguments with `npx ts-json-schema-generator@next`. Choose "Not tested" if you only tried the playground.
       options:
         - "Yes"
         - "No"
@@ -45,7 +46,7 @@ body:
     attributes:
       label: Additional steps to reproduce
       description: |
-        If the link doesn't capture the issue, include the CLI command or API calls, generator options, root type and relevant `tsconfig.json` settings.
+        If you didn't share a playground link or it doesn't reproduce the issue, include the CLI command or API calls, generator options, root type and relevant `tsconfig.json` settings.
 
   - type: textarea
     id: actual
