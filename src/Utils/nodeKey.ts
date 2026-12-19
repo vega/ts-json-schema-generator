@@ -1,7 +1,7 @@
 import stringify from "safe-stable-stringify";
 import type { Node } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
-import { getNodeProcess } from "./nodeProcess.js";
+import { nodeProcess } from "./node.js";
 
 export function hash(
     a: string | boolean | number | (string | boolean | number | Record<string, unknown>)[] | Record<string, unknown>,
@@ -46,7 +46,7 @@ export function getKey(node: Node, context: Context): string {
             ids.push(Math.random());
         } else {
             // Without a working directory, like in a browser, the file name is used as it is.
-            const cwd = getNodeProcess()?.cwd();
+            const cwd = nodeProcess?.cwd();
             const filename = source.fileName.substring(cwd === undefined ? 0 : cwd.length + 1).replace(/\//g, "_");
             ids.push(hash(filename), node.pos, node.end);
         }
