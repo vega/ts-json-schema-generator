@@ -59,7 +59,7 @@ const OPTIONS = [
         hint: "How a discriminated union is written: with if/then, or with the discriminator of OpenAPI.",
     },
     { key: "topRef", value: true, hint: "Wrap the root type in a $ref to its definition." },
-    { key: "sortProps", value: false, hint: "Sort the properties of the schema alphabetically." },
+    { key: "sortProps", value: true, hint: "Sort the properties of the schema alphabetically." },
     { key: "encodeRefs", value: true, hint: "Encode the names in $ref as URI components." },
     { key: "strictTuples", value: false, hint: "Do not allow additional items on tuples." },
     { key: "additionalProperties", value: false, hint: "Allow additional properties on objects." },
@@ -159,7 +159,8 @@ let saveTimer;
 function saveState() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(async () => {
-        history.replaceState(null, "", `${location.pathname}${location.search}#${await encodeState()}`);
+        const hash = await encodeState();
+        history.replaceState(null, "", `#${hash}`);
 
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -719,14 +720,13 @@ function setupVersions() {
     const form = $("versions");
     const packages = { generator: "ts-json-schema-generator", typescript: "@typescript/typescript-wasip1-wasm" };
     const exact = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
-    const params = new URLSearchParams(location.search);
+    const url = new URL(location.href);
     for (const [id, name] of Object.entries(packages)) {
         const input = $(id);
-        const versions = new Set([
-            input.defaultValue,
-            id === "generator" ? "2.11.0--canary.2622.d74dc8d.0" : "7.1.1-rc",
-        ]);
-        if (exact.test(params.get(id))) input.defaultValue = params.get(id);
+        const versions = new Set([input.defaultValue]);
+        const requested = url.searchParams.get(id);
+        if (exact.test(requested)) input.defaultValue = requested;
+        url.searchParams.set(id, input.defaultValue);
         function suggest() {
             const query = input.value === input.defaultValue ? "" : input.value;
             const matches = [...versions].filter((v) => v.includes(query)).slice(0, 10);
@@ -748,9 +748,12 @@ function setupVersions() {
             input.setCustomValidity("");
             suggest();
         };
-        suggest();
+        let loaded = false;
         form.addEventListener("toggle", async (event) => {
             if (event.newState !== "open") return;
+            suggest();
+            if (loaded) return;
+            loaded = true;
             try {
                 const response = await fetch(`https://data.jsdelivr.com/v1/package/npm/${name}`);
                 const listing = await response.json();
@@ -769,11 +772,16 @@ function setupVersions() {
                 suggest();
             } catch {
                 // Exact versions still work if the registry is unavailable.
+                loaded = false;
             }
         });
     }
+    // Pin even the defaults so copying the address reproduces the same schema after an upgrade.
+    history.replaceState(null, "", url);
     form.addEventListener("beforetoggle", (event) => {
-        if (event.newState === "open") form.reset();
+        if (event.newState !== "open") return;
+        form.reset();
+        for (const id of Object.keys(packages)) $(id).setCustomValidity("");
     });
     form.onsubmit = (event) => {
         event.preventDefault();
