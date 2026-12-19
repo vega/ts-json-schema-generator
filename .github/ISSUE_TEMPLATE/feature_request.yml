@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a change to the generator, CLI or API.
+type: Enhancement
+labels: ["needs triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case
+      description: What are you trying to do? If you have a workaround, where does it fall short?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how the feature should work. For schema changes, include a small TypeScript example and the JSON Schema you want it to produce.
+    validations:
+      required: true

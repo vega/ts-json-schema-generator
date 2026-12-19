@@ -14,11 +14,13 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 
 ## Contributors
 
-This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct).
+This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct) and the [contributing guide](CONTRIBUTING.md).
 
 ## Requirements
 
-The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.12 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+
+See the [ts-json-schema-generator agent skill](skills/ts-json-schema-generator/SKILL.md).
 
 ## CLI Usage
 
@@ -35,9 +37,15 @@ npm install --save ts-json-schema-generator
 ./node_modules/.bin/ts-json-schema-generator --path 'my/project/**/*.ts' --type 'My.Type.Name'
 ```
 
-Note that different platforms (e.g. Windows) may use different path separators so you may have to adjust the command above.
+Note that different platforms (e.g. Windows) may use different path separators and quotes so you may have to adjust the command above.
 
 Also note that you need to quote paths with `*` as otherwise the shell will expand the paths and therefore only pass the first path to the generator.
+
+`--path` can be repeated for several paths. A path that matches no file is an error.
+
+The schema is the only output on stdout. Errors are written to stderr and set the exit code to 1.
+
+In a terminal, the command mentions on stderr when a newer version is on npm, at most once a day. It looks that up in the background once a week. Set `NO_UPDATE_NOTIFIER=1` to turn that off. It is also off in CI and when stderr is not a terminal.
 
 By default, the command-line generator will use the `tsconfig.json` file in the current working directory, or the first parent directory that contains a `tsconfig.json` file up to the root of the filesystem. If you want to use a different `tsconfig.json` file, you can use the `--tsconfig` option. In particular, if you need to use different compilation options for types, you may want to create a separate `tsconfig.json` file for the schema generation only.
 
@@ -45,29 +53,43 @@ If the files come from the `tsconfig.json` and not from `--path`, errors in the 
 
 ### Options
 
+<!-- usage -->
+
 ```
-  -p, --path <path>              Source file path
-  -t, --type <name>              Type name
-  -i, --id <name>                $id for generated schema
-  -f, --tsconfig <path>          Custom tsconfig.json path
-  -e, --expose <expose>          Type exposing (choices: "all", "none", "export", default: "export")
-  -j, --jsDoc <extended>         Read JsDoc annotations (choices: "none", "basic", "extended", default: "extended")
-  --markdown-description         Generate `markdownDescription` in addition to `description`.
-  --full-description             Include the full raw JSDoc comment as `fullDescription` in the schema.
-  --functions <functions>        How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType.
-                                 (choices: "fail", "comment", "hide", default: "comment")
-  --minify                       Minify generated schema (default: false)
-  --unstable                     Do not sort properties
-  --strict-tuples                Do not allow additional items on tuples
-  --no-top-ref                   Do not create a top-level $ref definition
-  --no-type-check                Skip type checks (including tsconfig errors) to improve performance
-  --no-ref-encode                Do not encode references
-  -o, --out <file>               Set the output file (default: stdout)
-  --validation-keywords [value]  Provide additional validation keywords to include (default: [])
-  --additional-properties        Allow additional properties for objects with no index signature (default: false)
-  -V, --version                  output the version number
-  -h, --help                     display help for command
+Generate JSON schema from your Typescript sources
+
+Usage: ts-json-schema-generator [options]
+
+Options:
+  -p, --path <path>                    Source file path. Repeat the option for several paths
+  -t, --type <name...>                 Type name(s)
+  -i, --id <name>                      $id for generated schema
+  -f, --tsconfig <path>                Custom tsconfig.json path
+  -e, --expose <expose>                Type exposing (choices: "all", "none", "export", default: "export")
+  -j, --jsDoc <jsDoc>                  Read JSDoc annotations (choices: "none", "basic", "extended", default: "extended")
+      --markdown-description           Generate `markdownDescription` in addition to `description`
+      --full-description               Include the full raw JSDoc comment as `fullDescription` in the schema
+      --functions <functions>          How to handle functions. `fail` will throw an error. `comment` will add a comment. `hide` will treat the function like a NeverType or HiddenType. (choices: "fail", "comment", "hide", default: "comment")
+      --discriminator-type <type>      Discriminator style of discriminated unions (choices: "json-schema", "open-api", default: "json-schema")
+      --minify                         Minify generated schema
+      --unstable                       Do not sort properties
+      --strict-tuples                  Do not allow additional items on tuples
+      --no-top-ref                     Do not create a top-level $ref definition
+      --no-type-check                  Skip type checks (including tsconfig errors) to improve performance
+      --no-ref-encode                  Do not encode references
+  -o, --out <file>                     Set the output file (default: stdout)
+      --validation-keywords <keyword>  Provide an additional validation keyword to include. Repeat the option for several keywords
+      --additional-properties          Allow additional properties for objects with no index signature
+  -V, --version                        Output the version number
+  -h, --help                           Display help
+
+Examples:
+  ts-json-schema-generator --path src/types.ts --type MyType
+  ts-json-schema-generator -p 'src/**/*.ts' -p other/types.ts -t Foo Bar -o schema.json
+  ts-json-schema-generator --tsconfig tsconfig.schema.json --type '*'
 ```
+
+<!-- usagestop -->
 
 ## Programmatic Usage
 
@@ -285,29 +307,9 @@ const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(si
 - type aliases
 - generics
 - `typeof`
-- `keyof`
+- `keyof`, including `keyof (A | B)`, which gives only the keys that all union members share
+- mapped types, including utility types such as `Partial`, `Pick` and `Omit`. Homomorphic mapped types distribute over unions, so `Partial<A | B>` is `Partial<A> | Partial<B>`
 - conditional types
 - functions
 - `Promise<T>` unwraps to `T`
 - Overrides (like `@format`)
-
-## Run locally
-
-`npm run --silent run -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
-
-## Debug
-
-`npm run --silent debug -- --path 'test/valid-data/type-mapped-array/*.ts' --type 'MyObject'`
-
-And connect via the debugger protocol.
-
-[AST Explorer](https://astexplorer.net/) is amazing for developers of this tool!
-
-## Publish
-
-Publishing is handled by a 2-branch [pre-release process](https://intuit.github.io/auto/docs/generated/shipit#next-branch-default), configured in `publish-auto.yml`. All changes should be based off the default `next` branch, and are published automatically.
-
-- PRs made into the default branch are auto-deployed to the `next` pre-release tag on NPM. The result can be installed with `npm install ts-json-schema-generator@next`
-    - When merging into `next`, please use the `squash and merge` strategy.
-- To release a new stable version, open a PR from `next` into `stable` using this [compare link](https://github.com/vega/ts-json-schema-generator/compare/stable...next).
-    - When merging from `next` into `stable`, please use the `create a merge commit` strategy.

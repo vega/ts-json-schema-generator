@@ -27,6 +27,8 @@ addFormats(validator);
 const baseValidPath = "test/valid-data";
 const baseConfigPath = "test/config";
 const baseInvalidPath = "test/invalid-data";
+// The test file of a fixture imports the generator, so every fixture program would type check the generator too.
+const fixtureFiles = "!(*.test).ts";
 
 /**
  * Creates a generator that disposes the program, and disposes the program right away if the generator cannot be
@@ -61,7 +63,7 @@ export function assertConfigSchema(
         if (tsconfig) {
             config.tsconfig = path.resolve(baseConfigPath, name, "tsconfig.json");
         } else {
-            config.path = path.resolve(baseConfigPath, name, "*.ts");
+            config.path = path.resolve(baseConfigPath, name, fixtureFiles);
         }
 
         const [ok, error, generator] = t(() =>
@@ -117,7 +119,7 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
     return () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
-            path: path.resolve(baseInvalidPath, name, `*.ts`),
+            path: path.resolve(baseInvalidPath, name, fixtureFiles),
             type: type,
             expose: "export",
             topRef: true,
@@ -176,7 +178,7 @@ export function assertValidSchema(
     return async () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
-            path: path.resolve(baseValidPath, relativePath, `${options?.mainTsOnly ? "main" : "*"}.ts`),
+            path: path.resolve(baseValidPath, relativePath, options?.mainTsOnly ? "main.ts" : fixtureFiles),
             skipTypeCheck: !!process.env.FAST_TEST,
             type,
             ...config_,

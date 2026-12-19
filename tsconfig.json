@@ -2,28 +2,15 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "node20",
-    "esModuleInterop": true,
-    "isolatedModules": false,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "declaration": true,
-    "noImplicitAny": true,
-    "noImplicitThis": true,
+    "strict": true,
     "noImplicitReturns": true,
-    "strictNullChecks": true,
-    "preserveConstEnums": true,
-    "resolveJsonModule": true,
-    "noLib": false,
+    "declaration": true,
     "sourceMap": true,
-    "pretty": true,
-    "typeRoots": ["node_modules/@types"],
     "types": ["node"],
-    "rootDir": ".",
     "outDir": "dist",
     "incremental": true,
     "importHelpers": true
   },
-  "files": ["ts-json-schema-generator.ts", "index.ts"],
-  "include": ["src/**/*.ts", "factory/**/*.ts"],
-  "exclude": ["node_modules", "dist", "cjs"]
+  "files": ["index.ts"],
+  "include": ["src/**/*.ts", "factory/**/*.ts"]
 }

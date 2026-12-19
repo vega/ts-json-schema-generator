@@ -40,9 +40,16 @@ function getTupleLength(type: TupleType): BaseType {
 export function getTypeKeys(type: BaseType): LiteralType[] {
     type = derefType(type);
 
-    if (type instanceof IntersectionType || type instanceof UnionType) {
+    if (type instanceof IntersectionType) {
         return uniqueLiterals(
             type.getTypes().reduce((result: LiteralType[], subType) => [...result, ...getTypeKeys(subType)], []),
+        );
+    }
+
+    if (type instanceof UnionType) {
+        const [firstKeys = [], ...otherKeys] = type.getTypes().map(getTypeKeys);
+        return firstKeys.filter((key) =>
+            otherKeys.every((keys) => keys.some((other) => other.getValue() === key.getValue())),
         );
     }
 

@@ -14,13 +14,15 @@ import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
-import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
+import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class IndexedAccessTypeNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser?: TypeParser,
     ) {}
 
     public supportsNode(node: ts.TypeNode): boolean {
@@ -57,7 +59,39 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
             return indexedType;
         }
 
-        return createIndexedAccessType(this.childNodeParser.createType(node.objectType, context), indexType, node);
+        const objectType = this.childNodeParser.createType(node.objectType, context);
+
+        return (
+            this.createMethodType(node, objectType, indexType, context) ??
+            createIndexedAccessType(objectType, indexType, node)
+        );
+    }
+
+    /**
+     * Methods of interfaces and classes are left out of the object types, because they are not part of the schema.
+     * The type checker still knows them, so that `ReturnType<Foo["method"]>` can be resolved. It is only asked when
+     * the key is not a property, which keeps the requests to the compiler low.
+     */
+    private createMethodType(
+        node: ts.IndexedAccessTypeNode,
+        objectType: BaseType,
+        indexType: BaseType,
+        context: Context,
+    ): BaseType | undefined {
+        if (!this.typeParser || !(indexType instanceof LiteralType) || typeof indexType.getValue() !== "string") {
+            return undefined;
+        }
+
+        if (getTypeKeys(objectType).some((key) => key.getValue() === indexType.getValue())) {
+            return undefined;
+        }
+
+        const type = getTypeAtLocation(this.typeChecker, node);
+
+        // An overloaded method has no single signature to create a function type from.
+        return type.isObjectType() && type.getCallSignatures().length === 1
+            ? this.typeParser.createType(type, node, context)
+            : undefined;
     }
 }
 

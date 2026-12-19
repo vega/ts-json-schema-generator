@@ -38,33 +38,30 @@
     "dist",
     "src",
     "factory",
-    "index.*",
-    "ts-json-schema-generator.*"
+    "index.*"
   ],
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc",
-    "debug": "tsx --inspect-brk ts-json-schema-generator.ts",
+    "debug": "npm run --silent build && node --inspect-brk bin/ts-json-schema-generator.js",
     "format": "eslint --fix",
     "lint": "eslint",
     "prepublishOnly": "npm run build",
     "release": "npm run build && auto shipit",
-    "run": "tsx ts-json-schema-generator.ts",
-    "test": "tsx --test \"test/**/*.test.ts\"",
+    "run": "npm run --silent build && node bin/ts-json-schema-generator.js",
+    "test": "tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
     "test:debug": "tsx --inspect-brk --test-concurrency=1 --test",
-    "test:fast": "cross-env FAST_TEST=1 tsx --test \"test/**/*.test.ts\"",
-    "test:update": "cross-env FAST_TEST=1 UPDATE_SCHEMA=true tsx --test \"test/**/*.test.ts\"",
-    "test:coverage": "c8 --reporter lcov --reporter text tsx --test \"test/**/*.test.ts\"",
+    "test:fast": "cross-env FAST_TEST=1 tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
+    "test:update": "cross-env FAST_TEST=1 UPDATE_SCHEMA=true tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
+    "test:coverage": "c8 --reporter lcov --reporter text tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
     "watch": "node node_modules/typescript/bin/tsc -w"
   },
   "dependencies": {
     "@types/json-schema": "^7.0.15",
-    "commander": "^14.0.3",
-    "glob": "^14.0.2",
     "json5": "^2.2.3",
     "normalize-path": "^3.0.0",
     "safe-stable-stringify": "^2.5.0",
     "tslib": "^2.8.1",
-    "typescript": "^7.1.1-rc"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@auto-it/conventional-commits": "^11.3.6",
@@ -96,7 +93,7 @@
     "provenance": true
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.17.0"
   },
   "overrides": {
     "typescript": "$typescript"
