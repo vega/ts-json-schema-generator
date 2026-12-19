@@ -6,6 +6,12 @@ updates:
       interval: quarterly
     labels:
       - dependencies
+    groups:
+      # The WebAssembly build of the compiler only works with the same exact version of typescript.
+      typescript:
+        patterns:
+          - typescript
+          - "@typescript/typescript-wasip1-wasm"
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
