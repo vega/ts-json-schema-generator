@@ -20,6 +20,14 @@ export class IntrinsicNodeParser implements SubNodeParser {
     }
     public createType(node: ts.KeywordTypeNode, context: Context): BaseType {
         const methodName = getParentName(node);
+        if (methodName === "NoInfer") {
+            const argument = context.getArguments()[0];
+            if (!argument) {
+                throw new LogicError(node, "NoInfer requires a type argument.");
+            }
+            return argument;
+        }
+
         const method = intrinsicMethods[methodName];
 
         if (!method) {
