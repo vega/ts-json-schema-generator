@@ -8,10 +8,6 @@ Use `!` (e.g. `fix!:`) if existing input produces a different schema or the chan
 
 <!-- Link the issue and explain the change. For schema changes, show the relevant output before and after. -->
 
-## Tests
-
-<!-- Which fixture covers this change? List the checks you ran and their results. -->
-
 ## AI assistance
 
 <!-- If an AI agent wrote or opened this PR, list each agent and exact model, even for minor edits. Otherwise write "None". -->
