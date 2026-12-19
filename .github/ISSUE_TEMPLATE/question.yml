@@ -18,4 +18,5 @@ body:
     id: tried
     attributes:
       label: What have you tried?
-      description: Include the relevant TypeScript types, command or API call, and the output you got.
+      description: |
+        Click **Share** in the [playground](https://vega.github.io/ts-json-schema-generator/) and paste the link here, or include the relevant TypeScript types and CLI command or API call. Show the output you got.
