@@ -112,5 +112,7 @@ export default tseslint.config(
             },
         },
     },
+    { files: ["playground/main.js"], languageOptions: { globals: globals.browser } },
+    { files: ["playground/worker.js"], languageOptions: { globals: globals.worker } },
     eslintPluginPrettierRecommended,
 );

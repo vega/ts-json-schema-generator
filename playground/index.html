@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>ts-json-schema-generator playground</title>
+        <link rel="icon" href="https://avatars.githubusercontent.com/u/11796929" />
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <header>
+            <img src="https://avatars.githubusercontent.com/u/11796929" width="30" height="30" alt="Vega" />
+            <h1>ts-json-schema-generator playground</h1>
+            <div class="versions">
+                <label
+                    >Generator
+                    <select id="generator">
+                        <option value="2.10.1--canary.2622.703f5bb.0">#2622 · 703f5bb</option>
+                        <option value="2.11.0--canary.2622.d74dc8d.0">#2622 · d74dc8d</option>
+                    </select>
+                </label>
+                <label
+                    >TypeScript
+                    <select id="typescript">
+                        <option>7.1.2</option>
+                        <option>7.1.1-rc</option>
+                    </select>
+                </label>
+            </div>
+            <div class="menu">
+                <button id="options-button" aria-haspopup="dialog" aria-expanded="false">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M3 7h3m4 0h11M3 17h11m4 0h3" />
+                        <circle cx="8" cy="7" r="2" />
+                        <circle cx="16" cy="17" r="2" />
+                    </svg>
+                    Options <span id="options-count" hidden></span>
+                </button>
+                <div id="options" role="dialog" aria-label="Generator options" hidden></div>
+            </div>
+            <button id="share" disabled>
+                <svg viewBox="0 0 24 24">
+                    <path d="M10 14l4-4m-6 1-3 3a4 4 0 0 0 6 6l3-3m-4-10 3-3a4 4 0 0 1 6 6l-3 3" />
+                </svg>
+                <span>Share</span>
+            </button>
+            <a
+                class="github"
+                aria-label="GitHub"
+                href="https://github.com/vega/ts-json-schema-generator"
+                target="_blank"
+                rel="noreferrer"
+            >
+                <svg viewBox="0 0 24 24" style="fill: currentColor; stroke: none; width: 20px; height: 20px">
+                    <path
+                        d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.38.97.1-.75.4-1.26.73-1.55-2.58-.29-5.29-1.29-5.29-5.74 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.47.12-3.07 0 0 .98-.31 3.2 1.19a11.1 11.1 0 0 1 5.8 0c2.22-1.5 3.2-1.19 3.2-1.19.64 1.6.24 2.78.12 3.07a4.5 4.5 0 0 1 1.2 3.12c0 4.46-2.72 5.44-5.3 5.73.42.36.78 1.06.78 2.14v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7"
+                    />
+                </svg>
+            </a>
+        </header>
+        <main id="split">
+            <section>
+                <div class="tabs">
+                    <button class="tab" data-file="main.ts" aria-pressed="true"><b>TS</b>main.ts</button>
+                    <button class="tab" data-file="tsconfig.json" aria-pressed="false">
+                        <svg viewBox="0 0 24 24"><path d="M9 3H6v6l-3 3 3 3v6h3M15 3h3v6l3 3-3 3v6h-3" /></svg>
+                        tsconfig.json
+                    </button>
+                    <label title="Root type names, separated by commas. Leave blank for all exported types.">
+                        <input
+                            id="type"
+                            aria-label="Root types"
+                            placeholder="All exports"
+                            autocomplete="off"
+                            spellcheck="false"
+                        />
+                    </label>
+                    <button id="format" title="Format document (Shift+Alt+F)" aria-label="Format document" disabled>
+                        <svg viewBox="0 0 24 24"><path d="M3 5h18M8 10h10M8 15h13M3 20h13M3 10l2 2.5L3 15" /></svg>
+                        <span>Format</span>
+                    </button>
+                </div>
+                <div id="input" class="editor"></div>
+            </section>
+            <div
+                id="divider"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize editors"
+                tabindex="0"
+            ></div>
+            <section id="output-pane">
+                <div class="tabs">
+                    <span class="tab"><strong>{ }</strong>schema.json</span>
+                    <button id="copy" disabled>
+                        <svg viewBox="0 0 24 24">
+                            <rect x="8" y="8" width="12" height="13" rx="2" />
+                            <path d="M15 5V3H3v13h2" />
+                        </svg>
+                        <span>Copy</span>
+                    </button>
+                </div>
+                <div id="problems" hidden></div>
+                <div id="output" class="editor"></div>
+                <div id="overlay">
+                    <span id="overlay-title">Loading TypeScript</span>
+                    <span id="overlay-detail"></span>
+                    <div id="progress" hidden></div>
+                </div>
+            </section>
+        </main>
+        <footer>
+            <span id="status" role="status"><span id="status-text">Starting</span></span>
+            <span id="meta"></span>
+        </footer>
+        <script type="module" src="main.js"></script>
+    </body>
+</html>
