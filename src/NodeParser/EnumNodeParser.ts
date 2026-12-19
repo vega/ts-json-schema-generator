@@ -5,6 +5,7 @@ import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import type { EnumValue } from "../Type/EnumType.js";
 import { EnumType } from "../Type/EnumType.js";
+import { NumberType } from "../Type/NumberType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { getKey } from "../Utils/nodeKey.js";
 
@@ -17,12 +18,41 @@ export class EnumNodeParser implements SubNodeParser {
     public createType(node: ts.EnumDeclaration | ts.EnumMember, context: Context): BaseType {
         const members = node.kind === ts.SyntaxKind.EnumDeclaration ? node.members.slice() : [node];
 
+        const visibleMembers = members.filter((member: ts.EnumMember) => !isNodeHidden(member));
+
+        if (visibleMembers.some((member) => this.isComputed(member))) {
+            return new NumberType();
+        }
+
         return new EnumType(
             `enum-${getKey(node, context)}`,
-            members
-                .filter((member: ts.EnumMember) => !isNodeHidden(member))
-                .map((member, index) => this.getMemberValue(member, index)),
+            visibleMembers.map((member, index) => this.getMemberValue(member, index)),
         );
+    }
+
+    protected isComputed(member: ts.EnumMember): boolean {
+        return (
+            member.initializer !== undefined &&
+            this.typeChecker.getConstantValue(member) === undefined &&
+            !this.isHandledInitializer(member.initializer)
+        );
+    }
+
+    protected isHandledInitializer(initializer: ts.Node): boolean {
+        switch (initializer.kind) {
+            case ts.SyntaxKind.TrueKeyword:
+            case ts.SyntaxKind.FalseKeyword:
+            case ts.SyntaxKind.NullKeyword:
+            case ts.SyntaxKind.StringLiteral:
+            case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
+                return true;
+            case ts.SyntaxKind.ParenthesizedExpression:
+            case ts.SyntaxKind.AsExpression:
+            case ts.SyntaxKind.TypeAssertionExpression:
+                return this.isHandledInitializer((initializer as ts.ParenthesizedExpression).expression);
+            default:
+                return false;
+        }
     }
 
     protected getMemberValue(member: ts.EnumMember, index: number): EnumValue {
