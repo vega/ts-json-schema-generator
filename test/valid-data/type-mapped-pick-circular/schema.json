@@ -5,6 +5,30 @@
     "MyType": {
       "additionalProperties": false,
       "properties": {
+        "alias": {
+          "additionalProperties": false,
+          "properties": {
+            "self": {
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
         "id": {
           "type": "string"
         },
@@ -31,6 +55,30 @@
           ],
           "type": "object"
         },
+        "model": {
+          "additionalProperties": false,
+          "properties": {
+            "param": {
+              "type": "boolean"
+            },
+            "self": {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "param"
+          ],
+          "type": "object"
+        },
         "name": {
           "minLength": 1,
           "type": "string"
@@ -43,7 +91,9 @@
         }
       },
       "required": [
+        "alias",
         "id",
+        "model",
         "name"
       ],
       "type": "object"
