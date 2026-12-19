@@ -2,9 +2,9 @@
 
 Save the 2.x schemas and the commands that produced them. Use the same input files, root types and compiler options when comparing 3.0 output.
 
-## Runtime and dependencies
+## Dependencies
 
-Use Node.js 22.17 or newer wherever generation runs, including CI. The generator now starts the native TypeScript 7.1+ compiler in a child process. If the environment must stay on the TypeScript 5.9 or 6 compiler API, keep the generator on 2.x.
+The generator now starts the native TypeScript 7.1+ compiler in a child process. If you depend on the TypeScript 5.9 or 6 compiler API, keep the generator on 2.x.
 
 Update the existing `ts-json-schema-generator` dependency to `^3.0.0` and refresh the lockfile. If you supply your own program, check for duplicate TypeScript installations with your package manager (for example, `npm ls typescript`).
 
@@ -31,7 +31,7 @@ function orderSchema(config) {
 }
 ```
 
-In TypeScript or JavaScript on Node.js 24+, `using generator = createGenerator(config)` releases it at scope exit. Reuse a generator for multiple roots in the same program.
+In TypeScript, `using generator = createGenerator(config)` releases the generator at scope exit. Reuse a generator for multiple roots in the same program.
 
 If you pass `tsProgram` or construct `new SchemaGenerator(...)` directly, you own the program by default. Dispose it after all its users finish. Call `closeDefaultApi()` only when finished with **all** programs in the shared session.
 
