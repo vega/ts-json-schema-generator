@@ -1,5 +1,6 @@
 import { JsonTypeError } from "../Error/Errors.js";
 import { BaseType } from "./BaseType.js";
+import type { LiteralType } from "./LiteralType.js";
 
 export class ReferenceType extends BaseType {
     private type: BaseType | null = null;
@@ -7,6 +8,8 @@ export class ReferenceType extends BaseType {
     private id: string | null = null;
 
     private name: string | null = null;
+
+    private propertyResolver: ((key: LiteralType) => BaseType | undefined) | null = null;
 
     public getId(): string {
         if (this.id == null) {
@@ -48,5 +51,17 @@ export class ReferenceType extends BaseType {
         this.type = type;
         this.setId(type.getId());
         this.setName(type.getName());
+    }
+
+    /**
+     * The properties of a type are only known once it is created. The resolver lets `T["key"]` be resolved earlier,
+     * like `Pick<User, "id">` in a member of `User`.
+     */
+    public setPropertyResolver(resolver: (key: LiteralType) => BaseType | undefined): void {
+        this.propertyResolver = resolver;
+    }
+
+    public getPropertyType(key: LiteralType): BaseType | undefined {
+        return this.propertyResolver?.(key);
     }
 }
