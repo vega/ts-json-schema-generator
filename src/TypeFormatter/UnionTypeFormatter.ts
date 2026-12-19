@@ -98,7 +98,10 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             });
         }
 
-        const kindValues = kindDefinitions
+        // A discriminator given by a named type (an enum, an alias) is formatted as a `$ref`, which holds no
+        // values: read them from the type it refers to
+        const kindValues = typesWithDiscriminator
+            .map((item) => this.childTypeFormatter.getDefinition(derefType(item.kindType)))
             .flatMap((item) => item.const ?? item.enum)
             .filter((item): item is string | number | boolean | null => item !== undefined);
 
