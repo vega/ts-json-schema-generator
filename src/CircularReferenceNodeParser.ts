@@ -5,6 +5,15 @@ import type { BaseType } from "./Type/BaseType.js";
 import { ReferenceType } from "./Type/ReferenceType.js";
 import { getKey } from "./Utils/nodeKey.js";
 
+const referenceSources = new WeakMap<ReferenceType, { node: ts.Node; context: Context }>();
+
+/**
+ * The declaration and context of a type that is still being created.
+ */
+export function getReferenceSource(reference: ReferenceType): { node: ts.Node; context: Context } | undefined {
+    return referenceSources.get(reference);
+}
+
 export class CircularReferenceNodeParser implements SubNodeParser {
     protected circular: Map<string, BaseType> = new Map();
 
@@ -20,6 +29,7 @@ export class CircularReferenceNodeParser implements SubNodeParser {
         }
 
         const reference = new ReferenceType();
+        referenceSources.set(reference, { node, context });
         this.circular.set(key, reference);
         const type = this.childNodeParser.createType(node, context, reference);
         if (type) {

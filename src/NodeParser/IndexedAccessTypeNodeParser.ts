@@ -16,6 +16,9 @@ import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { getReferenceSource } from "../CircularReferenceNodeParser.js";
+import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
+import { isNodeHidden } from "../Utils/isHidden.js";
 
 export class IndexedAccessTypeNodeParser implements SubNodeParser {
     public constructor(
@@ -49,6 +52,69 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         return undefined;
     }
 
+    /**
+     * The properties of a type are only known once it is created, so an indexed access into a type that is still being
+     * created, like `Pick<User, "id">` in a member of `User`, creates the accessed members on their own.
+     */
+    private createUnresolvedIndexedType(reference: ReferenceType, indexType: BaseType): BaseType | undefined {
+        const source = getReferenceSource(reference);
+        const keys = indexType instanceof UnionType ? indexType.getTypes() : [indexType];
+
+        if (!source || !keys.every((key) => key instanceof LiteralType)) {
+            return undefined;
+        }
+
+        const types: BaseType[] = [];
+        for (const key of keys) {
+            const type = this.createMemberType(source.node, source.context, key);
+            if (!type) {
+                return undefined;
+            }
+            types.push(type);
+        }
+
+        return types.length === 1 ? types[0] : new UnionType(types);
+    }
+
+    private createMemberType(node: ts.Node, context: Context, key: LiteralType): BaseType | undefined {
+        if (ts.isTypeAliasDeclaration(node)) {
+            return this.createMemberType(node.type, context, key);
+        } else if (!ts.isInterfaceDeclaration(node) && !ts.isClassDeclaration(node) && !ts.isTypeLiteralNode(node)) {
+            return undefined;
+        }
+
+        const name = String(key.getValue());
+        const member = (node.members as readonly ts.Node[]).find(
+            (m): m is (ts.PropertySignatureDeclaration | ts.PropertyDeclaration) & { type: ts.TypeNode } =>
+                (ts.isPropertySignatureDeclaration(m) || ts.isPropertyDeclaration(m)) &&
+                Boolean(m.type) &&
+                (ts.isIdentifier(m.name) || ts.isStringLiteral(m.name) || ts.isNumericLiteral(m.name)) &&
+                m.name.text === name,
+        );
+
+        if (member && isNodeHidden(member)) {
+            return undefined;
+        }
+
+        const properties = member
+            ? [
+                  new ObjectProperty(
+                      name,
+                      this.childNodeParser.createType(member.type, context),
+                      member.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
+                  ),
+              ]
+            : [];
+        const baseTypes =
+            member || ts.isTypeLiteralNode(node)
+                ? []
+                : (node.heritageClauses ?? []).flatMap((clause) =>
+                      clause.types.map((type) => this.childNodeParser.createType(type, context)),
+                  );
+
+        return getTypeByKey(new ObjectType(`indexed-member-${name}`, baseTypes, properties, false), key);
+    }
+
     public createType(node: ts.IndexedAccessTypeNode, context: Context): BaseType {
         const indexType = derefType(this.childNodeParser.createType(node.indexType, context));
         const indexedType = this.createIndexedType(node.objectType, context, indexType);
@@ -57,7 +123,16 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
             return indexedType;
         }
 
-        return createIndexedAccessType(this.childNodeParser.createType(node.objectType, context), indexType, node);
+        const objectType = this.childNodeParser.createType(node.objectType, context);
+        const unresolvedType = derefType(objectType);
+        if (unresolvedType instanceof ReferenceType) {
+            const memberType = this.createUnresolvedIndexedType(unresolvedType, indexType);
+            if (memberType) {
+                return memberType;
+            }
+        }
+
+        return createIndexedAccessType(objectType, indexType, node);
     }
 }
 
