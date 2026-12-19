@@ -33,20 +33,19 @@ body:
   - type: textarea
     id: input
     attributes:
-      label: TypeScript example
-      description: Paste the smallest example that reproduces the bug, or link to a minimal project if it spans multiple files.
+      label: Playground link or minimal example
+      description: |
+        Reproduce the bug in the [playground](https://vega.github.io/ts-json-schema-generator/) and click **Share** to copy the link.
+        You can also paste a small TypeScript example or link to a minimal project. Remove private code before sharing.
     validations:
       required: true
 
   - type: textarea
     id: command
     attributes:
-      label: Steps to reproduce
+      label: Additional steps to reproduce
       description: |
-        Paste the exact CLI command or the API calls, including the config passed to `createGenerator()` and the root type passed to `createSchema()`.
-        Include relevant `tsconfig.json` settings even if you didn't pass `--tsconfig`. The CLI can load the file automatically.
-    validations:
-      required: true
+        If the link doesn't capture the issue, include the CLI command or API calls, generator options, root type and relevant `tsconfig.json` settings.
 
   - type: textarea
     id: actual
