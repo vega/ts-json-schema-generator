@@ -20,6 +20,8 @@ This project is made possible by a [community of contributors](https://github.co
 
 The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
 
+See the [2.x to 3.0 migration guide](skills/ts-json-schema-generator/references/migration-3.md) for changes to the CLI, compiler API and generated schemas. The guide is also part of the [ts-json-schema-generator agent skill](skills/ts-json-schema-generator/SKILL.md).
+
 ## CLI Usage
 
 Run the schema generator with npx:
