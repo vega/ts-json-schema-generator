@@ -7,11 +7,40 @@ import { NeverType } from "../Type/NeverType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
+import { removeUndefined } from "../Utils/removeUndefined.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 import { uniqueArray } from "../Utils/uniqueArray.js";
 import { JsonTypeError } from "../Error/Errors.js";
 
 type DiscriminatorType = "json-schema" | "open-api";
+
+/**
+ * Optional discriminator properties are typed as `T | undefined`. JSON instances
+ * never contain `undefined`, so discriminator matching should use `T` alone.
+ */
+function presentDiscriminatorType(kindType: BaseType): BaseType {
+    const derefed = derefType(kindType);
+    if (derefed instanceof UnionType) {
+        const { newType, numRemoved } = removeUndefined(derefed);
+        if (numRemoved > 0) {
+            return newType;
+        }
+    }
+    return kindType;
+}
+
+function uniqueDefinitions(definitions: Definition[]): Definition[] {
+    const seen = new Set<string>();
+    const unique: Definition[] = [];
+    for (const definition of definitions) {
+        const key = JSON.stringify(definition);
+        if (!seen.has(key)) {
+            seen.add(key);
+            unique.push(definition);
+        }
+    }
+    return unique;
+}
 
 export class UnionTypeFormatter implements SubTypeFormatter {
     public constructor(
@@ -50,7 +79,7 @@ export class UnionTypeFormatter implements SubTypeFormatter {
                 typesWithoutDiscriminator.push({ definition: definitions[i] });
             } else {
                 typesWithDiscriminator.push({
-                    kindType: kindTypes[i] as BaseType,
+                    kindType: presentDiscriminatorType(kindTypes[i] as BaseType),
                     definition: definitions[i],
                 });
             }
@@ -110,7 +139,10 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             );
         }
 
-        // Build properties only if we have types with discriminator
+        // Literal discriminators are closed by a top-level enum. Non-literal
+        // discriminators still need a property schema so a present value with the
+        // wrong type cannot skip every `if` clause and pass vacuously.
+        const uniqueKindDefinitions = uniqueDefinitions(kindDefinitions);
         const properties =
             kindValues.length > 0
                 ? {
@@ -118,7 +150,17 @@ export class UnionTypeFormatter implements SubTypeFormatter {
                           enum: kindValues,
                       },
                   }
-                : {};
+                : uniqueKindDefinitions.length === 1
+                  ? {
+                        [discriminator]: uniqueKindDefinitions[0],
+                    }
+                  : uniqueKindDefinitions.length > 1
+                    ? {
+                          [discriminator]: {
+                              anyOf: uniqueKindDefinitions,
+                          },
+                      }
+                    : {};
 
         // Only require discriminator if all types have it
         const required = typesWithoutDiscriminator.length === 0 ? [discriminator] : [];
