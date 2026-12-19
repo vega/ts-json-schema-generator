@@ -44,9 +44,8 @@ export const options = {
         type: "string",
         short: "e",
         value: "expose",
-        choices: ["all", "none", "export"],
         default: "export",
-        description: "Type exposing",
+        description: "Type exposing (all, none, export, or comma-separated type names)",
     },
     jsDoc: {
         type: "string",
