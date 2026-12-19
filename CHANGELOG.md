@@ -1,3 +1,74 @@
+# v3.0.0 (Sat Dec 19 2026)
+
+:tada: This release contains work from new contributors! :tada:
+
+Thanks for all your work!
+
+:heart: Manpreet Singh ([@manpreet-compro](https://github.com/manpreet-compro))
+
+:heart: Christ-loisele Atidegla ([@catidegla](https://github.com/catidegla))
+
+:heart: BASIL K AJI ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev))
+
+:heart: Benny Powers ([@bennypowers](https://github.com/bennypowers))
+
+### Release Notes
+
+#### docs: add a generator skill and 3.0 migration guide ([#2627](https://github.com/vega/ts-json-schema-generator/pull/2627))
+
+Upgrading from 2.x? See the [3.0 migration guide](https://github.com/vega/ts-json-schema-generator/blob/next/skills/ts-json-schema-generator/references/migration-3.md).
+
+---
+
+#### 💥 Breaking Change
+
+- feat!: migrate to TypeScript 7.1 [#2617](https://github.com/vega/ts-json-schema-generator/pull/2617) ([@arthurfiorette](https://github.com/arthurfiorette) [@domoritz](https://github.com/domoritz))
+- feat!: replace commander and glob with Node.js built-ins [#2599](https://github.com/vega/ts-json-schema-generator/pull/2599) ([@arthurfiorette](https://github.com/arthurfiorette))
+- fix!: emit patternProperties for number index signatures [#2589](https://github.com/vega/ts-json-schema-generator/pull/2589) ([@domoritz](https://github.com/domoritz))
+- fix!: dispose programs, report tsconfig errors and reject other typescript copies [#2576](https://github.com/vega/ts-json-schema-generator/pull/2576) ([@arthurfiorette](https://github.com/arthurfiorette))
+- perf: make fewer requests to the compiler [#2573](https://github.com/vega/ts-json-schema-generator/pull/2573) ([@domoritz](https://github.com/domoritz))
+- feat!: support TypeScript 7.1 [#2572](https://github.com/vega/ts-json-schema-generator/pull/2572) ([@domoritz](https://github.com/domoritz))
+
+#### 🚀 Enhancement
+
+- fix: close the known differences of the TypeScript 7 port [#2577](https://github.com/vega/ts-json-schema-generator/pull/2577) ([@arthurfiorette](https://github.com/arthurfiorette))
+
+#### 🐛 Bug Fix
+
+- docs: add a generator skill and 3.0 migration guide [#2627](https://github.com/vega/ts-json-schema-generator/pull/2627) ([@domoritz](https://github.com/domoritz))
+- fix: use only the common keys for keyof of a union type [#2590](https://github.com/vega/ts-json-schema-generator/pull/2590) ([@domoritz](https://github.com/domoritz))
+- chore: add GitHub issue forms and PR guidelines [#2610](https://github.com/vega/ts-json-schema-generator/pull/2610) ([@arthurfiorette](https://github.com/arthurfiorette))
+- fix: unions where member lacks discriminator [#2609](https://github.com/vega/ts-json-schema-generator/pull/2609) ([@bennypowers](https://github.com/bennypowers))
+- test: run all test files in one process [#2602](https://github.com/vega/ts-json-schema-generator/pull/2602) ([@arthurfiorette](https://github.com/arthurfiorette))
+- test: keep test files out of the fixture programs [#2601](https://github.com/vega/ts-json-schema-generator/pull/2601) ([@arthurfiorette](https://github.com/arthurfiorette))
+- ci: fix Codecov uploads and add Test Analytics [#2592](https://github.com/vega/ts-json-schema-generator/pull/2592) ([@domoritz](https://github.com/domoritz))
+- fix: honor additionalProperties for single-key, enum-key and never-key mapped types [#2586](https://github.com/vega/ts-json-schema-generator/pull/2586) ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev))
+- fix: ignore ECMAScript #private class fields [#2584](https://github.com/vega/ts-json-schema-generator/pull/2584) ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev))
+- fix: resolve the length of tuple types in indexed access [#2580](https://github.com/vega/ts-json-schema-generator/pull/2580) ([@catidegla](https://github.com/catidegla))
+- fix: skip symbol keys of declared types [#2578](https://github.com/vega/ts-json-schema-generator/pull/2578) ([@domoritz](https://github.com/domoritz))
+- fix: create function return types only when they are needed [#2567](https://github.com/vega/ts-json-schema-generator/pull/2567) ([@manpreet-compro](https://github.com/manpreet-compro))
+
+#### 🔩 Dependency Updates
+
+- chore(deps-dev): bump vega from 6.4.0 to 6.4.2 [#2612](https://github.com/vega/ts-json-schema-generator/pull/2612) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+- chore(deps): bump tslib from 2.8.1 to 2.9.1 [#2614](https://github.com/vega/ts-json-schema-generator/pull/2614) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+- chore(deps-dev): bump @types/node from 26.0.1 to 26.6.12 [#2613](https://github.com/vega/ts-json-schema-generator/pull/2613) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+- chore(deps-dev): bump @humanfs/node from 0.16.7 to 0.16.8 [#2579](https://github.com/vega/ts-json-schema-generator/pull/2579) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+- chore(deps-dev): bump cross-spawn from 7.0.6 to 7.1.2 [#2574](https://github.com/vega/ts-json-schema-generator/pull/2574) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+- chore(deps): bump glob from 14.0.2 to 14.0.6 [#2569](https://github.com/vega/ts-json-schema-generator/pull/2569) ([@dependabot[bot]](https://github.com/dependabot[bot]))
+
+#### Authors: 7
+
+- [@dependabot[bot]](https://github.com/dependabot[bot])
+- Arthur Fiorette ([@arthurfiorette](https://github.com/arthurfiorette))
+- BASIL K AJI ([@basil-k-aji-dev](https://github.com/basil-k-aji-dev))
+- Benny Powers ([@bennypowers](https://github.com/bennypowers))
+- Christ-loisele Atidegla ([@catidegla](https://github.com/catidegla))
+- Dominik Moritz ([@domoritz](https://github.com/domoritz))
+- Manpreet Singh ([@manpreet-compro](https://github.com/manpreet-compro))
+
+---
+
 # v2.6.0 (Fri Nov 20 2026)
 
 :tada: This release contains work from new contributors! :tada:
