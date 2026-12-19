@@ -73,8 +73,18 @@ async function load(version, typescript) {
 
 async function loadWasm(version) {
     const name = `@typescript/typescript-wasip1-wasm@${version}`;
+    const url = `https://unpkg.com/${name}/lib/tsc.wasm`;
+    const cache = await self.caches?.open("tsjsg-compiler-v1").catch(() => undefined);
+    const cached = await cache?.match(url).catch(() => undefined);
+    if (cached) {
+        try {
+            return await WebAssembly.compileStreaming(cached);
+        } catch {
+            await cache.delete(url).catch(() => {});
+        }
+    }
     const [response, total] = await Promise.all([
-        fetch(`https://unpkg.com/${name}/lib/tsc.wasm`),
+        fetch(url),
         // The response is compressed, so its headers do not tell the size of the file.
         getJson(`https://data.jsdelivr.com/v1/packages/npm/${name}?structure=flat`)
             .then((listing) => listing.files.find((file) => file.name === "/lib/tsc.wasm")?.size)
@@ -101,9 +111,13 @@ async function loadWasm(version) {
         },
     });
 
-    return WebAssembly.compileStreaming(
+    const copy = cache && response.clone();
+    const module = await WebAssembly.compileStreaming(
         new Response(response.body.pipeThrough(progress), { headers: { "content-type": "application/wasm" } }),
     );
+    // A quota error should not prevent a session from starting.
+    if (cache) await cache.put(url, copy).catch(() => {});
+    return module;
 }
 
 function sortKeys(value) {

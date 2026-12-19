@@ -46,57 +46,44 @@ h1 {
     font-weight: 620;
     margin: 0 auto 0 3px;
 }
-.versions,
-.versions label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #b0bfe8;
-    font-size: 12px;
+header {
+    white-space: nowrap;
 }
-.versions {
-    gap: 18px;
-    margin-right: auto;
+h1 {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-.versions select {
-    background: #0a1238;
+#versions {
+    inset: auto;
+    margin: 0;
+    color: inherit;
+}
+#versions input {
+    display: block;
+    margin: 6px 0;
+    padding: 8px;
+    font: 13px var(--mono);
+    background: var(--paper);
+    color: inherit;
     border: 1px solid #354679;
     border-radius: 4px;
-    color: #eff5ff;
-    padding: 5px;
-    cursor: pointer;
+    box-sizing: border-box;
+    width: 100%;
 }
-@media (max-width: 1040px) {
-    body {
-        grid-template-rows: 92px minmax(0, 1fr) 30px;
-    }
-    header {
-        flex-wrap: wrap;
-        align-content: center;
-    }
-    .versions {
-        order: 1;
-        width: 100%;
-        justify-content: center;
-        gap: 10px;
-    }
-    body #options {
-        top: 90px;
-        max-height: calc(100dvh - 100px);
-    }
+#versions [id$="-list"] {
+    max-height: 114px;
+    overflow: auto;
+    margin-bottom: 14px;
 }
-@media (max-width: 550px) {
-    h1 {
-        max-width: 180px;
-        font-size: 13px;
-    }
-    .versions label {
-        font-size: 11px;
-    }
-    .versions select {
-        padding: 3px;
-        max-width: 105px;
-    }
+#versions [id$="-list"] button {
+    width: 100%;
+    color: var(--muted);
+    font: 12px var(--mono);
+}
+#versions button[type="submit"] {
+    background: var(--blue);
+    color: var(--paper);
 }
 button,
 input,
@@ -330,6 +317,7 @@ header img,
 .problem-code {
     color: var(--muted);
 }
+#versions,
 #options {
     position: fixed;
     z-index: 30;

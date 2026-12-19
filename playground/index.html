@@ -11,22 +11,23 @@
         <header>
             <img src="https://avatars.githubusercontent.com/u/11796929" width="30" height="30" alt="Vega" />
             <h1>ts-json-schema-generator playground</h1>
-            <div class="versions">
+            <button id="versions-button" popovertarget="versions">Versions</button>
+            <form id="versions" popover>
                 <label
-                    >Generator
-                    <select id="generator">
-                        <option value="2.10.1--canary.2622.703f5bb.0">#2622 · 703f5bb</option>
-                        <option value="2.11.0--canary.2622.d74dc8d.0">#2622 · d74dc8d</option>
-                    </select>
-                </label>
+                    >Generator<input
+                        id="generator"
+                        value="2.10.1--canary.2622.703f5bb.0"
+                        required
+                        spellcheck="false"
+                        autocomplete="off"
+                /></label>
+                <div id="generator-list"></div>
                 <label
-                    >TypeScript
-                    <select id="typescript">
-                        <option>7.1.2</option>
-                        <option>7.1.1-rc</option>
-                    </select>
-                </label>
-            </div>
+                    >TypeScript<input id="typescript" value="7.1.2" required spellcheck="false" autocomplete="off"
+                /></label>
+                <div id="typescript-list"></div>
+                <div class="options-foot">Use exact npm versions.<button type="submit">Apply</button></div>
+            </form>
             <div class="menu">
                 <button id="options-button" aria-haspopup="dialog" aria-expanded="false">
                     <svg viewBox="0 0 24 24">

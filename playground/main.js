@@ -715,22 +715,86 @@ function createEditors() {
     }
 }
 
-async function start() {
-    for (const select of document.querySelectorAll(".versions select")) {
-        const url = new URL(location.href);
-        for (const option of select.options) {
-            option.title = option.value;
-            if (option.value === url.searchParams.get(select.id)) option.selected = true;
+function setupVersions() {
+    const form = $("versions");
+    const packages = { generator: "ts-json-schema-generator", typescript: "@typescript/typescript-wasip1-wasm" };
+    const exact = /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/;
+    const params = new URLSearchParams(location.search);
+    for (const [id, name] of Object.entries(packages)) {
+        const input = $(id);
+        const versions = new Set([
+            input.defaultValue,
+            id === "generator" ? "2.11.0--canary.2622.d74dc8d.0" : "7.1.1-rc",
+        ]);
+        if (exact.test(params.get(id))) input.defaultValue = params.get(id);
+        function suggest() {
+            const query = input.value === input.defaultValue ? "" : input.value;
+            const matches = [...versions].filter((v) => v.includes(query)).slice(0, 10);
+            $(`${id}-list`).replaceChildren(
+                ...matches.map((v) => {
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = v;
+                    button.onclick = () => {
+                        input.value = v;
+                        input.setCustomValidity("");
+                    };
+                    return button;
+                }),
+            );
         }
-        select.title = select.value;
-        select.onchange = () => {
-            select.title = select.value;
-            const current = new URL(location.href);
-            current.searchParams.set(select.id, select.value);
-            history.replaceState(null, "", current);
-            loadCompiler();
+        input.onfocus = () => input.select();
+        input.oninput = () => {
+            input.setCustomValidity("");
+            suggest();
         };
+        suggest();
+        form.addEventListener("toggle", async (event) => {
+            if (event.newState !== "open") return;
+            try {
+                const response = await fetch(`https://data.jsdelivr.com/v1/package/npm/${name}`);
+                const listing = await response.json();
+                for (const version of listing.versions) {
+                    if (id === "generator") {
+                        const pr = version.match(/--canary\.(\d+)/)?.[1];
+                        if (
+                            pr
+                                ? Number(pr) < 2622
+                                : parseInt(version, 10) < 3 || /^3\.0\.0-(native|next\.[0-5]$)/.test(version)
+                        )
+                            continue;
+                    }
+                    versions.add(version);
+                }
+                suggest();
+            } catch {
+                // Exact versions still work if the registry is unavailable.
+            }
+        });
     }
+    form.addEventListener("beforetoggle", (event) => {
+        if (event.newState === "open") form.reset();
+    });
+    form.onsubmit = (event) => {
+        event.preventDefault();
+        const url = new URL(location.href);
+        for (const id of Object.keys(packages)) {
+            if (!exact.test($(id).value)) {
+                $(id).setCustomValidity("Enter an exact npm version, including the patch number.");
+                $(id).reportValidity();
+                return;
+            }
+            url.searchParams.set(id, $(id).value);
+        }
+        for (const id of Object.keys(packages)) $(id).defaultValue = $(id).value;
+        history.replaceState(null, "", url);
+        form.hidePopover();
+        loadCompiler();
+    };
+}
+
+async function start() {
+    setupVersions();
     loadCompiler();
     setupDivider();
 
