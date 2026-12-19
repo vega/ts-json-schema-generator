@@ -36,4 +36,4 @@ CodSpeed measures every PR against `next` and comments on it. Its benchmarks are
 2. Run `npm run bench` before changing anything and read the request counts first. They are exact. A change in the time of `vega-lite` below about 3% is noise, and so is a change in the time of a single fixture unless it is large.
 3. If the requests went up, the fixtures with more requests show which types are affected. Look for new checker, symbol and type calls in `git diff origin/next -- src factory`.
 4. If the requests are equal, run `npm run bench -- --profile --workload vega-lite` and compare `base.profile.txt` with `head.profile.txt` in the newest folder of `bench/results`.
-5. Put the numbers of before and after in the PR.
+5. Put the numbers of before and after in a PR artifact.
