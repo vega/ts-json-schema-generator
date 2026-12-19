@@ -1,7 +1,7 @@
 :root {
     color-scheme: dark;
     --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-    --line: #242d61;
+    --line: #20294e;
     --muted: #a2afd6;
     --blue: #74cbff;
     --paper: #080d2c;
@@ -11,7 +11,7 @@ body {
     margin: 0;
     height: 100dvh;
     display: grid;
-    grid-template: 56px minmax(0, 1fr) 30px / minmax(0, 1fr);
+    grid-template: 48px minmax(0, 1fr) 30px / minmax(0, 1fr);
     font:
         13px system-ui,
         sans-serif;
@@ -33,26 +33,51 @@ button,
 header,
 footer,
 .tabs {
-    background: #0e1540;
+    background: #0c1234;
     border-bottom: 1px solid var(--line);
     padding: 0 18px;
 }
 header {
-    background: linear-gradient(105deg, #14296a, #101a52 36%, #101747);
-}
-h1 {
-    font-size: 16px;
-    letter-spacing: -0.45px;
-    font-weight: 620;
-    margin: 0 auto 0 3px;
-}
-header {
+    gap: 4px;
+    padding-left: 12px;
     white-space: nowrap;
+    background: #0e1539;
+    z-index: 3;
+}
+header img,
+#overlay::before {
+    mask-image: radial-gradient(circle, black 40%, transparent 71%);
+    mix-blend-mode: screen;
 }
 h1 {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--muted);
+    margin: 0 auto 0 4px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+h1 span {
+    font-weight: 600;
+    color: #eef2ff;
+    letter-spacing: -0.2px;
+}
+h1 span::after {
+    content: "/";
+    color: #58658e;
+    font-weight: 400;
+    margin: 0 6px 0 10px;
+}
+header :is(#versions-button, #options-button, #share) {
+    padding: 7px 9px;
+    font-size: 12.5px;
+    font-weight: 450;
+    gap: 6px;
+    color: #c0cae8;
+}
+header :is(#versions-button, #options-button, #share):hover {
+    color: #fff;
 }
 #versions {
     inset: auto;
@@ -128,17 +153,10 @@ a:hover,
     color: var(--blue);
 }
 .github {
-    padding-left: 17px;
-    border-left: 1px solid #41444d;
-    margin-left: 9px;
-}
-#share {
-    background: #93d6ff;
-    color: #091748;
-    font-weight: 600;
-}
-#share:hover {
-    background: #bfd5ff;
+    color: var(--muted);
+    padding-left: 14px;
+    border-left: 1px solid #30395e;
+    margin-left: 4px;
 }
 main {
     --ratio: 50%;
@@ -175,7 +193,7 @@ span.tab {
 }
 .tab[aria-pressed="true"] {
     box-shadow:
-        inset 0 2px var(--blue),
+        inset 0 1px #709ad9,
         0 1px var(--paper);
 }
 .tab b {
@@ -262,10 +280,6 @@ footer {
     padding: 24px;
     overflow-wrap: anywhere;
 }
-header img,
-#overlay::before {
-    border-radius: 5px;
-}
 #overlay::before {
     content: "";
     display: block;
@@ -297,7 +311,8 @@ header img,
     overflow: auto;
     max-height: 45%;
     flex: none;
-    background: #291e23;
+    background: #191934;
+    border-bottom: 1px solid #45304d;
 }
 .problem {
     display: block;
@@ -322,7 +337,7 @@ header img,
     position: fixed;
     z-index: 30;
     right: 14px;
-    top: 49px;
+    top: 43px;
     box-sizing: border-box;
     width: min(458px, calc(100vw - 28px));
     max-height: calc(100dvh - 65px);
@@ -399,7 +414,6 @@ header img,
     #divider {
         pointer-events: none;
     }
-    #version,
     .github {
         display: none;
     }
@@ -416,9 +430,17 @@ header img,
         padding-inline: 8px;
     }
 }
-@media (max-width: 410px) {
-    header img,
+@media (max-width: 620px) {
+    h1 span,
     header button svg {
+        display: none;
+    }
+    header :is(#versions-button, #options-button, #share) {
+        padding-inline: 5px;
+    }
+}
+@media (max-width: 365px) {
+    header img {
         display: none;
     }
 }

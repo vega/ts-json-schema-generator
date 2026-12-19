@@ -65,7 +65,11 @@ const OPTIONS = [
     { key: "additionalProperties", value: false, hint: "Allow additional properties on objects." },
     { key: "markdownDescription", value: false, hint: "Add a markdownDescription next to every description." },
     { key: "fullDescription", value: false, hint: "Add the whole JSDoc comment as fullDescription." },
-    { key: "skipTypeCheck", value: false, hint: "Do not report type errors before the schema is generated." },
+    {
+        key: "skipTypeCheck",
+        value: false,
+        hint: "Skip TypeScript diagnostics. The generator still needs to resolve every type used in the schema.",
+    },
     { key: "minify", value: false, hint: "Write the schema without whitespace." },
     { key: "schemaId", text: "https://example.com/schema.json", hint: "The $id of the schema." },
     {
@@ -259,11 +263,12 @@ function showProblems(problems) {
         text.className = "problem-text";
         text.textContent = problem.message;
 
+        const source = problem.code.startsWith("TSJ") ? "Generator" : "TypeScript";
         if (problem.code) {
             const code = document.createElement("span");
             code.className = "problem-code";
-            code.textContent = `  ${problem.code}`;
-            text.append(code);
+            code.textContent = ` · ${source} ${problem.code}`;
+            where.append(code);
         }
 
         item.append(where, text);
@@ -275,7 +280,7 @@ function showProblems(problems) {
                 severity: monaco.MarkerSeverity.Error,
                 message: problem.message,
                 code: problem.code,
-                source: "ts-json-schema-generator",
+                source,
                 startLineNumber: problem.start.line + 1,
                 startColumn: problem.start.character + 1,
                 endLineNumber: end.line + 1,
