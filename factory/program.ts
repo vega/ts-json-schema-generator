@@ -1,5 +1,5 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
+import type * as NodeFs from "node:fs";
+import type * as NodePath from "node:path";
 import normalize from "normalize-path";
 import {
     API,
@@ -13,6 +13,25 @@ import {
 } from "typescript/sync";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { BuildError } from "../src/Error/Errors.js";
+import { getNodeProcess } from "../src/Utils/nodeProcess.js";
+
+/**
+ * Loaded on first use instead of imported, so that this module can be bundled for a browser. Paths and tsconfig files
+ * are read from the file system, so only a program that is passed as `tsProgram` works there.
+ */
+function getNodeModules(): { fs: typeof NodeFs; path: typeof NodePath } {
+    const node = getNodeProcess();
+
+    if (!node) {
+        throw new BuildError({
+            messageText:
+                "Source files and tsconfig files can only be read from the file system in Node.js. " +
+                "Create the program yourself and pass it as `tsProgram` instead.",
+        });
+    }
+
+    return { fs: node.getBuiltinModule("node:fs"), path: node.getBuiltinModule("node:path") };
+}
 
 let defaultApi: API | undefined;
 
@@ -45,6 +64,7 @@ export function closeDefaultApi(): void {
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
+    const { fs, path } = getNodeModules();
     configFile = path.resolve(configFile);
 
     if (!fs.existsSync(configFile)) {
@@ -110,6 +130,7 @@ function getTsConfig(
  * on the command line, a type name that is not behind `--type`.
  */
 function getRootNamesFromPath(patterns: string | string[]): string[] {
+    const { fs, path } = getNodeModules();
     const rootNames = [patterns].flat().flatMap((pattern) => {
         const rootName = normalize(path.resolve(pattern));
         // The name of a file can have characters that are special in a glob, like `[id].ts`.

@@ -77,6 +77,30 @@ export default tseslint.config(
         },
     },
     {
+        // The library also runs in a browser, so it only reaches Node.js through `getNodeProcess`. The CLI is not
+        // part of the library.
+        files: ["index.ts", "src/**/*.ts", "factory/**/*.ts"],
+        ignores: ["src/Cli/**"],
+        rules: {
+            "no-restricted-globals": [
+                "error",
+                { name: "process", message: "A browser has no `process`. Use `getNodeProcess()`." },
+            ],
+            "@typescript-eslint/no-restricted-imports": [
+                "error",
+                {
+                    patterns: [
+                        {
+                            regex: "^node:",
+                            allowTypeImports: true,
+                            message: "A browser cannot import it. Use `getNodeProcess()?.getBuiltinModule()`.",
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
         files: ["*.js"],
         ...tseslint.configs.disableTypeChecked,
     },

@@ -6,6 +6,7 @@ import {
     formatDiagnosticsWithColorAndContext,
     type Diagnostic,
 } from "typescript/sync";
+import { getNodeProcess } from "../Utils/nodeProcess.js";
 
 export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> & {
     messageText: string;
@@ -77,7 +78,7 @@ export abstract class BaseError extends Error {
         }
     }
 
-    format(isTTY = process.env.TTY || process.stdout.isTTY): string {
+    format(isTTY = getNodeProcess()?.env.TTY || getNodeProcess()?.stdout.isTTY): string {
         const formatter = isTTY ? formatDiagnosticsWithColorAndContext : formatDiagnostics;
         const host = {
             getCanonicalFileName: (fileName: string) => fileName,
