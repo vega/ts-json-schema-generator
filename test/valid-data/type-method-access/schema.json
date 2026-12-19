@@ -1,0 +1,88 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "classMethod": {
+          "additionalProperties": false,
+          "properties": {
+            "host": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "host"
+          ],
+          "type": "object"
+        },
+        "genericMethod": {
+          "type": "number"
+        },
+        "indexSignatureMethod": {
+          "type": "string"
+        },
+        "interfaceMethod": {
+          "type": "boolean"
+        },
+        "method": {
+          "$comment": "(port: number) => boolean",
+          "properties": {
+            "namedArgs": {
+              "additionalProperties": false,
+              "properties": {
+                "port": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "port"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "typeofMethod": {
+          "$comment": "(...values: number[]) => number",
+          "properties": {
+            "namedArgs": {
+              "additionalProperties": false,
+              "properties": {
+                "values": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "values"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "typeofMethodSignature": {
+          "type": "number"
+        },
+        "typeofStaticMethod": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interfaceMethod",
+        "classMethod",
+        "indexSignatureMethod",
+        "genericMethod",
+        "typeofMethodSignature",
+        "typeofStaticMethod",
+        "method",
+        "typeofMethod"
+      ],
+      "type": "object"
+    }
+  }
+}

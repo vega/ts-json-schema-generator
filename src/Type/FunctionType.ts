@@ -15,7 +15,13 @@ export class FunctionType extends BaseType {
      * (for example, `wrap: () => Box<T[]>` inside `Box<T>`).
      */
     constructor(
-        node?: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,
+        node?:
+            | ts.FunctionTypeNode
+            | ts.FunctionExpression
+            | ts.FunctionDeclaration
+            | ts.ArrowFunction
+            | ts.MethodSignatureDeclaration
+            | ts.MethodDeclaration,
         protected namedArguments?: ObjectType,
         returnType?: BaseType | (() => BaseType | undefined),
         comment?: string,
