@@ -1,10 +1,25 @@
-import { existsSync, globSync } from "node:fs";
-import { resolve } from "node:path";
 import normalize from "normalize-path";
 import { API, ModuleKind, ScriptTarget, sortAndDeduplicateDiagnostics } from "typescript/sync";
 import type { CompilerOptions, ParsedCommandLine, Program, RawCompilerOptions } from "typescript/sync";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { BuildError } from "../src/Error/Errors.js";
+import { nodeFs, nodePath } from "../src/Utils/node.js";
+
+/**
+ * Paths and tsconfig files are read from the file system, so only a program that is passed as `tsProgram` works
+ * without Node.js, like in a browser.
+ */
+function getFileSystem(): { fs: NonNullable<typeof nodeFs>; path: NonNullable<typeof nodePath> } {
+    if (!nodeFs || !nodePath) {
+        throw new BuildError({
+            messageText:
+                "Source files and tsconfig files can only be read from the file system in Node.js. " +
+                "Create the program yourself and pass it as `tsProgram` instead.",
+        });
+    }
+
+    return { fs: nodeFs, path: nodePath };
+}
 
 let defaultApi: API | undefined;
 
@@ -37,9 +52,10 @@ export function closeDefaultApi(): void {
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
-    configFile = resolve(configFile);
+    const { fs, path } = getFileSystem();
+    configFile = path.resolve(configFile);
 
-    if (!existsSync(configFile)) {
+    if (!fs.existsSync(configFile)) {
         throw new BuildError({
             messageText: `Cannot read config file "${configFile}"`,
         });
@@ -102,10 +118,11 @@ function getTsConfig(
  * on the command line, a type name that is not behind `--type`.
  */
 function getRootNamesFromPath(patterns: string | string[]): string[] {
+    const { fs, path } = getFileSystem();
     const rootNames = [patterns].flat().flatMap((pattern) => {
-        const rootName = normalize(resolve(pattern));
+        const rootName = normalize(path.resolve(pattern));
         // The name of a file can have characters that are special in a glob, like `[id].ts`.
-        const matches = existsSync(rootName) ? [rootName] : globSync(rootName).map((match) => normalize(match));
+        const matches = fs.existsSync(rootName) ? [rootName] : fs.globSync(rootName).map((match) => normalize(match));
 
         // An empty path would resolve to the working directory.
         if (!pattern || !matches.length) {

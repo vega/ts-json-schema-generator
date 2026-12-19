@@ -4,7 +4,7 @@
     "dist": true
   },
   "files.trimTrailingWhitespace": true,
-  "typescript.tsdk": "node_modules/typescript/lib",
+  "js/ts.tsdk.path": "./node_modules/typescript",
   "files.insertFinalNewline": true,
   "editor.tabSize": 4,
   "editor.defaultFormatter": "oxc.oxc-vscode",

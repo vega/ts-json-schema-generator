@@ -61,7 +61,7 @@
     "normalize-path": "^3.0.0",
     "safe-stable-stringify": "^2.5.0",
     "tslib": "^2.8.1",
-    "typescript": "^7.1.1-rc"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@auto-it/conventional-commits": "^11.3.6",
@@ -69,11 +69,13 @@
     "@cloudflare/oxlint-config": "^0.3.0",
     "@types/node": "^26.0.1",
     "@types/normalize-path": "^3.0.2",
+    "@typescript/typescript-wasip1-wasm": "7.1.1-rc",
     "ajv": "^8.18.0",
     "ajv-formats": "^3.0.1",
     "auto": "^11.3.6",
     "c8": "^11.0.0",
     "cross-env": "^10.1.0",
+    "esbuild": "^0.28.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
     "try": "^1.0.3",

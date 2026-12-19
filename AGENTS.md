@@ -1,12 +1,20 @@
 # Pull requests
 
-- Branch from `next` and target `next`. Only release PRs go from `next` to `stable`, using a merge commit.
-- Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`. Use `feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `ci` or `perf`.
-- For PRs into `next`, the Conventional Commit title becomes the squash commit subject. Use `!` if existing input produces a different schema or the change breaks public API compatibility.
-- Use `.github/pull_request_template.md` for the PR description.
-- Every PR opened by an AI agent MUST disclose the agent and exact model in the description, even for minor changes (e.g. `Claude Code / Claude Opus 4.1` or `Codex / GPT-6`). Never omit, guess or misrepresent this information.
+- Branch from `next` and target `next`. Only releases target `stable`.
+- Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`.
+- Use Conventional Commit titles. Add `!` when existing input produces a different schema or the change breaks public API compatibility.
+
+## PR descriptions
+
+- Follow `.github/pull_request_template.md`.
+- Keep descriptions under 100 words. Prefer one or two sentences.
+- Explain what changes and why. Link relevant issues.
+- Skip headings, checklists, test results, implementation walkthroughs and file-by-file summaries.
+- Mention breaking changes, migration steps and required maintainer actions when applicable.
+- Put detailed analysis, benchmarks and investigation notes in PR artifacts.
+- Every PR written or opened by an AI agent MUST end with a single line naming each agent and exact model used, even for minor edits (e.g. `AI: OpenCode / Claude Opus 4.1`). Never omit, guess or misrepresent this information.
 
 ## Schema fixtures
 
 Run a single fixture with `npx tsx --test test/valid-data/<name>/index.test.ts`.
-Regenerate `schema.json` with `npm run test:update` instead of editing it by hand. Check the diff for unrelated changes to other fixtures and the README's CLI usage.
+Regenerate `schema.json` with `npm run test:update`. Check for unintended changes to other fixtures and the README's CLI usage.

@@ -60,5 +60,39 @@ export default defineConfig({
                 "no-console": "off",
             },
         },
+        {
+            // The DOM ignores what an event listener returns, so the listeners of the playground can be async.
+            files: ["playground/**"],
+            rules: {
+                "typescript/no-misused-promises": ["error", { checksVoidReturn: { arguments: false } }],
+            },
+        },
+        {
+            // The library also runs in a browser, so it only reaches Node.js through `src/Utils/node.ts`. The CLI is
+            // not part of the library.
+            files: ["index.ts", "src/**/*.ts", "factory/**/*.ts"],
+            excludeFiles: ["src/Cli/**"],
+            rules: {
+                "no-restricted-globals": [
+                    "error",
+                    {
+                        name: "process",
+                        message: "A browser has no `process`. Use `nodeProcess` of `src/Utils/node.ts`.",
+                    },
+                ],
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        patterns: [
+                            {
+                                regex: "^node:",
+                                allowTypeImports: true,
+                                message: "A browser cannot import it. Add it to `src/Utils/node.ts`.",
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
     ],
 });
