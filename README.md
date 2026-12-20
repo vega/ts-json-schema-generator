@@ -119,16 +119,18 @@ import fs from "node:fs";
 const config: Config = {
     path: "path/to/source/file",
     tsconfig: "path/to/tsconfig.json",
-    type: "*", // Or <type-name> if you want to generate schema for that one type only
 };
 
-const outputPath = "path/to/output/file";
-
-// Releases the program in the compiler process at the end of the scope.
+// Every generator creates its own program, so all types share one.
+// It releases the program in the compiler process at the end of the scope.
 using generator = createGenerator(config);
-const schema = generator.createSchema(config.type);
-const schemaString = JSON.stringify(schema, null, 2);
-fs.writeFileSync(outputPath, schemaString);
+
+// Or "*" for one schema with all types.
+for (const type of ["Order", "Customer"]) {
+    const schema = generator.createSchema(type);
+    const schemaString = JSON.stringify(schema, null, 2);
+    fs.writeFileSync(`path/to/output/${type}.json`, schemaString);
+}
 ```
 
 Run it with `npx tsx main.ts`.
