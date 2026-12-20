@@ -139,11 +139,15 @@ export class TypeLiteralNodeParser implements SubNodeParser {
 
         try {
             return propertyName.getText();
-        } catch {
+        } catch (error) {
             // When propertyName was programmatically created, it doesn't have a source file.
             // Then, getText() will throw an error. But, for programmatically created nodes,
             // `text` is available.
-            return (propertyName as ts.Identifier | ts.StringLiteral).text;
+            if (ts.isComputedPropertyName(propertyName)) {
+                // Not reached: the symbol lookup above already throws for a programmatically created node.
+                throw error;
+            }
+            return propertyName.text;
         }
     }
 }

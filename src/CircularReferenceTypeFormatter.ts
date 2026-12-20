@@ -13,8 +13,9 @@ export class CircularReferenceTypeFormatter implements SubTypeFormatter {
         return this.childTypeFormatter.supportsType(type);
     }
     public getDefinition(type: BaseType): Definition {
-        if (this.definition.has(type)) {
-            return this.definition.get(type)!;
+        const cached = this.definition.get(type);
+        if (cached !== undefined) {
+            return cached;
         }
 
         const definition: Definition = {};
@@ -23,8 +24,9 @@ export class CircularReferenceTypeFormatter implements SubTypeFormatter {
         return definition;
     }
     public getChildren(type: BaseType): BaseType[] {
-        if (this.children.has(type)) {
-            return this.children.get(type)!;
+        const cached = this.children.get(type);
+        if (cached !== undefined) {
+            return cached;
         }
 
         const children: BaseType[] = [];

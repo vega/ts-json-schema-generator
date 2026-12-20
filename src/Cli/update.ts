@@ -78,7 +78,7 @@ export function notifyUpdate(current: string): void {
             const content: unknown = JSON.parse(readFileSync(file, "utf8"));
 
             if (typeof content === "object" && content !== null) {
-                cache = content as Cache;
+                cache = content;
             }
         } catch {
             // First run.

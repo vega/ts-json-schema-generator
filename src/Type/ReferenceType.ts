@@ -9,7 +9,7 @@ export class ReferenceType extends BaseType {
     private name: string | null = null;
 
     public getId(): string {
-        if (this.id == null) {
+        if (this.id === null || this.id === undefined) {
             throw new JsonTypeError("Reference type ID not set yet", this);
         }
 
@@ -21,7 +21,7 @@ export class ReferenceType extends BaseType {
     }
 
     public getName(): string {
-        if (this.name == null) {
+        if (this.name === null || this.name === undefined) {
             throw new JsonTypeError("Reference type name not set yet", this);
         }
 
@@ -33,7 +33,7 @@ export class ReferenceType extends BaseType {
     }
 
     public getType(): BaseType {
-        if (this.type == null) {
+        if (this.type === null || this.type === undefined) {
             throw new JsonTypeError("Reference type not set yet", this);
         }
 
@@ -41,7 +41,7 @@ export class ReferenceType extends BaseType {
     }
 
     public hasType(): boolean {
-        return this.type != null;
+        return this.type !== null && this.type !== undefined;
     }
 
     public setType(type: BaseType): void {

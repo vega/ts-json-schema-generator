@@ -369,7 +369,9 @@ function loadCompiler() {
     $("overlay-detail").textContent = "";
     $("progress").hidden = true;
     $("meta").textContent = "";
-    if (inputEditor) showProblems([]);
+    if (inputEditor) {
+        showProblems([]);
+    }
     setStatus("loading", "Starting");
     worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
     worker.onmessage = onMessage;
@@ -446,14 +448,15 @@ function createOption(option) {
     return row;
 }
 
+function group(options) {
+    const grid = document.createElement("div");
+    grid.className = "options-grid";
+    grid.append(...options.map(createOption));
+    return grid;
+}
+
 function renderOptions() {
     const panel = $("options");
-    const group = (options) => {
-        const grid = document.createElement("div");
-        grid.className = "options-grid";
-        grid.append(...options.map(createOption));
-        return grid;
-    };
 
     const foot = document.createElement("div");
     foot.className = "options-foot";
@@ -528,7 +531,7 @@ function setupHeader() {
     $("share").addEventListener("click", async () => {
         const url = new URL(location.href);
         url.hash = await encodeState();
-        copy($("share"), url.href);
+        await copy($("share"), url.href);
     });
     $("copy").addEventListener("click", () => copy($("copy"), models.schema.getValue()));
 }
@@ -539,7 +542,7 @@ function setupDivider() {
     const split = $("split");
     const divider = $("divider");
     const setRatio = (ratio) => split.style.setProperty("--ratio", `${Math.min(80, Math.max(20, ratio))}%`);
-    const getRatio = () => parseFloat(getComputedStyle(split).getPropertyValue("--ratio"));
+    const getRatio = () => Number.parseFloat(getComputedStyle(split).getPropertyValue("--ratio"));
 
     divider.addEventListener("pointerdown", (event) => {
         divider.setPointerCapture(event.pointerId);
@@ -730,7 +733,9 @@ function setupVersions() {
         const input = $(id);
         const versions = new Set([input.defaultValue]);
         const requested = url.searchParams.get(id);
-        if (exact.test(requested)) input.defaultValue = requested;
+        if (exact.test(requested)) {
+            input.defaultValue = requested;
+        }
         url.searchParams.set(id, input.defaultValue);
         function suggest() {
             const query = input.value === input.defaultValue ? "" : input.value;
@@ -755,9 +760,13 @@ function setupVersions() {
         };
         let loaded = false;
         form.addEventListener("toggle", async (event) => {
-            if (event.newState !== "open") return;
+            if (event.newState !== "open") {
+                return;
+            }
             suggest();
-            if (loaded) return;
+            if (loaded) {
+                return;
+            }
             loaded = true;
             try {
                 const response = await fetch(`https://data.jsdelivr.com/v1/package/npm/${name}`);
@@ -768,9 +777,10 @@ function setupVersions() {
                         if (
                             pr
                                 ? Number(pr) < 2622
-                                : parseInt(version, 10) < 3 || /^3\.0\.0-(native|next\.[0-5]$)/.test(version)
-                        )
+                                : Number.parseInt(version, 10) < 3 || /^3\.0\.0-(native|next\.[0-5]$)/.test(version)
+                        ) {
                             continue;
+                        }
                     }
                     versions.add(version);
                 }
@@ -784,23 +794,29 @@ function setupVersions() {
     // Pin even the defaults so copying the address reproduces the same schema after an upgrade.
     history.replaceState(null, "", url);
     form.addEventListener("beforetoggle", (event) => {
-        if (event.newState !== "open") return;
+        if (event.newState !== "open") {
+            return;
+        }
         form.reset();
-        for (const id of Object.keys(packages)) $(id).setCustomValidity("");
+        for (const id of Object.keys(packages)) {
+            $(id).setCustomValidity("");
+        }
     });
     form.onsubmit = (event) => {
         event.preventDefault();
-        const url = new URL(location.href);
+        const submitted = new URL(location.href);
         for (const id of Object.keys(packages)) {
             if (!exact.test($(id).value)) {
                 $(id).setCustomValidity("Enter an exact npm version, including the patch number.");
                 $(id).reportValidity();
                 return;
             }
-            url.searchParams.set(id, $(id).value);
+            submitted.searchParams.set(id, $(id).value);
         }
-        for (const id of Object.keys(packages)) $(id).defaultValue = $(id).value;
-        history.replaceState(null, "", url);
+        for (const id of Object.keys(packages)) {
+            $(id).defaultValue = $(id).value;
+        }
+        history.replaceState(null, "", submitted);
         form.hidePopover();
         loadCompiler();
     };
@@ -825,4 +841,4 @@ async function start() {
     run();
 }
 
-start();
+void start();

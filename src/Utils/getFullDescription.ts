@@ -34,7 +34,7 @@ function getTextWithoutStars(inputText: string) {
 
             const textStartPos = trimmedLine[1] === " " ? 2 : 1;
 
-            return trimmedLine.substring(textStartPos);
+            return trimmedLine.slice(textStartPos);
         })
         .join("\n");
 }

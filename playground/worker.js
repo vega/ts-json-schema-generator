@@ -42,11 +42,12 @@ async function loadGenerator(version, typescript) {
     // Workers don't support import maps. Resolve jsDelivr's root-relative imports before loading the
     // module from a blob, keeping the compiler client on the same version as the WASM binary.
     const source = await response.text();
-    if (!source.includes("/npm/typescript@") || !source.includes("/sync/+esm"))
+    if (!source.includes("/npm/typescript@") || !source.includes("/sync/+esm")) {
         throw new Error("Unexpected generator bundle");
+    }
     const code = source
         .replaceAll('"/npm/', `"${CDN}/`)
-        .replace(/\/npm\/typescript@[^/"]+\//g, `/npm/typescript@${typescript}/`);
+        .replaceAll(/\/npm\/typescript@[^/"]+\//g, `/npm/typescript@${typescript}/`);
     const moduleUrl = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
     try {
         return await import(moduleUrl);
@@ -116,7 +117,9 @@ async function loadWasm(version) {
         new Response(response.body.pipeThrough(progress), { headers: { "content-type": "application/wasm" } }),
     );
     // A quota error should not prevent a session from starting.
-    if (cache) await cache.put(url, copy).catch(() => {});
+    if (cache) {
+        await cache.put(url, copy).catch(() => {});
+    }
     return module;
 }
 

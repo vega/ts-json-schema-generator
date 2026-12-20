@@ -43,10 +43,6 @@ export class IntersectionTypeFormatter implements SubTypeFormatter {
     }
 
     public getChildren(type: IntersectionType): BaseType[] {
-        return uniqueArray(
-            type
-                .getTypes()
-                .reduce((result: BaseType[], item) => [...result, ...this.childTypeFormatter.getChildren(item)], []),
-        );
+        return uniqueArray(type.getTypes().flatMap((item) => this.childTypeFormatter.getChildren(item)));
     }
 }

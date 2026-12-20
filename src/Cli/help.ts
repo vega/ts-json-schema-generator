@@ -27,11 +27,14 @@ function describe(option: CliOption): string {
     return `${option.description} (choices: ${choices}, default: "${option.default}")`;
 }
 
+function heading(text: string): string {
+    return styleText("bold", text);
+}
+
 export function help(): string {
     const rows = Object.entries<CliOption>(options).map(([name, option]) => [label(name, option), describe(option)]);
     const width = Math.max(...rows.map(([left]) => left.length));
     const flags = rows.map(([left, right]) => `  ${left.padEnd(width)}  ${right}`);
-    const heading = (text: string) => styleText("bold", text);
 
     return [
         "Generate JSON schema from your Typescript sources",

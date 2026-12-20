@@ -78,6 +78,7 @@ it("generates a schema in a browser with the WebAssembly build of the compiler",
             }`,
     };
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The function is compiled from the bundle, so only its source says what it takes.
     const load = vm.compileFunction(bundle, ["module"]) as (module: { exports: { generate?: Generate } }) => void;
 
     const { schema, missingType } = withoutNodeProcess(() => {

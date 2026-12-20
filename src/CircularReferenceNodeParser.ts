@@ -15,8 +15,9 @@ export class CircularReferenceNodeParser implements SubNodeParser {
     }
     public createType(node: ts.Node, context: Context): BaseType {
         const key = getKey(node, context);
-        if (this.circular.has(key)) {
-            return this.circular.get(key)!;
+        const circular = this.circular.get(key);
+        if (circular !== undefined) {
+            return circular;
         }
 
         const reference = new ReferenceType();

@@ -1,9 +1,6 @@
 import * as ts from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
-import type { ArrayType } from "../Type/ArrayType.js";
-import type { InferType } from "../Type/InferType.js";
-import type { TupleType } from "../Type/TupleType.js";
 import { RestType } from "../Type/RestType.js";
 
 /**
@@ -18,8 +15,6 @@ export class SpreadElementNodeParser implements SubNodeParser {
     }
 
     createType(node: ts.SpreadElement, context: Context) {
-        const inner = this.childNodeParser.createType(node.expression, context) as ArrayType | InferType | TupleType;
-
-        return new RestType(inner);
+        return new RestType(this.childNodeParser.createType(node.expression, context));
     }
 }

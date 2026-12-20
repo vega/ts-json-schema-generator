@@ -41,9 +41,7 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     type = derefType(type);
 
     if (type instanceof IntersectionType) {
-        return uniqueLiterals(
-            type.getTypes().reduce((result: LiteralType[], subType) => [...result, ...getTypeKeys(subType)], []),
-        );
+        return uniqueLiterals(type.getTypes().flatMap((subType) => getTypeKeys(subType)));
     }
 
     if (type instanceof UnionType) {
@@ -58,14 +56,10 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     }
     if (type instanceof ObjectType) {
         const objectProperties = type.getProperties().map((it) => new LiteralType(it.getName()));
-        return uniqueLiterals(
-            type
-                .getBaseTypes()
-                .reduce(
-                    (result: LiteralType[], parentType) => [...result, ...getTypeKeys(parentType)],
-                    objectProperties,
-                ),
-        );
+        return uniqueLiterals([
+            ...objectProperties,
+            ...type.getBaseTypes().flatMap((parentType) => getTypeKeys(parentType)),
+        ]);
     }
 
     return [];
@@ -93,7 +87,7 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         subTypes = uniqueTypeArray(subTypes);
         let returnType: BaseType | undefined = undefined;
 
-        if (subTypes.length == 1) {
+        if (subTypes.length === 1) {
             return firstType;
         } else if (subTypes.length > 1) {
             if (type instanceof UnionType) {
