@@ -1,0 +1,47 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "LeadingRest": {
+      "items": {
+        "type": [
+          "string",
+          "number"
+        ]
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "MiddleRest": {
+      "additionalItems": {
+        "type": [
+          "number",
+          "boolean"
+        ]
+      },
+      "items": [
+        {
+          "type": "string"
+        }
+      ],
+      "minItems": 2,
+      "type": "array"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "leading": {
+          "$ref": "#/definitions/LeadingRest"
+        },
+        "middle": {
+          "$ref": "#/definitions/MiddleRest"
+        }
+      },
+      "required": [
+        "middle",
+        "leading"
+      ],
+      "type": "object"
+    }
+  }
+}

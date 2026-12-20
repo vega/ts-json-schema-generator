@@ -5,10 +5,28 @@ import type { BaseType } from "../Type/BaseType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { RestType } from "../Type/RestType.js";
 import { TupleType } from "../Type/TupleType.js";
+import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 import { notNever } from "../Utils/notNever.js";
 import { uniqueArray } from "../Utils/uniqueArray.js";
+import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
+
+function collectRestElementTypes(restType: RestType): BaseType[] {
+    const inner = derefType(restType.getType());
+    if (inner instanceof ArrayType) {
+        return [inner.getItem()];
+    }
+    if (inner instanceof TupleType) {
+        return inner.getTypes().flatMap((t) => {
+            if (t instanceof RestType) {
+                return collectRestElementTypes(t);
+            }
+            return t instanceof OptionalType ? [t.getType()] : [t];
+        });
+    }
+    return [restType.getType()];
+}
 
 function getRestAdditionalItems(
     restType: RestType,
@@ -75,6 +93,43 @@ export class TupleTypeFormatter implements SubTypeFormatter {
                 items: this.childTypeFormatter.getDefinition(firstItemType),
                 minItems: requiredElements.length,
                 ...(restType ? {} : { maxItems: requiredElements.length + optionalElements.length }),
+            };
+        }
+
+        // In JSON Schema Draft-07, tuple `items` + `additionalItems` can only place a rest element at the end.
+        // When a rest element is followed by other elements (e.g. `[string, ...number[], boolean]`),
+        // keep fixed prefix positions in `items` and allow the rest + trailing types for remaining positions.
+        const restIndex = subTypes.findIndex((t) => t instanceof RestType);
+        if (restIndex !== -1 && restIndex < subTypes.length - 1) {
+            const prefixTypes = subTypes.slice(0, restIndex);
+            const prefixRequired = prefixTypes.filter((t) => !(t instanceof OptionalType));
+            const prefixOptional = prefixTypes.filter((t): t is OptionalType => t instanceof OptionalType);
+            const prefixDefinitions = prefixRequired
+                .concat(prefixOptional)
+                .map((item) => this.childTypeFormatter.getDefinition(item));
+
+            const tailTypes = subTypes.slice(restIndex);
+            const tailRequiredCount = tailTypes.filter(
+                (t) => !(t instanceof OptionalType) && !(t instanceof RestType),
+            ).length;
+            const tailItemTypes = uniqueTypeArray(
+                tailTypes.flatMap((t) => {
+                    if (t instanceof RestType) {
+                        return collectRestElementTypes(t);
+                    }
+                    return t instanceof OptionalType ? [t.getType()] : [t];
+                }),
+            );
+            const tailItemType = tailItemTypes.length === 1 ? tailItemTypes[0] : new UnionType(tailItemTypes);
+            const tailSchema = this.childTypeFormatter.getDefinition(tailItemType);
+            const minItems = prefixRequired.length + tailRequiredCount;
+
+            return {
+                type: "array",
+                minItems,
+                ...(prefixDefinitions.length > 0
+                    ? { items: prefixDefinitions, additionalItems: tailSchema }
+                    : { items: tailSchema }),
             };
         }
 
