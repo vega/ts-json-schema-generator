@@ -59,16 +59,15 @@ export function getDefaultApi(compiler?: string): API {
  * Programs that were created from the shared sessions cannot be used afterwards.
  */
 export function closeDefaultApi(): void {
-    const apis = [...defaultApis.values()];
-    defaultApis.clear();
-
-    for (const api of apis) {
+    for (const api of defaultApis.values()) {
         try {
             api.close();
         } catch {
             // The compiler process is already gone.
         }
     }
+
+    defaultApis.clear();
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
