@@ -131,7 +131,7 @@ const schemaString = JSON.stringify(schema, null, 2);
 fs.writeFileSync(outputPath, schemaString);
 ```
 
-Run the schema generator via `node main.ts` on Node.js 24, or compile it with TypeScript first.
+Run the schema generator via `npx tsx main.ts`, or compile it with TypeScript first. Node.js 24 also runs `node main.ts` directly in an ES module project.
 
 The generator holds a program in the TypeScript compiler process until it is disposed, which [`using`](https://github.com/tc39/proposal-explicit-resource-management) does at the end of its scope. JavaScript on Node.js 22 has no `using`, so call `generator.dispose()` in a `finally` block there. `createGenerator` disposes only the program that it created. A program passed as `tsProgram`, or to `new SchemaGenerator`, stays with its owner unless `ownsProgram` (the fifth constructor argument) is `true`.
 
