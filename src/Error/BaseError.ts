@@ -4,8 +4,8 @@ import {
     flattenDiagnosticMessage,
     formatDiagnostics,
     formatDiagnosticsWithColorAndContext,
+    type Diagnostic,
 } from "typescript/sync";
-import type { Diagnostic } from "typescript/sync";
 import { nodeProcess } from "../Utils/node.js";
 
 export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> & {

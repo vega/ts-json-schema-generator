@@ -1,7 +1,6 @@
 import * as ts from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
-import { isRemoteNode } from "typescript/sync";
-import type { Checker, Symbol as TsSymbol } from "typescript/sync";
+import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
 import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
 import { symbolAtNode } from "./symbolAtNode.js";
 import { getDeclarations } from "./symbolDeclarations.js";

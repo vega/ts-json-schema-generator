@@ -1,6 +1,14 @@
 import normalize from "normalize-path";
-import { API, ModuleKind, ScriptTarget, sortAndDeduplicateDiagnostics } from "typescript/sync";
-import type { CompilerOptions, ParsedCommandLine, Program, RawCompilerOptions } from "typescript/sync";
+import {
+    API,
+    ModuleKind,
+    ScriptTarget,
+    sortAndDeduplicateDiagnostics,
+    type CompilerOptions,
+    type ParsedCommandLine,
+    type Program,
+    type RawCompilerOptions,
+} from "typescript/sync";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { BuildError } from "../src/Error/Errors.js";
 import { nodeFs, nodePath } from "../src/Utils/node.js";

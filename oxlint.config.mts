@@ -22,6 +22,8 @@ export default defineConfig({
         "typescript/no-non-null-assertion": "off",
         // `ts.` is the usual way to reach the compiler API.
         "import/no-namespace": ["error", { ignore: ["typescript/*"] }],
+        // A type can be imported inline, next to the values of the same module.
+        "import/consistent-type-specifier-style": "off",
 
         // Rules of the ESLint setup that the preset does not have.
         "no-return-assign": "error",

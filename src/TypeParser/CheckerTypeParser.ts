@@ -1,18 +1,19 @@
 import * as ts from "typescript/ast";
-import { ElementFlags, SymbolFlags, TypeFlags } from "typescript/sync";
-import type {
-    Checker,
-    ObjectType as TsObjectType,
-    Signature,
-    Symbol as TsSymbol,
-    TupleTypeReference,
-    Type,
-    UnionType as TsUnionType,
+import {
+    ElementFlags,
+    SymbolFlags,
+    TypeFlags,
+    type Checker,
+    type ObjectType as TsObjectType,
+    type Signature,
+    type Symbol as TsSymbol,
+    type TupleTypeReference,
+    type Type,
+    type UnionType as TsUnionType,
 } from "typescript/sync";
 import type { FunctionOptions } from "../Config.js";
 import { UnknownNodeError } from "../Error/Errors.js";
-import { Context } from "../NodeParser.js";
-import type { NodeParser } from "../NodeParser.js";
+import { Context, type NodeParser } from "../NodeParser.js";
 import { createIndexedAccessType } from "../NodeParser/IndexedAccessTypeNodeParser.js";
 import { createIntersectionType } from "../NodeParser/IntersectionNodeParser.js";
 import { createKeyofType } from "../NodeParser/TypeOperatorNodeParser.js";
