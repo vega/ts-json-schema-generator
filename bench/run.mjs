@@ -27,7 +27,9 @@ function parseOptions() {
     const [base = "next", ...rest] = parsed.positionals;
     const runs = Number(parsed.values.runs);
     // The version becomes part of a command line that runs in a shell.
-    if (rest.length || !/^[\w.-]+$/.test(base) || !Number.isInteger(runs) || runs < 1) fail(usage);
+    if (rest.length || !/^[\w.-]+$/.test(base) || !Number.isInteger(runs) || runs < 1) {
+        fail(usage);
+    }
 
     return { base, runs, filter: parsed.values.filter };
 }
@@ -35,11 +37,14 @@ function parseOptions() {
 // npm is a .cmd file on Windows, which only a shell can start. The output goes to stderr, so that stdout has only the
 // report.
 function shell(command, cwd) {
-    if (spawnSync(command, { cwd, shell: true, stdio: ["ignore", 2, 2] }).status !== 0) fail(`"${command}" failed`);
+    if (spawnSync(command, { cwd, shell: true, stdio: ["ignore", 2, 2] }).status !== 0) {
+        fail(`"${command}" failed`);
+    }
 }
 
+const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
+
 function describe(dir, version) {
-    const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
     const typescript = createRequire(path.join(dir, "package.json")).resolve("typescript/package.json");
 
     return {
@@ -58,14 +63,26 @@ function measure(target, options) {
         stdio: ["ignore", "pipe", "inherit"],
     });
 
-    if (result.status !== 0) fail(`The runner failed for ${target.version}`);
+    if (result.status !== 0) {
+        fail(`The runner failed for ${target.version}`);
+    }
     return new Map(JSON.parse(result.stdout).map((scenario) => [scenario.name, scenario]));
 }
 
 function change(base, head) {
-    if (!base || head === undefined) return "-";
+    if (!base || head === undefined) {
+        return "-";
+    }
     const percent = ((head - base) / base) * 100;
     return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
+}
+
+const time = (scenario) => (scenario.error ? "failed" : scenario.ms.toFixed(1));
+
+function line(name, base, head) {
+    const cells = [name, time(base), time(head), change(base.ms, head.ms), base.requests ?? "-", head.requests ?? "-"];
+
+    return `| ${cells.join(" | ")} |`;
 }
 
 function report(options, base, head) {
@@ -79,15 +96,18 @@ function report(options, base, head) {
     const total = (side, key) =>
         ok.every((row) => row[side][key] !== undefined) ? ok.reduce((sum, row) => sum + row[side][key], 0) : undefined;
     const totals = (side) => ({ ms: total(side, "ms"), requests: total(side, "requests") });
-    const time = (scenario) => (scenario.error ? "failed" : scenario.ms.toFixed(1));
-    const line = (name, a, b) =>
-        `| ${[name, time(a), time(b), change(a.ms, b.ms), a.requests ?? "-", b.requests ?? "-"].join(" | ")} |`;
 
     const notes = [];
     for (const { name, base: a, head: b } of rows) {
-        if (a.error) notes.push(`- ${name} failed on base: ${a.error}`);
-        if (b.error) notes.push(`- ${name} failed on head: ${b.error}`);
-        if (!a.error && !b.error && a.hash !== b.hash) notes.push(`- ${name} gives a different schema`);
+        if (a.error) {
+            notes.push(`- ${name} failed on base: ${a.error}`);
+        }
+        if (b.error) {
+            notes.push(`- ${name} failed on head: ${b.error}`);
+        }
+        if (!a.error && !b.error && a.hash !== b.hash) {
+            notes.push(`- ${name} gives a different schema`);
+        }
         if (a.requests !== undefined && b.requests !== undefined && a.requests !== b.requests) {
             notes.push(`- ${name} goes from ${a.requests} to ${b.requests} requests`);
         }
@@ -121,7 +141,11 @@ const commit = git.stdout?.trim();
 const base = describe(path.join(cache, "node_modules/ts-json-schema-generator"));
 const head = describe(root, `checkout ${commit || "at an unknown commit"}`);
 
-for (const target of [base, head]) target.results = measure(target, options);
-if (!head.results.size) fail(`No benchmark has "${options.filter}" in its name`);
+for (const target of [base, head]) {
+    target.results = measure(target, options);
+}
+if (!head.results.size) {
+    fail(`No benchmark has "${options.filter}" in its name`);
+}
 
 console.log(report(options, base, head));

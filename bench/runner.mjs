@@ -19,9 +19,10 @@ const require = createRequire(path.join(job.dir, "package.json"));
 const target = require(job.dir);
 const stringify = require("safe-stable-stringify");
 
+const isInput = (file) => file.endsWith(".ts") && !file.endsWith(".test.ts");
+
 function scenarios() {
     const fixtures = path.join(root, "test/valid-data");
-    const isInput = (file) => file.endsWith(".ts") && !file.endsWith(".test.ts");
 
     return [
         {
@@ -116,13 +117,15 @@ function parseShard(spec = "0/1") {
 // The shard of a scenario depends only on its name, so adding a fixture does not move the others. Under CodSpeed,
 // vega-lite takes longer than a shard of fixtures, so it gets shard 0 to itself.
 function shardOf(name, count) {
-    if (count === 1 || name === "vega-lite") return 0;
+    if (count === 1 || name === "vega-lite") {
+        return 0;
+    }
     return 1 + (createHash("sha256").update(name).digest().readUInt32BE(0) % (count - 1));
 }
 
 // Simulation counts instructions instead of time, so each scenario is measured once. Mirrors what
 // @codspeed/tinybench-plugin does for each task.
-async function measureWithCodSpeed() {
+function measureWithCodSpeed() {
     if (codspeed.getInstrumentMode() !== "analysis") {
         throw new Error("Only the CodSpeed simulation and memory modes are supported");
     }
@@ -133,7 +136,11 @@ async function measureWithCodSpeed() {
 
     codspeed.setupCore();
 
-    for (const { name, config } of scenarios().filter(({ name }) => shardOf(name, shard.count) === shard.index)) {
+    for (const { name, config } of scenarios()) {
+        if (shardOf(name, shard.count) !== shard.index) {
+            continue;
+        }
+
         const uri = `${file}::${name}`;
         // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
         // codspeed.optimizeFunction would only add six more runs.
@@ -143,7 +150,7 @@ async function measureWithCodSpeed() {
         const program = target.createProgram(config);
         try {
             globalThis.gc();
-            await codspeed.wrapWithRootFrame(async () => {
+            codspeed.wrapWithRootFrameSync(() => {
                 InstrumentHooks.startBenchmark();
                 createSchema(config, program);
                 InstrumentHooks.stopBenchmark();
@@ -161,7 +168,7 @@ async function measureWithCodSpeed() {
 
 try {
     if (underCodSpeed) {
-        await measureWithCodSpeed();
+        measureWithCodSpeed();
     } else {
         process.stdout.write(JSON.stringify(measureForReport()));
     }
