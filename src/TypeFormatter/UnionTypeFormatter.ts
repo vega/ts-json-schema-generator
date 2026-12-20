@@ -7,6 +7,7 @@ import { NeverType } from "../Type/NeverType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
+import { removeUndefined } from "../Utils/removeUndefined.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 import { uniqueArray } from "../Utils/uniqueArray.js";
 import { JsonTypeError } from "../Error/Errors.js";
@@ -38,7 +39,13 @@ export class UnionTypeFormatter implements SubTypeFormatter {
         }
 
         const unionTypes = type.getTypes().filter((item) => !(derefType(item) instanceof NeverType));
-        const kindTypes = unionTypes.map((item) => getTypeByKey(item, new LiteralType(discriminator)));
+        const kindTypes = unionTypes.map((item) => {
+            const kindType = getTypeByKey(item, new LiteralType(discriminator));
+            // An optional discriminator is typed `T | undefined`. Only a present value is matched against it,
+            // and `undefined` would render as `{ "not": {} }` inside the `if`, so drop it.
+            const derefKindType = kindType && derefType(kindType);
+            return derefKindType instanceof UnionType ? removeUndefined(derefKindType).newType : kindType;
+        });
 
         // Separate types with and without discriminator field (non-congruent support)
         const typesWithDiscriminator: { kindType: BaseType; definition: Definition }[] = [];
@@ -110,15 +117,29 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             );
         }
 
-        // Build properties only if we have types with discriminator
+        // Constrain the discriminator, when present, to the values the members accept. Otherwise a value
+        // that matches no `if` (for example a number where every member expects a string) passes every
+        // clause vacuously. Literal kinds are listed as an `enum`; any other kind is kept as its definition.
+        const uniqueKindDefinitions = kindDefinitions.filter(
+            (item, index) =>
+                kindDefinitions.findIndex((other) => JSON.stringify(other) === JSON.stringify(item)) === index,
+        );
+        const hasOnlyLiteralKinds = kindDefinitions.every((item) => item.const !== undefined || item.enum);
         const properties =
-            kindValues.length > 0
+            kindValues.length > 0 && hasOnlyLiteralKinds
                 ? {
                       [discriminator]: {
                           enum: kindValues,
                       },
                   }
-                : {};
+                : uniqueKindDefinitions.length > 0
+                  ? {
+                        [discriminator]:
+                            uniqueKindDefinitions.length === 1
+                                ? uniqueKindDefinitions[0]
+                                : { anyOf: uniqueKindDefinitions },
+                    }
+                  : {};
 
         // Only require discriminator if all types have it
         const required = typesWithoutDiscriminator.length === 0 ? [discriminator] : [];
