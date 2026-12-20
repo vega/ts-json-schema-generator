@@ -51,7 +51,9 @@ export function getNamedArguments(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ) {
     if (node.parameters.length === 0) {
@@ -61,7 +63,9 @@ export function getNamedArguments(
     // Special case for when function signature is (...args: infer T)
     if (node.parameters.length === 1) {
         const parameterType = childNodeParser.createType(node.parameters[0], context);
-        if (parameterType instanceof InferType) return parameterType as typeof parameterType & ObjectType;
+        if (parameterType instanceof InferType) {
+            return parameterType;
+        }
     }
 
     const parameterTypes = node.parameters.map((parameter) => {
@@ -88,7 +92,9 @@ export function getReturnType(
         | ts.FunctionExpression
         | ts.FunctionDeclaration
         | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+        | ts.ConstructorTypeNode
+        | ts.MethodSignatureDeclaration
+        | ts.MethodDeclaration,
     context: Context,
 ): BaseType | undefined {
     if (!node.type) {

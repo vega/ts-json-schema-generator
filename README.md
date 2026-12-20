@@ -18,7 +18,9 @@ This project is made possible by a [community of contributors](https://github.co
 
 ## Requirements
 
-The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6.
+The generator uses the native TypeScript compiler (TypeScript 7.1 or newer) and needs Node.js 22.17 or newer. The compiler runs in a child process that is started the first time a program is created. For projects that cannot upgrade yet, version 2 of the generator works with TypeScript 5.9 and 6. In a [browser](#browser), the generator works with the WebAssembly build of the compiler.
+
+See the [ts-json-schema-generator agent skill](skills/ts-json-schema-generator/SKILL.md).
 
 ## CLI Usage
 
@@ -294,6 +296,34 @@ const signature = typeChecker.getSignatureFromDeclaration(node);
 const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(signature), node, new Context(node));
 ```
 
+### Browser
+
+The native compiler does not run in a browser. TypeScript has an experimental WebAssembly build of the compiler in [`@typescript/typescript-wasip1-wasm`](https://www.npmjs.com/package/@typescript/typescript-wasip1-wasm), and `typescript/wasm` connects it to the same API. Create the program with it and pass it as `tsProgram`:
+
+```ts
+import { createGenerator, tsApi } from "ts-json-schema-generator";
+import { instantiateWasm, WasmTransport } from "typescript/wasm";
+
+// `wasmUrl` is the address of `lib/tsc.wasm` of `@typescript/typescript-wasip1-wasm`.
+const wasm = await WebAssembly.compileStreaming(fetch(wasmUrl));
+const transport = new WasmTransport({ instance: await instantiateWasm(wasm) });
+
+// The compiler only reads the files that are set here. The default library is part of the WebAssembly build.
+transport.setFile("/schema.ts", "export interface MyType { name: string }");
+
+using api = new tsApi.API({ transport });
+using tsProgram = api.createProgram(["/schema.ts"], {});
+
+using generator = createGenerator({ tsProgram });
+const schema = generator.createSchema("MyType");
+```
+
+- `@typescript/typescript-wasip1-wasm` has to be the same exact version as `typescript`.
+- `path` and `tsconfig` read from the file system of Node.js, so they do not work in a browser.
+- `tsc.wasm` of TypeScript 7.1 is 54 MB, or 14 MB with gzip.
+- The API is synchronous. Run it in a web worker to keep the page responsive.
+- TypeScript may change the WebAssembly build and `typescript/wasm` without notice.
+
 ## Current state
 
 - `interface` types
@@ -305,7 +335,8 @@ const returnType = typeParser.createType(typeChecker.getReturnTypeOfSignature(si
 - type aliases
 - generics
 - `typeof`
-- `keyof`
+- `keyof`, including `keyof (A | B)`, which gives only the keys that all union members share
+- mapped types, including utility types such as `Partial`, `Pick` and `Omit`. Homomorphic mapped types distribute over unions, so `Partial<A | B>` is `Partial<A> | Partial<B>`
 - conditional types
 - functions
 - `Promise<T>` unwraps to `T`

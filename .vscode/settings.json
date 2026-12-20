@@ -4,14 +4,13 @@
     "dist": true
   },
   "files.trimTrailingWhitespace": true,
-  "typescript.tsdk": "node_modules/typescript/lib",
+  "js/ts.tsdk.path": "./node_modules/typescript",
   "files.insertFinalNewline": true,
-  "eslint.validate": ["javascript", "javascriptreact", "typescript"],
   "editor.tabSize": 4,
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "editor.formatOnSave": true,
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
+    "source.fixAll.oxc": "explicit"
   },
-  "eslint.experimental.useFlatConfig": true,
   "javascript.preferences.importModuleSpecifierEnding": "js"
 }

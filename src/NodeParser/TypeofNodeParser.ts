@@ -12,12 +12,14 @@ import { FunctionType } from "../Type/FunctionType.js";
 import { getNamedArguments, getReturnType } from "./FunctionNodeParser.js";
 import { LogicError } from "../Error/Errors.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
-import { getAliasedSymbol, getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { getAliasedSymbol, getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class TypeofNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser?: TypeParser,
     ) {}
 
     public supportsNode(node: ts.TypeQueryNode): boolean {
@@ -37,6 +39,11 @@ export class TypeofNodeParser implements SubNodeParser {
                 return new NeverType();
             }
 
+            // The binding of `import source` is not declared as a value, but the type checker knows its type.
+            if (this.typeParser) {
+                return this.typeParser.createType(getTypeAtLocation(this.typeChecker, node.exprName), node, context);
+            }
+
             throw new LogicError(node, `No value declaration found for symbol "${symbol.name}"`);
         }
 
@@ -49,13 +56,12 @@ export class TypeofNodeParser implements SubNodeParser {
             ts.isPropertySignatureDeclaration(valueDec) ||
             ts.isPropertyDeclaration(valueDec)
         ) {
-            let initializer: ts.Expression | undefined;
             if (valueDec.type) {
                 return this.childNodeParser.createType(valueDec.type, context);
             }
 
-            if ((initializer = (valueDec as ts.VariableDeclaration | ts.PropertyDeclaration)?.initializer)) {
-                return this.childNodeParser.createType(initializer, context);
+            if (valueDec.initializer) {
+                return this.childNodeParser.createType(valueDec.initializer, context);
             }
         }
 
@@ -67,7 +73,11 @@ export class TypeofNodeParser implements SubNodeParser {
             return this.childNodeParser.createType(valueDec.initializer, context);
         }
 
-        if (ts.isFunctionDeclaration(valueDec)) {
+        if (
+            ts.isFunctionDeclaration(valueDec) ||
+            ts.isMethodSignatureDeclaration(valueDec) ||
+            ts.isMethodDeclaration(valueDec)
+        ) {
             return new FunctionType(valueDec, getNamedArguments(this.childNodeParser, valueDec, context), () =>
                 getReturnType(this.childNodeParser, valueDec, context),
             );

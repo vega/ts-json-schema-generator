@@ -21,7 +21,8 @@ describe("createGenerator", () => {
 
         {
             using generator = createGenerator(config);
-            program = (generator as unknown as { program: Program }).program;
+            // The program is a protected member of the generator, which TypeScript lets an element access read.
+            program = generator["program"];
             assert.ok(program.getSourceFileNames().length > 0);
         }
 
@@ -41,6 +42,7 @@ describe("createGenerator", () => {
 
     it("rejects a program from another copy of typescript", () => {
         assert.throws(
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- The test passes an object that is not a program on purpose.
             () => createParser({} as Program, config),
             (error) => {
                 assert.ok(error instanceof BuildError);

@@ -1,3 +1,4 @@
+import { ExpectationFailedError } from "../Error/Errors.js";
 import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -56,7 +57,7 @@ function combineIntersectingTypes(intersection: IntersectionType): BaseType[] {
  * @return All object properties of the type. Empty if none.
  */
 function getObjectProperties(type: BaseType): ObjectProperty[] {
-    type = derefType(type)!;
+    type = derefType(type);
     const properties = [];
     if (type instanceof ObjectType) {
         properties.push(...type.getProperties());
@@ -75,6 +76,8 @@ function getPrimitiveType(value: LiteralValue) {
             return new NumberType();
         case "boolean":
             return new BooleanType();
+        default:
+            throw new ExpectationFailedError(`Unexpected literal value of type "${typeof value}"`);
     }
 }
 
@@ -140,9 +143,10 @@ export function isAssignableTo(
                 const targetParamsAcceptAny =
                     targetProps.length === 0 || targetProps.every((p) => derefType(p.getType()) instanceof AnyType);
 
-                if (!targetParamsAcceptAny) {
+                // A target without arguments has no properties, so it accepts any arguments.
+                if (targetArgs && !targetParamsAcceptAny) {
                     const argsAssignable = isAssignableTo(
-                        targetArgs!,
+                        targetArgs,
                         sourceArgs ?? new NeverType(),
                         inferMap,
                         insideTypes,
@@ -254,11 +258,11 @@ export function isAssignableTo(
                 targetMembers.every((targetMember) => {
                     // Make sure that every required property in target type is present
                     const sourceMember = sourceMembers.find((member) => targetMember.getName() === member.getName());
-                    return sourceMember == null ? inCommon && !targetMember.isRequired() : true;
+                    return sourceMember === undefined ? inCommon && !targetMember.isRequired() : true;
                 }) &&
                 sourceMembers.every((sourceMember) => {
                     const targetMember = targetMembers.find((member) => member.getName() === sourceMember.getName());
-                    if (targetMember == null) {
+                    if (targetMember === undefined) {
                         return true;
                     }
                     return isAssignableTo(
@@ -304,10 +308,10 @@ export function isAssignableTo(
                 const numTarget = targetMembers.length;
                 const numSource = sourceMembers.length;
 
-                if (i == numTarget - 1) {
+                if (i === numTarget - 1) {
                     if (numTarget <= numSource + 1) {
                         if (targetMember instanceof RestType) {
-                            const remaining: Array<BaseType> = [];
+                            const remaining: BaseType[] = [];
                             for (let j = i; j < numSource; j++) {
                                 remaining.push(sourceMembers[j]);
                             }

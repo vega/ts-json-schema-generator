@@ -1,4 +1,4 @@
-import assert from "assert";
+import assert from "node:assert";
 import { HiddenType } from "../../../src/Type/HiddenType.js";
 import { NeverType } from "../../../src/Type/NeverType.js";
 import { describe, it } from "node:test";

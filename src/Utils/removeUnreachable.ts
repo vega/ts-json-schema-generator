@@ -43,9 +43,9 @@ function addReachable(
     } else if (definition.not) {
         addReachable(definition.not, definitions, reachable);
     } else if (definition.type?.includes("object")) {
-        for (const prop in definition.properties || {}) {
-            const propDefinition = definition.properties![prop];
-            addReachable(propDefinition, definitions, reachable);
+        const properties = definition.properties || {};
+        for (const prop in properties) {
+            addReachable(properties[prop], definitions, reachable);
         }
 
         for (const propDefinition of Object.values(definition.patternProperties || {})) {
