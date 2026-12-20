@@ -21,7 +21,7 @@ describe("compiler", () => {
 
     for (const [compiler, message] of [
         ["not-an-installed-package", /Cannot find the compiler package "not-an-installed-package"/],
-        ["typescript-6", /"typescript-6" is not a TypeScript 7 compiler/],
+        ["json5", /"json5" is not a TypeScript 7 compiler/],
     ] as const) {
         it(`rejects ${compiler}`, () => {
             assert.throws(
