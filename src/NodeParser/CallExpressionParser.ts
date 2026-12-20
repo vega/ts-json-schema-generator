@@ -32,6 +32,8 @@ export class CallExpressionParser implements SubNodeParser {
                         if (!t.isLiteralType()) {
                             return new LiteralType("");
                         }
+                        // JSON has no bigint. Without this check, the `JSON.stringify` of `LiteralType.getId()`
+                        // throws a `TypeError` for it when the union is created.
                         if (typeof t.value === "bigint") {
                             throw new ExpectationFailedError("BigInt literals are not supported", node);
                         }
