@@ -18,20 +18,16 @@ Update the existing `ts-json-schema-generator` dependency to `^3.0.0` and refres
 
 Replace one-line calls like `createGenerator(config).createSchema("Order")` with a scoped generator. The compiler keeps programs alive until they are released, even if JavaScript garbage collects the generator.
 
-```js
-const { createGenerator } = require("ts-json-schema-generator");
+```ts
+import { createGenerator, type Config } from "ts-json-schema-generator";
 
-function orderSchema(config) {
-    const generator = createGenerator(config);
-    try {
-        return generator.createSchema("Order");
-    } finally {
-        generator.dispose();
-    }
+function orderSchema(config: Config) {
+    using generator = createGenerator(config);
+    return generator.createSchema("Order");
 }
 ```
 
-In TypeScript, `using generator = createGenerator(config)` releases the generator at scope exit. Reuse a generator for multiple roots in the same program.
+`using` releases the generator at scope exit. JavaScript on Node.js 22 has no `using`, so call `generator.dispose()` in a `finally` block there. Reuse a generator for multiple roots in the same program.
 
 If you pass `tsProgram` or construct `new SchemaGenerator(...)` directly, you own the program by default. Dispose it after all its users finish. Call `closeDefaultApi()` only when finished with **all** programs in the shared session.
 

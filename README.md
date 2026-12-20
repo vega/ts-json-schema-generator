@@ -66,6 +66,7 @@ Options:
   -t, --type <name...>                 Type name(s)
   -i, --id <name>                      $id for generated schema
   -f, --tsconfig <path>                Custom tsconfig.json path
+      --compiler <package>             Installed package whose TypeScript compiler runs instead, like tsrs
   -e, --expose <expose>                Type exposing (all, none, export, or comma-separated type names)
   -j, --jsDoc <jsDoc>                  Read JSDoc annotations (choices: "none", "basic", "extended", default: "extended")
       --markdown-description           Generate `markdownDescription` in addition to `description`
@@ -92,16 +93,30 @@ Examples:
 
 <!-- usagestop -->
 
+### Running with a different compiler
+
+`--compiler <package>`, or `compiler` in the config, starts the compiler of another package instead of the one of `typescript`. The package has to be installed in your project, be published like `typescript` 7 and follow the same minor version of TypeScript as the generator. This example uses [`tsrs`](https://github.com/oxc-project/tsrs), a port of the compiler to Rust:
+
+```bash
+npm install --save-dev tsrs
+npx ts-json-schema-generator --compiler tsrs --path src/types.ts --type MyType
+```
+
+```ts
+using generator = createGenerator({ compiler: "tsrs", path: "src/types.ts" });
+```
+
+Only the compiler of `typescript` is tested and supported. If a schema is wrong or the generator fails with another compiler, run it again without `--compiler`. If the problem is gone, it is a bug of that compiler: report it to its maintainers and not to this repository.
+
 ## Programmatic Usage
 
-```js
-// main.js
+```ts
+// main.ts
 
-const tsj = require("ts-json-schema-generator");
-const fs = require("fs");
+import { createGenerator, type Config } from "ts-json-schema-generator";
+import fs from "node:fs";
 
-/** @type {import('ts-json-schema-generator/dist/src/Config').Config} */
-const config = {
+const config: Config = {
     path: "path/to/source/file",
     tsconfig: "path/to/tsconfig.json",
     type: "*", // Or <type-name> if you want to generate schema for that one type only
@@ -109,20 +124,16 @@ const config = {
 
 const outputPath = "path/to/output/file";
 
-const generator = tsj.createGenerator(config);
-try {
-    const schema = generator.createSchema(config.type);
-    const schemaString = JSON.stringify(schema, null, 2);
-    fs.writeFileSync(outputPath, schemaString);
-} finally {
-    // Releases the program in the compiler process.
-    generator.dispose();
-}
+// Releases the program in the compiler process at the end of the scope.
+using generator = createGenerator(config);
+const schema = generator.createSchema(config.type);
+const schemaString = JSON.stringify(schema, null, 2);
+fs.writeFileSync(outputPath, schemaString);
 ```
 
-Run the schema generator via `node main.js`.
+Run the schema generator via `node main.ts` on Node.js 24, or compile it with TypeScript first.
 
-The generator holds a program in the TypeScript compiler process until it is disposed. TypeScript code, and JavaScript on Node.js 24, can write [`using generator = createGenerator(config)`](https://github.com/tc39/proposal-explicit-resource-management) instead of calling `generator.dispose()`. `createGenerator` disposes only the program that it created. A program passed as `tsProgram`, or to `new SchemaGenerator`, stays with its owner unless `ownsProgram` (the fifth constructor argument) is `true`.
+The generator holds a program in the TypeScript compiler process until it is disposed, which [`using`](https://github.com/tc39/proposal-explicit-resource-management) does at the end of its scope. JavaScript on Node.js 22 has no `using`, so call `generator.dispose()` in a `finally` block there. `createGenerator` disposes only the program that it created. A program passed as `tsProgram`, or to `new SchemaGenerator`, stays with its owner unless `ownsProgram` (the fifth constructor argument) is `true`.
 
 ### Custom formatting
 
