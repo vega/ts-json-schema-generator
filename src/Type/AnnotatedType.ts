@@ -1,3 +1,4 @@
+import { AliasType } from "./AliasType.js";
 import { BaseType } from "./BaseType.js";
 import { hash } from "../Utils/nodeKey.js";
 
@@ -14,6 +15,14 @@ export class AnnotatedType extends BaseType {
 
     public getId(): string {
         return this.type.getId() + hash([this.isNullable(), this.annotations]);
+    }
+
+    public getName(): string {
+        // An alias already names its annotations. Other annotations can distinguish
+        // types with the same underlying name, such as Date and string.
+        return this.type instanceof AliasType
+            ? this.type.getName()
+            : this.type.getName() + hash([this.isNullable(), this.annotations]);
     }
 
     public getType(): BaseType {

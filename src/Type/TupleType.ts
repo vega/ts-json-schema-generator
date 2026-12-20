@@ -34,6 +34,10 @@ export class TupleType extends BaseType {
         return `[${this.types.map((item) => item?.getId() ?? "never").join(",")}]`;
     }
 
+    public getName(): string {
+        return `[${this.types.map((item) => item?.getName() ?? "never").join(",")}]`;
+    }
+
     public getTypes(): Readonly<Array<BaseType>> {
         return this.types;
     }

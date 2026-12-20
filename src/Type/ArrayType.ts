@@ -9,6 +9,10 @@ export class ArrayType extends BaseType {
         return `${this.item.getId()}[]`;
     }
 
+    public getName(): string {
+        return `${this.item.getName()}[]`;
+    }
+
     public getItem(): BaseType {
         return this.item;
     }

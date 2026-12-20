@@ -9,6 +9,10 @@ export class OptionalType extends BaseType {
         return `${this.item.getId()}?`;
     }
 
+    public getName(): string {
+        return `${this.item.getName()}?`;
+    }
+
     public getType(): BaseType {
         return this.item;
     }

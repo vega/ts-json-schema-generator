@@ -9,6 +9,8 @@ import type { ReferenceType } from "../Type/ReferenceType.js";
 import { getKey } from "../Utils/nodeKey.js";
 
 export class TypeAliasNodeParser implements SubNodeParser {
+    private readonly declarationsByName = new Map<string, Map<ts.TypeAliasDeclaration, number>>();
+
     public constructor(
         protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
@@ -42,7 +44,7 @@ export class TypeAliasNodeParser implements SubNodeParser {
         if (type instanceof NeverType) {
             return new NeverType();
         }
-        return new AliasType(id, type);
+        return new AliasType(id, type, name);
     }
 
     protected getTypeId(node: ts.TypeAliasDeclaration, context: Context): string {
@@ -50,9 +52,20 @@ export class TypeAliasNodeParser implements SubNodeParser {
     }
 
     protected getTypeName(node: ts.TypeAliasDeclaration, context: Context): string {
-        const argumentIds = context.getArguments().map((arg) => arg?.getName());
-        const fullName = node.name.getText();
+        // Private aliases in different modules can share a name. Keep the suffix
+        // tied to the declaration across instantiations and recursive references.
+        const name = node.name.text;
+        let declarations = this.declarationsByName.get(name);
+        if (!declarations) {
+            declarations = new Map();
+            this.declarationsByName.set(name, declarations);
+        }
+        const ordinal = declarations.get(node) ?? declarations.size + 1;
+        declarations.set(node, ordinal);
 
-        return argumentIds.length ? `${fullName}<${argumentIds.join(",")}>` : fullName;
+        const fullName = ordinal === 1 ? name : `${name}@${ordinal}`;
+        const argumentNames = context.getArguments().map((arg) => arg?.getName());
+
+        return argumentNames.length ? `${fullName}<${argumentNames.join(",")}>` : fullName;
     }
 }

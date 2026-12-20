@@ -1,0 +1,191 @@
+{
+  "$ref": "#/definitions/Root",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Box<(Color@2|null)>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Box<(Color|null)>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "description": "A primary color.",
+              "enum": [
+                "red",
+                "blue"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Box<(Point&Label)>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "x": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "name",
+            "x"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Box<Pair<Color>[]>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "items": {
+              "description": "A primary color.",
+              "enum": [
+                "red",
+                "blue"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 2,
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Box<Tree[]>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "$ref": "#/definitions/Tree"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "Box<[Color?,...Color[]]>": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "items": {
+            "description": "A primary color.",
+            "enum": [
+              "red",
+              "blue"
+            ],
+            "type": "string"
+          },
+          "minItems": 0,
+          "type": "array"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "OtherBox": {
+      "$ref": "#/definitions/Box%3C(Color%402%7Cnull)%3E"
+    },
+    "Root": {
+      "additionalProperties": false,
+      "properties": {
+        "color": {
+          "$ref": "#/definitions/Box%3C(Color%7Cnull)%3E"
+        },
+        "other": {
+          "$ref": "#/definitions/OtherBox"
+        },
+        "pairs": {
+          "$ref": "#/definitions/Box%3CPair%3CColor%3E%5B%5D%3E"
+        },
+        "point": {
+          "$ref": "#/definitions/Box%3C(Point%26Label)%3E"
+        },
+        "tree": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "$ref": "#/definitions/Box%3CTree%5B%5D%3E"
+            }
+          },
+          "required": [
+            "children"
+          ],
+          "type": "object"
+        },
+        "tuple": {
+          "$ref": "#/definitions/Box%3C%5BColor%3F%2C...Color%5B%5D%5D%3E"
+        }
+      },
+      "required": [
+        "color",
+        "pairs",
+        "point",
+        "tuple",
+        "tree",
+        "other"
+      ],
+      "type": "object"
+    },
+    "Tree": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "$ref": "#/definitions/Box%3CTree%5B%5D%3E"
+        }
+      },
+      "required": [
+        "children"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -15,6 +15,10 @@ export class RestType extends BaseType {
         return `...${this.item.getId()}${this.title || ""}`;
     }
 
+    public getName(): string {
+        return `...${this.item.getName()}${this.title || ""}`;
+    }
+
     public getTitle(): string | null {
         return this.title;
     }
