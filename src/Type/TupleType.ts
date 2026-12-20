@@ -1,19 +1,18 @@
 import { derefType } from "../Utils/derefType.js";
-import type { ArrayType } from "./ArrayType.js";
 import { BaseType } from "./BaseType.js";
-import type { InferType } from "./InferType.js";
 import { RestType } from "./RestType.js";
 
-function normalize(types: Readonly<Array<BaseType>>): Array<BaseType> {
-    let normalized: Array<BaseType> = [];
+function normalize(types: readonly BaseType[]): BaseType[] {
+    const normalized: BaseType[] = [];
 
     for (const type of types) {
         if (type instanceof RestType) {
-            const inner_type = derefType(type.getType()) as ArrayType | InferType | TupleType;
-            normalized = [
-                ...normalized,
-                ...(inner_type instanceof TupleType ? normalize(inner_type.getTypes()) : [type]),
-            ];
+            const inner_type = derefType(type.getType());
+            if (inner_type instanceof TupleType) {
+                normalized.push(...normalize(inner_type.getTypes()));
+            } else {
+                normalized.push(type);
+            }
         } else {
             normalized.push(type);
         }
@@ -22,9 +21,9 @@ function normalize(types: Readonly<Array<BaseType>>): Array<BaseType> {
 }
 
 export class TupleType extends BaseType {
-    private types: Readonly<Array<BaseType>>;
+    private types: readonly BaseType[];
 
-    public constructor(types: Readonly<Array<BaseType>>) {
+    public constructor(types: readonly BaseType[]) {
         super();
 
         this.types = normalize(types);
@@ -38,7 +37,7 @@ export class TupleType extends BaseType {
         return `[${this.types.map((item) => item?.getName() ?? "never").join(",")}]`;
     }
 
-    public getTypes(): Readonly<Array<BaseType>> {
+    public getTypes(): readonly BaseType[] {
         return this.types;
     }
 }

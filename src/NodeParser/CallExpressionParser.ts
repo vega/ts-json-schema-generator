@@ -1,5 +1,6 @@
 import * as ts from "typescript/ast";
 import type { Checker } from "typescript/sync";
+import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -27,9 +28,17 @@ export class CallExpressionParser implements SubNodeParser {
         if (firstTypeArgument?.isUnionType()) {
             return new TupleType([
                 new UnionType(
-                    firstTypeArgument
-                        .getTypes()
-                        .map((t) => new LiteralType(t.isLiteralType() ? (t.value as string | number | boolean) : "")),
+                    firstTypeArgument.getTypes().map((t) => {
+                        if (!t.isLiteralType()) {
+                            return new LiteralType("");
+                        }
+                        // JSON has no bigint. Without this check, the `JSON.stringify` of `LiteralType.getId()`
+                        // throws a `TypeError` for it when the union is created.
+                        if (typeof t.value === "bigint") {
+                            throw new ExpectationFailedError("BigInt literals are not supported", node);
+                        }
+                        return new LiteralType(t.value);
+                    }),
                 ),
             ]);
         }

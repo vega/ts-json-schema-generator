@@ -1,11 +1,11 @@
-import type { ArrayType } from "./ArrayType.js";
 import { BaseType } from "./BaseType.js";
-import type { InferType } from "./InferType.js";
-import type { TupleType } from "./TupleType.js";
 
 export class RestType extends BaseType {
+    /**
+     * @param item An array, a tuple or an inferred type, or a type that resolves to one of them, like an alias.
+     */
     public constructor(
-        private item: ArrayType | InferType | TupleType,
+        private item: BaseType,
         private title: string | null = null,
     ) {
         super();
@@ -23,7 +23,7 @@ export class RestType extends BaseType {
         return this.title;
     }
 
-    public getType(): ArrayType | InferType | TupleType {
+    public getType(): BaseType {
         return this.item;
     }
 }

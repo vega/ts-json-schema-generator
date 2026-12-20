@@ -239,14 +239,14 @@ export class MappedTypeNodeParser implements SubNodeParser {
     protected getValues(node: ts.MappedTypeNode, keyListType: EnumType, context: Context): ObjectProperty[] {
         return keyListType
             .getValues()
-            .filter((value: EnumValue) => value != null)
-            .map((value: EnumValue) => {
+            .filter((value): value is Exclude<EnumValue, null> => value !== null && value !== undefined)
+            .map((value) => {
                 const type = this.childNodeParser.createType(
                     node.type!,
-                    this.createSubContext(node, new LiteralType(value!), context),
+                    this.createSubContext(node, new LiteralType(value), context),
                 );
 
-                return new ObjectProperty(value!.toString(), type, this.isMappedPropertyRequired(node, false));
+                return new ObjectProperty(value.toString(), type, this.isMappedPropertyRequired(node, false));
             });
     }
 

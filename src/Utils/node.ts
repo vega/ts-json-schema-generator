@@ -7,7 +7,7 @@
 
 // Bundlers often define a `process` that only has `env`.
 export const nodeProcess =
-    // eslint-disable-next-line no-restricted-globals
+    // oxlint-disable-next-line no-restricted-globals
     typeof process !== "undefined" && typeof process.getBuiltinModule === "function" ? process : undefined;
 
 export const nodeFs = nodeProcess?.getBuiltinModule("node:fs");

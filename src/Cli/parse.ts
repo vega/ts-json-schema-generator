@@ -26,13 +26,14 @@ function findConfigFile(searchPath: string): string | undefined {
 }
 
 function choice<T extends string>(name: string, value: string, choices: readonly T[]): T {
-    if (!choices.includes(value as T)) {
+    const match = choices.find((item) => item === value);
+    if (match === undefined) {
         throw new UsageError(
             `Invalid value "${value}" for --${name}. Choices: ${choices.map((item) => `"${item}"`).join(", ")}`,
         );
     }
 
-    return value as T;
+    return match;
 }
 
 function parseValues(argv: string[]) {

@@ -2,6 +2,7 @@ import { AliasType } from "./AliasType.js";
 import { BaseType } from "./BaseType.js";
 import { hash } from "../Utils/nodeKey.js";
 
+// oxlint-disable-next-line quality/no-unsafe-dictionary-type -- A custom reader decides what its annotations hold.
 export type Annotations = Record<string, unknown>;
 
 export class AnnotatedType extends BaseType {

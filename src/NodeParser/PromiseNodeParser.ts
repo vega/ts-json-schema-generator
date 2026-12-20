@@ -104,11 +104,18 @@ export class PromiseNodeParser implements SubNodeParser {
     private getNodeName(
         node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
     ) {
-        if (isHeritageClauseElement(node)) {
-            return (node.parent.parent as ts.InterfaceDeclaration | ts.ClassDeclaration).name?.getText();
+        const declaration = isHeritageClauseElement(node) ? node.parent.parent : node;
+
+        if (
+            ts.isInterfaceDeclaration(declaration) ||
+            ts.isClassDeclaration(declaration) ||
+            ts.isClassExpression(declaration) ||
+            ts.isTypeAliasDeclaration(declaration)
+        ) {
+            return declaration.name?.getText();
         }
 
-        return (node as ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration).name?.getText();
+        return undefined;
     }
 }
 

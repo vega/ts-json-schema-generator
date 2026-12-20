@@ -39,12 +39,12 @@ If you pass `tsProgram` or construct `new SchemaGenerator(...)` directly, you ow
 
 Import the compiler modules from `ts-json-schema-generator`. The factories reject a program created by a different copy of TypeScript.
 
-| 2.x | 3.0 |
-| --- | --- |
-| `ts.Node`, `ts.SyntaxKind` and guards | The `ts` export now comes from `typescript/ast`. Update custom parsers for the new node types. |
-| `ts.Program` and `ts.TypeChecker` | Use `tsApi.Program` and `tsApi.Checker` from the re-export of `typescript/sync`. |
-| `program.getTypeChecker()` | Use `program.getProject().checker`. |
-| `ts.createProgram(...)` | Use `createProgram({ ...DEFAULT_CONFIG, ...config })` from the generator for files on disk or a `tsApi.API` session for a custom file system. |
+| 2.x                                   | 3.0                                                                                                                                           |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ts.Node`, `ts.SyntaxKind` and guards | The `ts` export now comes from `typescript/ast`. Update custom parsers for the new node types.                                                |
+| `ts.Program` and `ts.TypeChecker`     | Use `tsApi.Program` and `tsApi.Checker` from the re-export of `typescript/sync`.                                                              |
+| `program.getTypeChecker()`            | Use `program.getProject().checker`.                                                                                                           |
+| `ts.createProgram(...)`               | Use `createProgram({ ...DEFAULT_CONFIG, ...config })` from the generator for files on disk or a `tsApi.API` session for a custom file system. |
 
 For an in-memory source, replace the old compiler host with a snapshot that owns the program.
 

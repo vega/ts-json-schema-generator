@@ -18,24 +18,31 @@ export function deepMerge(
     const output = { ...structuredClone(a), ...structuredClone(b) };
 
     for (const key in a) {
-        if (b.hasOwnProperty(key)) {
-            const elementA = a[key as keyof Definition];
-            const elementB = b[key as keyof Definition];
+        if (Object.hasOwn(b, key)) {
+            const elementA = a[key];
+            const elementB = b[key];
+            // The copy of elementB, since b is spread last.
+            const merged = output[key];
 
             if (
-                elementA != null &&
-                elementB != null &&
+                elementA !== null &&
+                elementB !== null &&
                 typeof elementA === "object" &&
                 typeof elementB === "object" &&
+                typeof merged === "object" &&
                 "type" in elementA &&
                 "type" in elementB
             ) {
-                if (elementA.type == elementB.type) {
+                if (elementA.type === elementB.type) {
                     const enums = mergeConstsAndEnums(elementA, elementB);
-                    if (enums != null) {
-                        const isSingle = enums.length === 1;
-                        (output as any)[key][isSingle ? "const" : "enum"] = isSingle ? enums[0] : enums;
-                        delete (output as any)[key][isSingle ? "enum" : "const"];
+                    if (enums) {
+                        if (enums.length === 1) {
+                            merged.const = enums[0];
+                            delete merged.enum;
+                        } else {
+                            merged.enum = enums;
+                            delete merged.const;
+                        }
                     }
                 }
             }
@@ -50,11 +57,11 @@ function mergeConstsAndEnums(a: Definition, b: Definition): RawType[] | undefine
     const enumA = a.const !== undefined ? [a.const] : a.enum;
     const enumB = b.const !== undefined ? [b.const] : b.enum;
 
-    if (enumA == null && enumB != null) {
+    if (!enumA && enumB) {
         return enumB;
-    } else if (enumA != null && enumB == null) {
+    } else if (enumA && !enumB) {
         return enumA;
-    } else if (enumA != null && enumB != null) {
+    } else if (enumA && enumB) {
         return intersectionOfArrays(enumA, enumB);
     } else {
         return undefined;

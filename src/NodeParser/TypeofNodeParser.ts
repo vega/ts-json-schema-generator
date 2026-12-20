@@ -56,13 +56,12 @@ export class TypeofNodeParser implements SubNodeParser {
             ts.isPropertySignatureDeclaration(valueDec) ||
             ts.isPropertyDeclaration(valueDec)
         ) {
-            let initializer: ts.Expression | undefined;
             if (valueDec.type) {
                 return this.childNodeParser.createType(valueDec.type, context);
             }
 
-            if ((initializer = (valueDec as ts.VariableDeclaration | ts.PropertyDeclaration)?.initializer)) {
-                return this.childNodeParser.createType(initializer, context);
+            if (valueDec.initializer) {
+                return this.childNodeParser.createType(valueDec.initializer, context);
             }
         }
 

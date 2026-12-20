@@ -35,7 +35,7 @@ export class EnumNodeParser implements SubNodeParser {
         if (!initializer) {
             return index;
         } else if (initializer.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral) {
-            return (member.name as ts.Identifier).getText();
+            return member.name.getText();
         } else {
             return this.parseInitializer(initializer);
         }
@@ -47,14 +47,14 @@ export class EnumNodeParser implements SubNodeParser {
             return false;
         } else if (initializer.kind === ts.SyntaxKind.NullKeyword) {
             return null;
-        } else if (initializer.kind === ts.SyntaxKind.StringLiteral) {
-            return (initializer as ts.LiteralLikeNode).text;
-        } else if (initializer.kind === ts.SyntaxKind.ParenthesizedExpression) {
-            return this.parseInitializer((initializer as ts.ParenthesizedExpression).expression);
-        } else if (initializer.kind === ts.SyntaxKind.AsExpression) {
-            return this.parseInitializer((initializer as ts.AsExpression).expression);
-        } else if (initializer.kind === ts.SyntaxKind.TypeAssertionExpression) {
-            return this.parseInitializer((initializer as ts.TypeAssertion).expression);
+        } else if (ts.isStringLiteral(initializer)) {
+            return initializer.text;
+        } else if (
+            ts.isParenthesizedExpression(initializer) ||
+            ts.isAsExpression(initializer) ||
+            ts.isTypeAssertion(initializer)
+        ) {
+            return this.parseInitializer(initializer.expression);
         } else {
             return initializer.getText();
         }
