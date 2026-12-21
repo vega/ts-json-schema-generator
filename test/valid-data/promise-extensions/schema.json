@@ -41,6 +41,33 @@
     "LikeType": {
       "$ref": "#/definitions/A"
     },
+    "NotLikeClass": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        },
+        "b": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "then": {
+          "description": "Attaches callbacks for the resolution and/or rejection of the Promise."
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a",
+        "b",
+        "then",
+        "value"
+      ],
+      "type": "object"
+    },
     "PromiseAlias": {
       "$ref": "#/definitions/A"
     },

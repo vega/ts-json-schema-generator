@@ -37,6 +37,12 @@ export abstract class LikeAbstractClass implements PromiseLike<A> {
 
 export interface LikeInterface extends PromiseLike<A> {}
 
+// `then` cannot be called, so this is an object even though it implements `PromiseLike`
+export class NotLikeClass implements PromiseLike<A> {
+    then: any;
+    value = "";
+}
+
 // Prisma has a base promise type just like this
 export interface WithProperty extends Promise<A> {
     [Symbol.toStringTag]: "WithProperty";
