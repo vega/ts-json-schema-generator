@@ -1,14 +1,29 @@
 {
-  "$ref": "#/definitions/Enum",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "Declared": {
+      "enum": [
+        3,
+        1
+      ],
+      "type": "number"
+    },
     "Enum": {
       "enum": [
         0,
         1,
         true,
         "str",
-        null
+        null,
+        8,
+        9,
+        -2,
+        -1,
+        3,
+        4,
+        "text",
+        16,
+        17
       ],
       "type": [
         "number",

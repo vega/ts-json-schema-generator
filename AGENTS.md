@@ -19,6 +19,10 @@
 Run a single fixture with `npx tsx --test test/valid-data/<name>/index.test.ts`.
 Regenerate `schema.json` with `npm run test:update`. Check for unintended changes to other fixtures and the README's CLI usage.
 
+- Not every change needs its own test, and not every case needs its own fixture or test file.
+- Before adding a test, read the tests and fixtures of the same feature, and extend the closest one when the case fits there.
+- Add a fixture only when none has the same subject, and keep each fixture to what its name says.
+
 ## Performance
 
 The TypeScript 7 compiler runs in a separate process. A call on the checker, a symbol or a type is a synchronous request to it, unless the syntax tree or a cache has the answer.
