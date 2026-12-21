@@ -11,7 +11,7 @@ class Holder {
     };
 }
 
-// The index is an intersection, so the indexed access falls back to its constraint.
+// Narrowing the intersection index preserves the selected property type.
 class Index<T, K extends string> {
     v = value<T[K & keyof T]>();
 }
