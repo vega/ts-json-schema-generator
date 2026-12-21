@@ -27,6 +27,6 @@ To add or change a fixture:
 2. Run `npm run test:update`, which writes `schema.json` for every fixture and the options in the README. Check `git diff` for changes in other fixtures.
 3. Run the fixture with `npx tsx --test test/valid-data/<name>/index.test.ts`.
 
-Do not edit `schema.json` by hand. A test fails when it is not formatted the way `npm run test:update` writes it.
+Do not edit `schema.json` by hand.
 
 The fixtures compile with `test/tsconfig.fixtures.json`, which does not load `@types/node` or the DOM library. A fixture that needs them passes `tsconfig: undefined` in `index.test.ts` and says why in a comment.

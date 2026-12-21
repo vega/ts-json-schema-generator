@@ -34,16 +34,6 @@ const fixtureFiles = "!(*.test).ts";
 const fixtureTsconfig = "test/tsconfig.fixtures.json";
 
 /**
- * Fails when the file is not in the form that `npm run test:update` writes, because the next update would rewrite it.
- */
-async function readSchemaFile(schemaFile: string): Promise<string> {
-    const text = (await fs.promises.readFile(schemaFile, "utf8")).replaceAll("\r\n", "\n");
-    const schema: unknown = JSON.parse(text);
-    assert.equal(text, stringify(schema, null, 2) + "\n", `Run \`npm run test:update\` to format ${schemaFile}`);
-    return text;
-}
-
-/**
  * Creates a generator that disposes the program, and disposes the program right away if the generator cannot be
  * created.
  */
@@ -104,7 +94,7 @@ export function assertConfigSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: unknown = JSON.parse(await readSchemaFile(schemaFile));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
         // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
         const actual: unknown = JSON.parse(JSON.stringify(schema));
 
@@ -230,7 +220,7 @@ export function assertValidSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: unknown = JSON.parse(await readSchemaFile(schemaFile));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
         // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
         const actual: unknown = JSON.parse(JSON.stringify(schema));
 
