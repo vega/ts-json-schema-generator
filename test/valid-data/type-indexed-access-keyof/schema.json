@@ -5,6 +5,15 @@
     "MyType": {
       "additionalProperties": false,
       "properties": {
+        "known": {
+          "type": "string"
+        },
+        "knownOrNumber": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
         "types1": {
           "type": "string"
         },
@@ -17,7 +26,9 @@
       },
       "required": [
         "types1",
-        "types2"
+        "types2",
+        "known",
+        "knownOrNumber"
       ],
       "type": "object"
     }
