@@ -1,0 +1,27 @@
+{
+  "$ref": "#/definitions/myFunction",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "myFunction": {
+      "$comment": "(paramWithDefault = \"something\", other = 1, flag = true) =>undefined",
+      "properties": {
+        "namedArgs": {
+          "additionalProperties": false,
+          "properties": {
+            "flag": {
+              "type": "boolean"
+            },
+            "other": {
+              "type": "number"
+            },
+            "paramWithDefault": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  }
+}
