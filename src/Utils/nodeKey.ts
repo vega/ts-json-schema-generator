@@ -51,14 +51,14 @@ function getFileHash(source: SourceFile, cwd: string | undefined): string | numb
     return fileHash;
 }
 
-function getNodeKey(node: Node, cwd: string | undefined): string {
+function getAncestorKey(node: Node, cwd: string | undefined): string {
     const cached = nodeKeys.get(node);
     if (cached !== undefined) {
         return cached;
     }
 
     const source = node.getSourceFile();
-    const parentKey = node.parent ? `-${getNodeKey(node.parent, cwd)}` : "";
+    const parentKey = node.parent ? `-${getAncestorKey(node.parent, cwd)}` : "";
 
     // When the node has no source file, we need to prevent collisions  with other sourceless nodes.
     // As they does not have any kind of reference to their parents, Math.random is the best we can
@@ -74,7 +74,10 @@ function getNodeKey(node: Node, cwd: string | undefined): string {
     return key;
 }
 
-export function getKey(node: Node, context: Context): string {
+/**
+ * The key of a node without the arguments of a context.
+ */
+export function getNodeKey(node: Node): string {
     const cwd = nodeProcess?.cwd();
     if (cwd !== cacheCwd) {
         cacheCwd = cwd;
@@ -82,7 +85,11 @@ export function getKey(node: Node, context: Context): string {
         fileHashes = new WeakMap();
     }
 
-    const id = getNodeKey(node, cwd);
+    return getAncestorKey(node, cwd);
+}
+
+export function getKey(node: Node, context: Context): string {
+    const id = getNodeKey(node);
     const args = context.getArguments();
 
     return args.length ? `${id}<${args.map((arg) => arg?.getId()).join(",")}>` : id;

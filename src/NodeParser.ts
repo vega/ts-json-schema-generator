@@ -1,8 +1,7 @@
-import stringify from "safe-stable-stringify";
 import type { Node } from "typescript/ast";
 import type { BaseType } from "./Type/BaseType.js";
 import type { ReferenceType } from "./Type/ReferenceType.js";
-import { getKey } from "./Utils/nodeKey.js";
+import { getNodeKey } from "./Utils/nodeKey.js";
 
 export class Context {
     private cacheKey: string | null = null;
@@ -28,12 +27,22 @@ export class Context {
         this.defaultArgument.set(parameterName, argumentType);
     }
 
+    /**
+     * A key that is equal for two contexts exactly when they have the same reference and the same argument ids. Every
+     * part has its length as a prefix, so that no ids can be read in two ways.
+     */
     public getCacheKey(): string {
         if (this.cacheKey === null) {
-            this.cacheKey = stringify([
-                this.reference ? getKey(this.reference, this) : "",
-                this.arguments.map((argument) => argument?.getId()),
-            ]);
+            let key = "n";
+            if (this.reference) {
+                const referenceKey = getNodeKey(this.reference);
+                key = `${referenceKey.length}:${referenceKey}`;
+            }
+            for (const argument of this.arguments) {
+                const id = argument?.getId();
+                key += id === undefined ? "u" : `${id.length}:${id}`;
+            }
+            this.cacheKey = key;
         }
         return this.cacheKey;
     }
