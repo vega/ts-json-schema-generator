@@ -58,23 +58,24 @@ interface RememberedResult {
 const remembered = new Map<string, RememberedResult>();
 
 /**
- * The compiler only keeps the files it has read while a program has them, so the program of a transform lives until
- * the next transform has its own. That program reads the files that have changed, and not all of them.
+ * The files that a program has read are only kept while a program has them, so the program of a transform lives until
+ * the next transform is done. That one is created faster, and its schemas need fewer requests to the compiler: 2148
+ * instead of 2834 for the `TopLevelSpec` of vega-lite.
  */
 let previousProgram: Program | undefined;
 
-function createFileProgram(config: CompletedConfig, api: API): Program {
-    const program = createProgram(config, api);
+function keepUntilNextTransform(program: Program): Disposable {
+    return {
+        [Symbol.dispose]() {
+            try {
+                previousProgram?.dispose();
+            } catch {
+                // Its session is closed.
+            }
 
-    try {
-        previousProgram?.dispose();
-    } catch {
-        // Its session is closed.
-    }
-
-    previousProgram = program;
-
-    return program;
+            previousProgram = program;
+        },
+    };
 }
 
 function getStamp(fileName: string, before = Infinity): string | undefined {
@@ -353,7 +354,9 @@ function replaceMacros(code: string, fileName: string, options: MacroOptions): M
         tsconfig: options.tsconfig ?? findProjectConfig(fileName, api),
         path: fileName,
     };
-    const program = createFileProgram(config, api);
+    const program = createProgram(config, api);
+    // After the schemas were created, also when that fails.
+    using _previous = keepUntilNextTransform(program);
     // The name of the file as the compiler writes it.
     const rootFileName = normalizePath(fileName);
     const sourceFile = program.getSourceFile(rootFileName);
