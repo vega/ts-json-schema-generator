@@ -5,6 +5,7 @@ import type { BaseType } from "../Type/BaseType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { RestType } from "../Type/RestType.js";
 import { TupleType } from "../Type/TupleType.js";
+import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 import { notNever } from "../Utils/notNever.js";
@@ -55,6 +56,23 @@ export class TupleTypeFormatter implements SubTypeFormatter {
         const optionalElements = subTypes.filter((t): t is OptionalType => t instanceof OptionalType);
         // NOTE: A maximum of one rest type is assumed.
         const restType = subTypes.find((t): t is RestType => t instanceof RestType);
+
+        // `[A, ...(B[] | C[])]` is `[A, ...B[]] | [A, ...C[]]`, so format one tuple per union member.
+        const restUnion = restType && derefType(restType.getType());
+        if (restUnion instanceof UnionType) {
+            return {
+                anyOf: restUnion
+                    .getTypes()
+                    .map((member) =>
+                        this.getDefinition(
+                            new TupleType(
+                                subTypes.map((t) => (t === restType ? new RestType(member, restType.getTitle()) : t)),
+                            ),
+                        ),
+                    ),
+            };
+        }
+
         const firstItemType = requiredElements.length > 0 ? requiredElements[0] : optionalElements[0]?.getType();
 
         // Check whether the tuple is of any of the following forms:

@@ -1,0 +1,111 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "arrayOrTuple": {
+          "anyOf": [
+            {
+              "additionalItems": {
+                "type": "string"
+              },
+              "items": [
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "boolean"
+                }
+              ],
+              "maxItems": 3,
+              "minItems": 3,
+              "type": "array"
+            }
+          ]
+        },
+        "arrays": {
+          "anyOf": [
+            {
+              "additionalItems": {
+                "type": "string"
+              },
+              "items": [
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "additionalItems": {
+                "type": "boolean"
+              },
+              "items": [
+                {
+                  "type": "number"
+                }
+              ],
+              "minItems": 1,
+              "type": "array"
+            }
+          ]
+        },
+        "optional": {
+          "anyOf": [
+            {
+              "additionalItems": {
+                "type": "string"
+              },
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "additionalItems": {
+                "type": "boolean"
+              },
+              "items": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "minItems": 1,
+              "type": "array"
+            }
+          ]
+        }
+      },
+      "required": [
+        "arrays",
+        "arrayOrTuple",
+        "optional"
+      ],
+      "type": "object"
+    }
+  }
+}
