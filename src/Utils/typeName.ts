@@ -1,24 +1,18 @@
-import { ExpectationFailedError } from "../Error/Errors.js";
-import type { RawType, RawTypeName } from "../Schema/RawType.js";
+import type { RawTypeName } from "../Schema/RawType.js";
+import type { EnumValue } from "../Type/EnumType.js";
 
-export function typeName(value: RawType): RawTypeName {
+export function typeName(value: EnumValue): RawTypeName {
     if (value === null) {
         return "null";
     }
 
-    const type = typeof value;
-
-    if (type === "string" || type === "number" || type === "boolean") {
-        return type;
+    if (typeof value === "string") {
+        return "string";
     }
 
-    if (Array.isArray(value)) {
-        return "array";
+    if (typeof value === "number") {
+        return "number";
     }
 
-    if (type === "object") {
-        return "object";
-    }
-
-    throw new ExpectationFailedError(`JavaScript type "typeof " can't be converted to JSON type name`);
+    return "boolean";
 }

@@ -147,7 +147,6 @@ export * from "./src/NodeParser/TypeLiteralNodeParser.js";
 export * from "./src/NodeParser/TypeofNodeParser.js";
 export * from "./src/NodeParser/TypeOperatorNodeParser.js";
 export * from "./src/NodeParser/TypeReferenceNodeParser.js";
-export * from "./src/NodeParser/UndefinedLiteralNodeParser.js";
 export * from "./src/NodeParser/UndefinedTypeNodeParser.js";
 export * from "./src/NodeParser/UnionNodeParser.js";
 export * from "./src/NodeParser/UnknownTypeNodeParser.js";
