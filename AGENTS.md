@@ -25,6 +25,8 @@ The TypeScript 7 compiler runs in a separate process. A call on the checker, a s
 
 - Read from the syntax tree where it has the answer, and use the helpers in `src/Utils/checkerCache.ts` instead of calling the checker directly.
 - `test/vega-lite/vega-lite.test.ts` fails above `MAX_REQUESTS` compiler requests. Raise the limit only for a change that needs the requests, and say why in the PR.
+- Do not predict the answer of the compiler, or of another part of the generator, from a hardcoded list of `SyntaxKind`s or names. The list is right for today's fixtures and wrong for the next kind, and no test notices. Read a property instead, like `node.name`, `symbol.flags` or a guard of `typescript/ast`, or share one definition with the code that the list repeats.
+- When only a list can decide, it may only select what takes the fast path. Everything else takes the slow path, and the PR says why the list is needed.
 
 ## Slowdowns
 
