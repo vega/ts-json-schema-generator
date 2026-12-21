@@ -7,6 +7,7 @@ import { LiteralType } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 import { RestType } from "../Type/RestType.js";
 import type { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
@@ -67,6 +68,11 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
 
 export function getTypeByKey(type: BaseType, index: LiteralType | StringType | NumberType): BaseType | undefined {
     type = derefType(type);
+
+    // Still a reference after dereferencing, so the type is being created.
+    if (type instanceof ReferenceType) {
+        return index instanceof LiteralType ? type.getPropertyType(index) : undefined;
+    }
 
     if (type instanceof IntersectionType || type instanceof UnionType) {
         let subTypes: BaseType[] = [];
