@@ -1,6 +1,6 @@
 import assert from "node:assert";
 import { describe, it } from "node:test";
-import type { Program } from "typescript/sync";
+import { API, type Program } from "typescript/sync";
 import { createGenerator } from "../../factory/generator.js";
 import { createParser } from "../../factory/parser.js";
 import { createProgram } from "../../factory/program.js";
@@ -38,6 +38,24 @@ describe("createGenerator", () => {
         }
 
         assert.ok(tsProgram.getSourceFileNames().length > 0);
+    });
+
+    it("batches requests only with the API of tsProgram", () => {
+        using api = new API({ collectTiming: true });
+        const promiseConfig = { ...config, path: "test/valid-data/promise-extensions/main.ts", type: "*" };
+
+        const run = (withApi: boolean) => {
+            using tsProgram = createProgram(promiseConfig, api);
+            using generator = createGenerator({ ...promiseConfig, tsProgram, api: withApi ? api : undefined });
+            api.resetTimingInfo();
+            const schema = generator.createSchema(promiseConfig.type);
+            return { schema, requests: api.getTimingInfo().totals.requestCount };
+        };
+        const alone = run(false);
+        const batched = run(true);
+
+        assert.deepStrictEqual(batched.schema, alone.schema);
+        assert.ok(batched.requests < alone.requests, `${batched.requests} requests, ${alone.requests} without the API`);
     });
 
     it("rejects a program from another copy of typescript", () => {

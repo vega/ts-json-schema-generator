@@ -3,16 +3,17 @@ import { DEFAULT_CONFIG } from "../src/Config.js";
 import { SchemaGenerator } from "../src/SchemaGenerator.js";
 import { createFormatter } from "./formatter.js";
 import { createParser } from "./parser.js";
-import { createProgram } from "./program.js";
+import { createProgram, getDefaultApi } from "./program.js";
 
 /**
  * Dispose the generator when it is no longer needed, for example with `using generator = createGenerator(config)`.
  * This releases the program in the compiler process, unless the program was passed in as `tsProgram`.
  */
 export function createGenerator(config: Config): SchemaGenerator {
-    const completedConfig = { ...DEFAULT_CONFIG, ...config };
     const ownsProgram = !config.tsProgram;
-    const program = config.tsProgram || createProgram(completedConfig);
+    const api = config.api ?? (ownsProgram ? getDefaultApi() : undefined);
+    const completedConfig = { ...DEFAULT_CONFIG, ...config, api };
+    const program = config.tsProgram || createProgram(completedConfig, api);
 
     try {
         const parser = createParser(program, completedConfig);

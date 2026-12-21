@@ -11,6 +11,7 @@ import {
     type HeritageClauseElement,
     type InterfaceDeclaration,
     type Node,
+    type SourceFile,
     type TypeAliasDeclaration,
 } from "typescript/ast";
 import type { Checker, Type } from "typescript/sync";
@@ -21,7 +22,7 @@ import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
-import { getTypeAtLocation } from "../Utils/checkerCache.js";
+import { callAll, canBatch, getTypeAtLocation, getTypesAtLocation } from "../Utils/checkerCache.js";
 import { getKey } from "../Utils/nodeKey.js";
 
 /**
@@ -39,35 +40,68 @@ export class PromiseNodeParser implements SubNodeParser {
      */
     protected awaitedTypes = new WeakMap<Node, Type | undefined>();
 
-    public supportsNode(node: Node): boolean {
-        if (
-            // 261  interface PromiseInterface extends Promise<T>
-            !isInterfaceDeclaration(node) &&
-            // 260  class PromiseClass implements Promise<T>
-            !isClassDeclaration(node) &&
-            // 230  Promise<T>
-            !isHeritageClauseElement(node) &&
-            // 262  type PromiseAlias = Promise<T>;
-            !isTypeAliasDeclaration(node)
-        ) {
-            return false;
-        }
+    /**
+     * Answers of `getAwaitedType` for nodes that were checked ahead, before they were asked about.
+     */
+    private readAhead = new WeakMap<Node, Type | undefined>();
+    private fileAsks = new WeakMap<SourceFile, number>();
 
-        return !!this.getAwaitedType(node);
+    public supportsNode(node: Node): boolean {
+        return isPromiseCandidate(node) && !!this.getAwaitedType(node);
     }
 
     protected getAwaitedType(node: Node): Type | undefined {
         if (!this.awaitedTypes.has(node)) {
+            // Without batching, checking ahead would cost a round trip for every node.
+            if (canBatch(this.typeChecker) && !this.readAhead.has(node)) {
+                this.checkAhead(node);
+            }
             this.awaitedTypes.set(node, this.readAwaitedType(node));
         }
 
         return this.awaitedTypes.get(node);
     }
 
+    /**
+     * The generator asks about most declarations of a file that it asks about at all, so they are checked together:
+     * one request for their types and one batch for their awaited types. A file is checked once the asks so far would
+     * have paid for it, like in `jsDocTags.ts`. The two round trips of one node take as long as checking about ten
+     * declarations ahead, or two without the time in the compiler process, and a declaration has about 800 characters.
+     * So a file asked about once is only checked if it is small, `lib.es5.d.ts` after 55 asks and `lib.dom.d.ts` after
+     * 600.
+     */
+    private checkAhead(node: Node): void {
+        const file = node.getSourceFile();
+        const asks = (this.fileAsks.get(file) ?? 0) + 1;
+        this.fileAsks.set(file, asks);
+
+        if (asks * charactersPerAsk < file.end) {
+            return;
+        }
+
+        const nodes = [
+            node,
+            ...getTopLevelCandidates(file).filter(
+                (other) => other !== node && !this.awaitedTypes.has(other) && !this.readAhead.has(other),
+            ),
+        ];
+        if (nodes.length === 1) {
+            return;
+        }
+
+        const types = getTypesAtLocation(this.typeChecker, nodes);
+        const awaitedTypes = callAll(
+            this.typeChecker,
+            this.typeChecker.getAwaitedType,
+            types.map((type) => [type]),
+        );
+        nodes.forEach((other, index) => this.readAhead.set(other, awaitedTypes[index]));
+    }
+
     protected readAwaitedType(node: Node): Type | undefined {
         const type = getTypeAtLocation(this.typeChecker, node);
 
-        const awaitedType = this.typeChecker.getAwaitedType(type);
+        const awaitedType = this.readAhead.has(node) ? this.readAhead.get(node) : this.typeChecker.getAwaitedType(type);
 
         // ignores non awaitable types
         if (!awaitedType) {
@@ -129,6 +163,31 @@ export class PromiseNodeParser implements SubNodeParser {
 
         return undefined;
     }
+}
+
+const charactersPerAsk = 4000;
+
+function isPromiseCandidate(node: Node): boolean {
+    return (
+        // 261  interface PromiseInterface extends Promise<T>
+        isInterfaceDeclaration(node) ||
+        // 260  class PromiseClass implements Promise<T>
+        isClassDeclaration(node) ||
+        // 230  Promise<T>
+        isHeritageClauseElement(node) ||
+        // 262  type PromiseAlias = Promise<T>;
+        isTypeAliasDeclaration(node)
+    );
+}
+
+function getTopLevelCandidates(file: SourceFile): Node[] {
+    return file.statements
+        .flatMap((statement): Node[] =>
+            isInterfaceDeclaration(statement) || isClassDeclaration(statement)
+                ? [statement, ...(statement.heritageClauses ?? []).flatMap((clause) => clause.types)]
+                : [statement],
+        )
+        .filter(isPromiseCandidate);
 }
 
 function isHeritageClauseElement(node: Node): node is HeritageClauseElement & { parent: HeritageClause } {

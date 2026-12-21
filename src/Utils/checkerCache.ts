@@ -5,13 +5,17 @@ import {
     isTypeReferenceNode,
     type Node,
 } from "typescript/ast";
-import type { Checker, Symbol as TsSymbol, Type } from "typescript/sync";
+import type { API, APIRequestGenerator, Checker, Symbol as TsSymbol, Type } from "typescript/sync";
 
 /**
  * Every request to the type checker is a round trip to the compiler process. The same nodes and symbols are looked
  * up many times, for example once for every instantiation of a generic type, so the results are cached per checker.
  */
 interface CheckerCache {
+    /**
+     * The session of the program of the checker, which is the only public way to send several requests at once.
+     */
+    api?: API;
     symbolsAtLocation: WeakMap<Node, TsSymbol | undefined>;
     typesAtLocation: WeakMap<Node, Type>;
     aliasedSymbols: WeakMap<TsSymbol, TsSymbol>;
@@ -34,6 +38,41 @@ function getCache(checker: Checker): CheckerCache {
     }
 
     return cache;
+}
+
+/**
+ * The API must be the session that created the program of the checker. The API cannot check that.
+ */
+export function setCheckerApi(checker: Checker, api: API | undefined): void {
+    if (api) {
+        getCache(checker).api = api;
+    }
+}
+
+/**
+ * Whether `callAll` sends its calls in one round trip, so that asking for more than is needed can pay off.
+ */
+export function canBatch(checker: Checker): boolean {
+    return !!getCache(checker).api;
+}
+
+type CheckerMethod<Args extends unknown[], Result> = ((...args: Args) => Result) & {
+    gen(...args: Args): APIRequestGenerator<Result>;
+};
+
+/**
+ * Calls a method of the checker once for each list of arguments, in one round trip if the checker has an API.
+ */
+export function callAll<Args extends unknown[], Result>(
+    checker: Checker,
+    method: CheckerMethod<Args, Result>,
+    calls: readonly Args[],
+): Result[] {
+    const { api } = getCache(checker);
+
+    return api && calls.length > 1
+        ? api.batch(...calls.map((args) => method.gen(...args)))
+        : calls.map((args) => method(...args));
 }
 
 function getReferencedTypeNames(declaration: Node): Node[] {
@@ -95,6 +134,18 @@ export function getTypeAtLocation(checker: Checker, node: Node): Type {
     }
 
     return type;
+}
+
+export function getTypesAtLocation(checker: Checker, nodes: readonly Node[]): Type[] {
+    const { typesAtLocation } = getCache(checker);
+    const missing = nodes.filter((node) => !typesAtLocation.has(node));
+
+    if (missing.length) {
+        const types = checker.getTypeAtLocation(missing);
+        missing.forEach((node, index) => typesAtLocation.set(node, types[index]));
+    }
+
+    return nodes.map((node) => typesAtLocation.get(node)!);
 }
 
 export function getAliasedSymbol(checker: Checker, symbol: TsSymbol): TsSymbol {
