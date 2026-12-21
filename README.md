@@ -65,7 +65,7 @@ Options:
   -t, --type <name...>                 Type name(s)
   -i, --id <name>                      $id for generated schema
   -f, --tsconfig <path>                Custom tsconfig.json path
-  -e, --expose <expose>                Type exposing (choices: "all", "none", "export", default: "export")
+  -e, --expose <expose>                Type exposing (all, none, export, or comma-separated type names)
   -j, --jsDoc <jsDoc>                  Read JSDoc annotations (choices: "none", "basic", "extended", default: "extended")
       --markdown-description           Generate `markdownDescription` in addition to `description`
       --full-description               Include the full raw JSDoc comment as `fullDescription` in the schema

@@ -36,6 +36,17 @@ function choice<T extends string>(name: string, value: string, choices: readonly
     return match;
 }
 
+function parseExpose(value: string): Config["expose"] {
+    if (value === "all" || value === "none" || value === "export") {
+        return value;
+    }
+
+    return value
+        .split(",")
+        .map((name) => name.trim())
+        .filter(Boolean);
+}
+
 function parseValues(argv: string[]) {
     try {
         return parseArgs({ args: argv, options, allowPositionals: true, allowNegative: true, tokens: true });
@@ -97,7 +108,7 @@ export function parse(argv: string[]): Command {
             tsconfig: values.tsconfig ?? findConfigFile(process.cwd()),
             type,
             schemaId: values.id,
-            expose: choice("expose", values.expose, options.expose.choices),
+            expose: parseExpose(values.expose),
             topRef: values["top-ref"],
             jsDoc: choice("jsDoc", values.jsDoc, options.jsDoc.choices),
             markdownDescription: values["markdown-description"],
