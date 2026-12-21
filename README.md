@@ -12,6 +12,10 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 - processing AST and formatting JSON schema have been split into two independent steps
 - not exported types, interfaces, enums are not exposed in the `definitions` section in the JSON schema
 
+## Playground
+
+Try the generator in the [playground](https://vega.github.io/ts-json-schema-generator/). It runs in the browser: edit `main.ts` and `tsconfig.json`, set the generator options, choose the generator and TypeScript versions, and see the schema. **Share** copies a link to the current state, which helps in bug reports.
+
 ## Contributors
 
 This project is made possible by a [community of contributors](https://github.com/vega/ts-json-schema-generator/graphs/contributors). We welcome contributions of any kind (issues, code, documentation, examples, tests,...). Please read our [code of conduct](https://vega.github.io/vega/about/code-of-conduct) and the [contributing guide](CONTRIBUTING.md).
