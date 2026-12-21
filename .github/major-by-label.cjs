@@ -1,6 +1,6 @@
 /**
- * Maintainers decide major releases, with the `major` label on a pull request. Without it, a `!` or a
- * `BREAKING CHANGE` footer in a commit message counts as its `feat` or `fix`.
+ * Maintainers decide major releases, with the `major` label on a pull request. A `!` in a title only tells reviewers
+ * to look closer: without the label, it and a `BREAKING CHANGE` footer count as their `feat` or `fix`.
  *
  * Must come after `conventional-commits` in `.autorc.json`, which adds the label that this takes away.
  */

@@ -2,7 +2,7 @@
 
 - Branch from `next` and target `next`. Only releases target `stable`.
 - Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`.
-- Use Conventional Commit titles without `!`. Maintainers decide major releases, with the `major` label.
+- Use Conventional Commit titles. Add `!` only when existing input produces a different schema or starts to fail, so reviewers look closer. It does not make a major release: maintainers decide those, with the `major` label.
 
 ## PR descriptions
 
@@ -10,7 +10,7 @@
 - Keep descriptions under 100 words. Prefer one or two sentences.
 - Explain what changes and why. Link relevant issues.
 - Skip headings, checklists, test results, implementation walkthroughs and file-by-file summaries.
-- Mention changes to existing output or to the public API, migration steps and required maintainer actions when applicable.
+- Mention breaking changes, migration steps and required maintainer actions when applicable.
 - Put detailed analysis, benchmarks and investigation notes in PR artifacts.
 - Every PR written or opened by an AI agent MUST end with a single line naming each agent and exact model used, even for minor edits (e.g. `AI: OpenCode / Claude Opus 4.1`). Never omit, guess or misrepresent this information.
 
