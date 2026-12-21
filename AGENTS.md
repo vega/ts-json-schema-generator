@@ -2,7 +2,7 @@
 
 - Branch from `next` and target `next`. Only releases target `stable`.
 - Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`.
-- Use Conventional Commit titles. Add `!` only when existing input produces a different schema or starts to fail, so reviewers look closer. It does not make a major release: maintainers decide those, with the `major` label.
+- Use Conventional Commit titles. Add `!` only when behaviour that was correct stops working: input with a correct schema gets a different schema or an error, or a documented option changes or is removed. A bug fix is not breaking, even when something relied on the bug. `!` asks reviewers to look closer and does not make a major release: maintainers decide those, with the `major` label.
 
 ## PR descriptions
 
