@@ -1,9 +1,22 @@
 import {
     getJSDocCommentsAndTags,
     getJSDocTags,
+    isBindingElement,
     isClassDeclaration,
+    isClassExpression,
+    isClassStaticBlockDeclaration,
     isConstructorDeclaration,
+    isEmptyStatement,
+    isEnumDeclaration,
+    isExportAssignment,
+    isExportDeclaration,
+    isExpressionStatement,
+    isFunctionDeclaration,
+    isFunctionLike,
     isIdentifier,
+    isImportDeclaration,
+    isImportEqualsDeclaration,
+    isIndexSignatureDeclaration,
     isInterfaceDeclaration,
     isJSDoc,
     isJSDocAugmentsTag,
@@ -19,14 +32,29 @@ import {
     isJSDocTypeTag,
     isMethodDeclaration,
     isMethodSignatureDeclaration,
+    isModuleDeclaration,
+    isNamedImports,
+    isNamespaceExport,
+    isNamespaceExportDeclaration,
+    isNamespaceImport,
     isNumericLiteral,
     isParameterDeclaration,
     isPropertyDeclaration,
     isPropertySignatureDeclaration,
+    isSourceFile,
     isStringLiteral,
+    isTypeAliasDeclaration,
     isTypeLiteralNode,
+    isVariableStatement,
+    ScriptKind,
     SyntaxKind,
-    type Identifier,
+    type BindingName,
+    type ClassDeclaration,
+    type ClassExpression,
+    type EnumDeclaration,
+    type EnumMember,
+    type FunctionDeclaration,
+    type IndexSignatureDeclaration,
     type InterfaceDeclaration,
     type JSDoc,
     type JSDocComment,
@@ -35,8 +63,11 @@ import {
     type JSDocLinkPlain,
     type JSDocTag,
     type Node,
+    type ParameterDeclaration,
+    type PropertyDeclaration,
     type PropertySignatureDeclaration,
-    type StringLiteral,
+    type SourceFile,
+    type TypeAliasDeclaration,
     type TypeLiteralNode,
 } from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
@@ -55,25 +86,47 @@ const commentCache = new WeakMap<TsSymbol | Node, string>();
 const memberNamesCache = new WeakMap<Node, Map<string, number>>();
 
 /**
+ * All index signatures of a type share one symbol.
+ */
+const indexSignatureName = "[index signature]";
+
+type MemberOwner = InterfaceDeclaration | TypeLiteralNode | ClassDeclaration | ClassExpression | EnumDeclaration;
+
+/**
  * How often each name is declared. Empty if the name of a member is not known from the syntax tree.
  */
-function getMemberNames(owner: InterfaceDeclaration | TypeLiteralNode): Map<string, number> {
+function getMemberNames(owner: MemberOwner): Map<string, number> {
     let names = memberNamesCache.get(owner);
 
     if (!names) {
         names = new Map();
+        const members: Node[] = [...owner.members];
 
+        // Parameter properties are members of the class too.
         for (const member of owner.members) {
-            const name = (member as Node & { name?: Node }).name;
+            if (isConstructorDeclaration(member)) {
+                members.push(...member.parameters.filter((parameter) => parameter.modifiers?.length));
+            }
+        }
+
+        for (const member of members) {
+            const name = isIndexSignatureDeclaration(member)
+                ? indexSignatureName
+                : (member as Node & { name?: Node }).name;
 
             if (!name) {
+                continue;
+            } else if (typeof name === "string") {
+                names.set(name, (names.get(name) ?? 0) + 1);
                 continue;
             } else if (!isIdentifier(name) && !isStringLiteral(name) && !isNumericLiteral(name)) {
                 names.clear();
                 break;
             }
 
-            names.set(name.text, (names.get(name.text) ?? 0) + 1);
+            // The symbol of a numeric name is named by its value, like `1` for `1.0` or `0x1`.
+            const text = isNumericLiteral(name) ? String(Number(name.text)) : name.text;
+            names.set(text, (names.get(text) ?? 0) + 1);
         }
 
         memberNamesCache.set(owner, names);
@@ -82,35 +135,293 @@ function getMemberNames(owner: InterfaceDeclaration | TypeLiteralNode): Map<stri
     return names;
 }
 
+function isTypeScriptFile(file: SourceFile): boolean {
+    return file.scriptKind === ScriptKind.TS || file.scriptKind === ScriptKind.TSX;
+}
+
+/**
+ * The binder of each kind gives these nodes a symbol of their own that no other node can join.
+ */
+const anonymousDeclarationKinds = new Set<SyntaxKind>([
+    SyntaxKind.TypeLiteral,
+    SyntaxKind.MappedType,
+    SyntaxKind.FunctionType,
+    SyntaxKind.ConstructorType,
+    SyntaxKind.ObjectLiteralExpression,
+    SyntaxKind.ArrowFunction,
+    SyntaxKind.FunctionExpression,
+    SyntaxKind.ClassExpression,
+]);
+
+const topLevelDeclarationKinds = new Set<SyntaxKind>([
+    SyntaxKind.InterfaceDeclaration,
+    SyntaxKind.TypeAliasDeclaration,
+    SyntaxKind.ClassDeclaration,
+    SyntaxKind.EnumDeclaration,
+    SyntaxKind.FunctionDeclaration,
+]);
+
+type TopLevelDeclaration =
+    | InterfaceDeclaration
+    | TypeAliasDeclaration
+    | ClassDeclaration
+    | EnumDeclaration
+    | FunctionDeclaration;
+
+type Member = PropertySignatureDeclaration | PropertyDeclaration | EnumMember | IndexSignatureDeclaration;
+
+const memberKinds = new Set<SyntaxKind>([
+    SyntaxKind.PropertySignature,
+    SyntaxKind.PropertyDeclaration,
+    SyntaxKind.EnumMember,
+    SyntaxKind.IndexSignature,
+]);
+
+/**
+ * One request for a symbol takes about as long as reading the names of the statements in 10,000 characters of
+ * TypeScript, and less than that in declaration files, which have more comments. A file is read once the requests for
+ * its declarations so far would have taken as long, so a file asked about once is only read if it is small, and
+ * `lib.es5.d.ts` only after 22 asks. The length of the text stands for the number of statements, which cannot be
+ * counted without creating a node for each of them.
+ */
+const charactersPerRequest = 10_000;
+
+const topLevelNamesCache = new WeakMap<SourceFile, Map<string, number> | undefined>();
+const topLevelAsks = new WeakMap<SourceFile, number>();
+// A declaration asked about before its file was read keeps its answer: its symbol is already loaded.
+const onlyTopLevelCache = new WeakMap<Node, boolean>();
+
+function addBindingNames(name: BindingName, names: Map<string, number>): void {
+    if (isIdentifier(name)) {
+        names.set(name.text, (names.get(name.text) ?? 0) + 1);
+        return;
+    }
+
+    for (const element of name.elements) {
+        if (isBindingElement(element) && element.name) {
+            addBindingNames(element.name, names);
+        }
+    }
+}
+
+/**
+ * How often each name is declared by the statements of a file. Undefined if a statement can declare a name in the
+ * scope of the file that is not read here, like a `var` in a block, or if the file is not worth reading yet.
+ */
+function getTopLevelNames(file: SourceFile): Map<string, number> | undefined {
+    if (topLevelNamesCache.has(file)) {
+        return topLevelNamesCache.get(file);
+    }
+
+    const asks = (topLevelAsks.get(file) ?? 0) + 1;
+    topLevelAsks.set(file, asks);
+    if (asks * charactersPerRequest < file.end) {
+        return undefined;
+    }
+
+    let names: Map<string, number> | undefined = new Map<string, number>();
+    const add = (name: Node | undefined) => {
+        if (name && (isIdentifier(name) || isStringLiteral(name))) {
+            names!.set(name.text, (names!.get(name.text) ?? 0) + 1);
+        }
+    };
+
+    for (const statement of file.statements) {
+        if (
+            isInterfaceDeclaration(statement) ||
+            isTypeAliasDeclaration(statement) ||
+            isClassDeclaration(statement) ||
+            isEnumDeclaration(statement) ||
+            isFunctionDeclaration(statement) ||
+            isModuleDeclaration(statement) ||
+            isImportEqualsDeclaration(statement) ||
+            isNamespaceExportDeclaration(statement)
+        ) {
+            add(statement.name);
+        } else if (isVariableStatement(statement)) {
+            for (const declaration of statement.declarationList.declarations) {
+                addBindingNames(declaration.name, names);
+            }
+        } else if (isImportDeclaration(statement)) {
+            const clause = statement.importClause;
+            const bindings = clause?.namedBindings;
+            add(clause?.name);
+            if (bindings && isNamespaceImport(bindings)) {
+                add(bindings.name);
+            } else if (bindings && isNamedImports(bindings)) {
+                bindings.elements.forEach((element) => add(element.name));
+            }
+        } else if (isExportDeclaration(statement)) {
+            if (statement.exportClause && isNamespaceExport(statement.exportClause)) {
+                add(statement.exportClause.name);
+            } else {
+                statement.exportClause?.elements.forEach((element) => add(element.name));
+            }
+        } else if (
+            !isExportAssignment(statement) &&
+            !isExpressionStatement(statement) &&
+            !isEmptyStatement(statement)
+        ) {
+            names = undefined;
+            break;
+        }
+    }
+
+    topLevelNamesCache.set(file, names);
+    return names;
+}
+
+/**
+ * The symbol of a declaration is the symbol of the binder, which only merges declarations of the same file. A
+ * statement of a TypeScript file whose name no other statement declares is the only declaration of its symbol.
+ */
+function isTopLevelDeclarationKind(node: Node): node is TopLevelDeclaration {
+    return topLevelDeclarationKinds.has(node.kind);
+}
+
+function isMemberKind(node: Node): node is Member {
+    return memberKinds.has(node.kind);
+}
+
+function isOnlyTopLevelDeclaration(node: Node): boolean {
+    if (!isTopLevelDeclarationKind(node)) {
+        return false;
+    }
+
+    let only = onlyTopLevelCache.get(node);
+
+    if (only === undefined) {
+        const file = node.parent;
+        const name = node.name;
+
+        only =
+            isSourceFile(file) &&
+            isTypeScriptFile(file) &&
+            name !== undefined &&
+            // A default export is declared as `default`, which other default exports can share.
+            !node.modifiers?.some((modifier) => modifier.kind === SyntaxKind.DefaultKeyword) &&
+            getTopLevelNames(file)?.get(name.text) === 1;
+        onlyTopLevelCache.set(node, only);
+    }
+
+    return only;
+}
+
 /**
  * The documentation of a node that is the only declaration of its symbol can be read without looking up the symbol,
- * which is a request to the compiler for every property. All declarations of a symbol contribute to its
- * documentation, so this must not be true for a property that is declared more than once.
+ * which is a request to the compiler. All declarations of a symbol contribute to its documentation, so this must not
+ * be true for a node whose symbol has other declarations.
  */
-function isOnlyDeclaration(node: Node): node is PropertySignatureDeclaration & { name: Identifier | StringLiteral } {
-    if (!isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
+function isOnlyDeclaration(node: Node): boolean {
+    // Most nodes are not declarations, so the kind is checked first.
+    const kind = node.kind;
+
+    if (anonymousDeclarationKinds.has(kind)) {
+        return isRemoteNode(node) && isTypeScriptFile(node.getSourceFile());
+    } else if (isMemberKind(node)) {
+        return isRemoteNode(node) && isTypeScriptFile(node.getSourceFile()) && isOnlyMember(node);
+    } else if (kind === SyntaxKind.Parameter) {
+        return (
+            isRemoteNode(node) &&
+            isTypeScriptFile(node.getSourceFile()) &&
+            isParameterDeclaration(node) &&
+            isOnlyParameter(node)
+        );
+    }
+
+    return topLevelDeclarationKinds.has(kind) && isRemoteNode(node) && isOnlyTopLevelDeclaration(node);
+}
+
+function isOnlyMember(node: Member): boolean {
+    const owner = node.parent;
+    let name: string;
+
+    if (isIndexSignatureDeclaration(node)) {
+        name = indexSignatureName;
+    } else if (isIdentifier(node.name) || isStringLiteral(node.name)) {
+        name = node.name.text;
+    } else {
         return false;
     }
 
-    const owner = node.parent;
-    const name = node.name;
-
-    if (!isIdentifier(name) && !isStringLiteral(name)) {
-        return false;
-    } else if (isInterfaceDeclaration(owner)) {
+    if (isInterfaceDeclaration(owner)) {
         // An interface can have several declarations that declare the same property, and it can be merged with a
         // class. Other declarations with the same name, like variables and namespaces, do not declare properties.
-        const owners = getDeclarations(symbolAtNode(owner)).filter(
-            (declaration) => isInterfaceDeclaration(declaration) || isClassDeclaration(declaration),
-        );
-        if (owners.length !== 1) {
+        if (!isOnlyTopLevelDeclaration(owner)) {
+            const owners = getDeclarations(symbolAtNode(owner)).filter(
+                (declaration) => isInterfaceDeclaration(declaration) || isClassDeclaration(declaration),
+            );
+            if (owners.length !== 1) {
+                return false;
+            }
+        }
+    } else if (isClassDeclaration(owner) || isEnumDeclaration(owner)) {
+        // A namespace with the same name can declare static members of a class and members of an enum.
+        if (!isOnlyTopLevelDeclaration(owner)) {
             return false;
         }
-    } else if (!isTypeLiteralNode(owner)) {
+    } else if (!isTypeLiteralNode(owner) && !isClassExpression(owner)) {
         return false;
     }
 
-    return getMemberNames(owner).get(name.text) === 1;
+    return getMemberNames(owner).get(name) === 1;
+}
+
+/**
+ * Whether a `var` or another declaration of a function body can share the name, without looking into nested
+ * functions, which have their own scope.
+ */
+function declaresName(body: Node, name: string): boolean {
+    let found = false;
+
+    const visit = (node: Node): void => {
+        const nodeName = (node as Node & { name?: Node }).name;
+
+        if (found || (nodeName && isIdentifier(nodeName) && nodeName.text === name)) {
+            found = true;
+        } else if (!isFunctionLike(node) && !isClassStaticBlockDeclaration(node)) {
+            node.forEachChild(visit);
+        }
+    };
+    body.forEachChild(visit);
+
+    return found;
+}
+
+/**
+ * A parameter property is also a member of its class, and a `var` in the body of the function joins the parameter
+ * with the same name.
+ */
+function isOnlyParameter(node: ParameterDeclaration): boolean {
+    if (node.modifiers?.length || !isIdentifier(node.name)) {
+        return false;
+    }
+
+    const name = node.name.text;
+    const owner = node.parent;
+    const names = new Map<string, number>();
+
+    if (!isFunctionLike(owner)) {
+        return false;
+    }
+
+    for (const parameter of owner.parameters) {
+        if (!isParameterDeclaration(parameter)) {
+            return false;
+        }
+        addBindingNames(parameter.name, names);
+    }
+
+    const body = "body" in owner ? owner.body : undefined;
+    return names.get(name) === 1 && !(body && declaresName(body, name));
+}
+
+/**
+ * Only members use the name, to find the members that they override.
+ */
+function getDeclarationName(node: Node): string {
+    const name = (node as Node & { name?: Node }).name;
+    return name && (isIdentifier(name) || isStringLiteral(name)) ? name.text : "";
 }
 
 /**
@@ -275,7 +586,7 @@ function hasInheritDocTag(declaration: Node): boolean {
  */
 export function getDocumentationComment(node: Node, checker: Checker): string | undefined {
     if (isOnlyDeclaration(node)) {
-        return getInheritedDocumentationComment(node, [node], node.name.text, checker, new Set());
+        return getInheritedDocumentationComment(node, [node], getDeclarationName(node), checker, new Set());
     }
 
     const symbol = symbolAtNode(node);

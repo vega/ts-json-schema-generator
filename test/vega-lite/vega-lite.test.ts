@@ -35,7 +35,7 @@ it("vega-lite - schema", async () => {
 });
 
 // Every request is a round trip to the compiler process. Raise the limit only for a change that needs more requests.
-const MAX_REQUESTS = 3100;
+const MAX_REQUESTS = 2500;
 
 it("vega-lite - compiler requests", () => {
     using api = new API({ collectTiming: true });
