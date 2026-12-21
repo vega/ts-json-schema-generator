@@ -56,8 +56,9 @@ export default defineConfig({
             },
         },
         {
-            // stdout and stderr are the output of the command line, and the test helper prints why a sample failed.
-            files: ["src/Cli/**", "test/utils.ts"],
+            // stdout and stderr are the output of the command line and of the benchmark, and the test helper prints why
+            // a sample failed.
+            files: ["src/Cli/**", "bench/**", "test/utils.ts"],
             rules: {
                 "no-console": "off",
             },
