@@ -1,45 +1,45 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type Node } from "typescript/ast";
 import { getSymbol, isRemoteNode, type Symbol as TsSymbol } from "typescript/sync";
 
 /**
  * Looking up the symbol of a node is a request to the compiler. The most common kinds of nodes that never declare a
  * symbol are answered without asking it.
  */
-const kindsWithoutSymbol = new Set<ts.SyntaxKind>([
-    ts.SyntaxKind.QualifiedName,
-    ts.SyntaxKind.TypeReference,
-    ts.SyntaxKind.ExpressionWithTypeArguments,
-    ts.SyntaxKind.TypePredicate,
-    ts.SyntaxKind.TypeQuery,
-    ts.SyntaxKind.ArrayType,
-    ts.SyntaxKind.TupleType,
-    ts.SyntaxKind.OptionalType,
-    ts.SyntaxKind.RestType,
-    ts.SyntaxKind.UnionType,
-    ts.SyntaxKind.IntersectionType,
-    ts.SyntaxKind.ConditionalType,
-    ts.SyntaxKind.InferType,
-    ts.SyntaxKind.ParenthesizedType,
-    ts.SyntaxKind.ThisType,
-    ts.SyntaxKind.TypeOperator,
-    ts.SyntaxKind.IndexedAccessType,
-    ts.SyntaxKind.LiteralType,
-    ts.SyntaxKind.TemplateLiteralType,
-    ts.SyntaxKind.ImportType,
-    ts.SyntaxKind.ArrayLiteralExpression,
-    ts.SyntaxKind.ParenthesizedExpression,
-    ts.SyntaxKind.PrefixUnaryExpression,
-    ts.SyntaxKind.AsExpression,
-    ts.SyntaxKind.SatisfiesExpression,
-    ts.SyntaxKind.SpreadElement,
+const kindsWithoutSymbol = new Set<SyntaxKind>([
+    SyntaxKind.QualifiedName,
+    SyntaxKind.TypeReference,
+    SyntaxKind.ExpressionWithTypeArguments,
+    SyntaxKind.TypePredicate,
+    SyntaxKind.TypeQuery,
+    SyntaxKind.ArrayType,
+    SyntaxKind.TupleType,
+    SyntaxKind.OptionalType,
+    SyntaxKind.RestType,
+    SyntaxKind.UnionType,
+    SyntaxKind.IntersectionType,
+    SyntaxKind.ConditionalType,
+    SyntaxKind.InferType,
+    SyntaxKind.ParenthesizedType,
+    SyntaxKind.ThisType,
+    SyntaxKind.TypeOperator,
+    SyntaxKind.IndexedAccessType,
+    SyntaxKind.LiteralType,
+    SyntaxKind.TemplateLiteralType,
+    SyntaxKind.ImportType,
+    SyntaxKind.ArrayLiteralExpression,
+    SyntaxKind.ParenthesizedExpression,
+    SyntaxKind.PrefixUnaryExpression,
+    SyntaxKind.AsExpression,
+    SyntaxKind.SatisfiesExpression,
+    SyntaxKind.SpreadElement,
 ]);
 
 /**
  * Nodes that are not part of a source file of a program, like synthesized nodes, do not have a symbol.
  */
-export function symbolAtNode(node: ts.Node): TsSymbol | undefined {
+export function symbolAtNode(node: Node): TsSymbol | undefined {
     // Tokens, like keywords, identifiers and literals, are never declarations.
-    if (node.kind < ts.SyntaxKind.FirstNode || kindsWithoutSymbol.has(node.kind) || !isRemoteNode(node)) {
+    if (node.kind < SyntaxKind.FirstNode || kindsWithoutSymbol.has(node.kind) || !isRemoteNode(node)) {
         return undefined;
     }
 

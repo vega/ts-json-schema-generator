@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type ConstructorTypeNode, type TypeNode } from "typescript/ast";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { ConstructorType } from "../Type/ConstructorType.js";
@@ -14,11 +14,11 @@ export class ConstructorNodeParser implements SubNodeParser {
         protected functions: FunctionOptions,
     ) {}
 
-    public supportsNode(node: ts.TypeNode): boolean {
-        return node.kind === ts.SyntaxKind.ConstructorType;
+    public supportsNode(node: TypeNode): boolean {
+        return node.kind === SyntaxKind.ConstructorType;
     }
 
-    public createType(node: ts.ConstructorTypeNode, context: Context): BaseType {
+    public createType(node: ConstructorTypeNode, context: Context): BaseType {
         if (this.functions === "hide") {
             return new NeverType();
         }

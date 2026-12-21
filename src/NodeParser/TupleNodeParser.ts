@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type TupleTypeNode } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -11,11 +11,11 @@ export class TupleNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.TupleTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.TupleType;
+    public supportsNode(node: TupleTypeNode): boolean {
+        return node.kind === SyntaxKind.TupleType;
     }
 
-    public createType(node: ts.TupleTypeNode, context: Context): BaseType {
+    public createType(node: TupleTypeNode, context: Context): BaseType {
         return new TupleType(
             node.elements.map((item) => {
                 return this.childNodeParser.createType(item, context);

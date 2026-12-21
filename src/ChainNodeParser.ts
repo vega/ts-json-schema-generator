@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { UnhandledError, UnknownNodeError } from "./Error/Errors.js";
 import type { MutableParser } from "./MutableParser.js";
@@ -8,13 +8,13 @@ import type { BaseType } from "./Type/BaseType.js";
 import { ReferenceType } from "./Type/ReferenceType.js";
 
 export class ChainNodeParser implements SubNodeParser, MutableParser {
-    protected readonly typeCaches = new WeakMap<ts.Node, Map<string, BaseType>>();
+    protected readonly typeCaches = new WeakMap<Node, Map<string, BaseType>>();
 
     /**
      * The same node is parsed again for every instantiation of a generic type, and asking every parser whether it
      * supports a node is not cheap. Assumes that `supportsNode` always gives the same answer for a node.
      */
-    protected nodeParserCache = new WeakMap<ts.Node, SubNodeParser>();
+    protected nodeParserCache = new WeakMap<Node, SubNodeParser>();
 
     public constructor(
         protected typeChecker: Checker,
@@ -27,11 +27,11 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
         return this;
     }
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         return this.nodeParsers.some((nodeParser) => nodeParser.supportsNode(node));
     }
 
-    public createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: Node, context: Context, reference?: ReferenceType): BaseType {
         let typeCache = this.typeCaches.get(node);
         if (typeCache === undefined) {
             typeCache = new Map<string, BaseType>();
@@ -58,7 +58,7 @@ export class ChainNodeParser implements SubNodeParser, MutableParser {
         return type;
     }
 
-    protected getNodeParser(node: ts.Node): SubNodeParser {
+    protected getNodeParser(node: Node): SubNodeParser {
         const cached = this.nodeParserCache.get(node);
         if (cached) {
             return cached;

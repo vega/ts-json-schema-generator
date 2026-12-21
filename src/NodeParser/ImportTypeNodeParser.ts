@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type ImportTypeNode } from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -11,11 +11,11 @@ export class ImportTypeNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.ImportTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.ImportType;
+    public supportsNode(node: ImportTypeNode): boolean {
+        return node.kind === SyntaxKind.ImportType;
     }
 
-    public createType(node: ts.ImportTypeNode, context: Context): BaseType {
+    public createType(node: ImportTypeNode, context: Context): BaseType {
         // Resolve the symbol from the qualifier (e.g., `MyType` in `import("./module").MyType`)
         const symbolLocation = node.qualifier ?? node;
         const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation)!;
@@ -32,7 +32,7 @@ export class ImportTypeNodeParser implements SubNodeParser {
         return this.childNodeParser.createType(getDeclarations(typeSymbol)[0], this.createSubContext(node, context));
     }
 
-    protected createSubContext(node: ts.ImportTypeNode, parentContext: Context): Context {
+    protected createSubContext(node: ImportTypeNode, parentContext: Context): Context {
         const subContext = new Context(node);
         if (node.typeArguments?.length) {
             for (const typeArg of node.typeArguments) {

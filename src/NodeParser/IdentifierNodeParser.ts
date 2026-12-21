@@ -1,5 +1,5 @@
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
-import * as ts from "typescript/ast";
+import { getCombinedNodeFlags, isVariableDeclaration, NodeFlags, SyntaxKind, type Identifier } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -15,23 +15,18 @@ export class IdentifierNodeParser implements SubNodeParser {
         private readonly checker: Checker,
     ) {}
 
-    supportsNode(node: ts.Identifier): boolean {
-        return node.kind === ts.SyntaxKind.Identifier;
+    supportsNode(node: Identifier): boolean {
+        return node.kind === SyntaxKind.Identifier;
     }
 
-    createType(node: ts.Identifier, context: Context): BaseType {
+    createType(node: Identifier, context: Context): BaseType {
         const symbol = this.checker.getSymbolAtLocation(node);
         if (!symbol) {
             throw new UnknownNodeError(node);
         }
 
         const decl = getValueDeclaration(symbol);
-        if (
-            decl &&
-            ts.isVariableDeclaration(decl) &&
-            decl.initializer &&
-            ts.getCombinedNodeFlags(decl) & ts.NodeFlags.Const
-        ) {
+        if (decl && isVariableDeclaration(decl) && decl.initializer && getCombinedNodeFlags(decl) & NodeFlags.Const) {
             return this.childNodeParser.createType(decl.initializer, context);
         }
 

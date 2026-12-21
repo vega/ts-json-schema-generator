@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type BinaryExpression, type Node } from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AnyType } from "../Type/AnyType.js";
@@ -13,11 +13,11 @@ import { AliasType } from "../Type/AliasType.js";
 export class BinaryExpressionNodeParser implements SubNodeParser {
     public constructor(protected childNodeParser: NodeParser) {}
 
-    public supportsNode(node: ts.Node): boolean {
-        return node.kind === ts.SyntaxKind.BinaryExpression;
+    public supportsNode(node: Node): boolean {
+        return node.kind === SyntaxKind.BinaryExpression;
     }
 
-    public createType(node: ts.BinaryExpression, context: Context): BaseType {
+    public createType(node: BinaryExpression, context: Context): BaseType {
         const leftType = this.childNodeParser.createType(node.left, context);
         const rightType = this.childNodeParser.createType(node.right, context);
 

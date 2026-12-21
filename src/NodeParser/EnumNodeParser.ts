@@ -1,4 +1,14 @@
-import * as ts from "typescript/ast";
+import {
+    isAsExpression,
+    isParenthesizedExpression,
+    isStringLiteral,
+    isTypeAssertion,
+    SyntaxKind,
+    type EnumDeclaration,
+    type EnumMember,
+    type Expression,
+    type Node,
+} from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -11,48 +21,48 @@ import { getKey } from "../Utils/nodeKey.js";
 export class EnumNodeParser implements SubNodeParser {
     public constructor(protected typeChecker: Checker) {}
 
-    public supportsNode(node: ts.EnumDeclaration | ts.EnumMember): boolean {
-        return node.kind === ts.SyntaxKind.EnumDeclaration || node.kind === ts.SyntaxKind.EnumMember;
+    public supportsNode(node: EnumDeclaration | EnumMember): boolean {
+        return node.kind === SyntaxKind.EnumDeclaration || node.kind === SyntaxKind.EnumMember;
     }
-    public createType(node: ts.EnumDeclaration | ts.EnumMember, context: Context): BaseType {
-        const members = node.kind === ts.SyntaxKind.EnumDeclaration ? node.members.slice() : [node];
+    public createType(node: EnumDeclaration | EnumMember, context: Context): BaseType {
+        const members = node.kind === SyntaxKind.EnumDeclaration ? node.members.slice() : [node];
 
         return new EnumType(
             `enum-${getKey(node, context)}`,
             members
-                .filter((member: ts.EnumMember) => !isNodeHidden(member))
+                .filter((member: EnumMember) => !isNodeHidden(member))
                 .map((member, index) => this.getMemberValue(member, index)),
         );
     }
 
-    protected getMemberValue(member: ts.EnumMember, index: number): EnumValue {
+    protected getMemberValue(member: EnumMember, index: number): EnumValue {
         const constantValue = this.typeChecker.getConstantValue(member);
         if (constantValue !== undefined) {
             return constantValue;
         }
 
-        const initializer: ts.Expression | undefined = member.initializer;
+        const initializer: Expression | undefined = member.initializer;
         if (!initializer) {
             return index;
-        } else if (initializer.kind === ts.SyntaxKind.NoSubstitutionTemplateLiteral) {
+        } else if (initializer.kind === SyntaxKind.NoSubstitutionTemplateLiteral) {
             return member.name.getText();
         } else {
             return this.parseInitializer(initializer);
         }
     }
-    protected parseInitializer(initializer: ts.Node): EnumValue {
-        if (initializer.kind === ts.SyntaxKind.TrueKeyword) {
+    protected parseInitializer(initializer: Node): EnumValue {
+        if (initializer.kind === SyntaxKind.TrueKeyword) {
             return true;
-        } else if (initializer.kind === ts.SyntaxKind.FalseKeyword) {
+        } else if (initializer.kind === SyntaxKind.FalseKeyword) {
             return false;
-        } else if (initializer.kind === ts.SyntaxKind.NullKeyword) {
+        } else if (initializer.kind === SyntaxKind.NullKeyword) {
             return null;
-        } else if (ts.isStringLiteral(initializer)) {
+        } else if (isStringLiteral(initializer)) {
             return initializer.text;
         } else if (
-            ts.isParenthesizedExpression(initializer) ||
-            ts.isAsExpression(initializer) ||
-            ts.isTypeAssertion(initializer)
+            isParenthesizedExpression(initializer) ||
+            isAsExpression(initializer) ||
+            isTypeAssertion(initializer)
         ) {
             return this.parseInitializer(initializer.expression);
         } else {

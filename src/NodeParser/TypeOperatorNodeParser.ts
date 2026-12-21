@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type TypeOperatorNode } from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { ArrayType } from "../Type/ArrayType.js";
@@ -44,15 +44,15 @@ export function createKeyofType(type: BaseType): BaseType {
 export class TypeOperatorNodeParser implements SubNodeParser {
     public constructor(protected childNodeParser: NodeParser) {}
 
-    public supportsNode(node: ts.TypeOperatorNode): boolean {
-        return node.kind === ts.SyntaxKind.TypeOperator;
+    public supportsNode(node: TypeOperatorNode): boolean {
+        return node.kind === SyntaxKind.TypeOperator;
     }
 
-    public createType(node: ts.TypeOperatorNode, context: Context): BaseType {
+    public createType(node: TypeOperatorNode, context: Context): BaseType {
         const type = this.childNodeParser.createType(node.type, context);
         const derefed = derefType(type);
         // Remove readonly modifier from type
-        if (node.operator === ts.SyntaxKind.ReadonlyKeyword && derefed) {
+        if (node.operator === SyntaxKind.ReadonlyKeyword && derefed) {
             return derefed;
         }
 

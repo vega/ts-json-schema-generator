@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { Context } from "./NodeParser.js";
 import type { SubNodeParser } from "./SubNodeParser.js";
 import type { BaseType } from "./Type/BaseType.js";
@@ -10,10 +10,10 @@ export class CircularReferenceNodeParser implements SubNodeParser {
 
     public constructor(protected childNodeParser: SubNodeParser) {}
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         return this.childNodeParser.supportsNode(node);
     }
-    public createType(node: ts.Node, context: Context): BaseType {
+    public createType(node: Node, context: Context): BaseType {
         const key = getKey(node, context);
         const circular = this.circular.get(key);
         if (circular !== undefined) {

@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { isTypeReferenceNode, SyntaxKind, type ConditionalTypeNode, type TypeNode } from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -23,11 +23,11 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.ConditionalTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.ConditionalType;
+    public supportsNode(node: ConditionalTypeNode): boolean {
+        return node.kind === SyntaxKind.ConditionalType;
     }
 
-    public createType(node: ts.ConditionalTypeNode, context: Context): BaseType {
+    public createType(node: ConditionalTypeNode, context: Context): BaseType {
         const checkType = this.childNodeParser.createType(node.checkType, context);
         const extendsType = this.childNodeParser.createType(node.extendsType, context);
         const checkTypeParameterName = this.getTypeParameterName(node.checkType);
@@ -76,8 +76,8 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
      * @param node - The type node for which to return the type parameter name.
      * @return The type parameter name or null if specified type node is not a type parameter.
      */
-    protected getTypeParameterName(node: ts.TypeNode): string | null {
-        if (ts.isTypeReferenceNode(node)) {
+    protected getTypeParameterName(node: TypeNode): string | null {
+        if (isTypeReferenceNode(node)) {
             const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName)!;
             if (typeSymbol.flags & SymbolFlags.TypeParameter) {
                 return typeSymbol.name;
@@ -97,7 +97,7 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
      * @return The created sub context.
      */
     protected createSubContext(
-        node: ts.ConditionalTypeNode,
+        node: ConditionalTypeNode,
         parentContext: Context,
         checkType?: CheckType,
         inferMap: Map<string, BaseType> = new Map(),

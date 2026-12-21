@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { isIdentifier, isTypeOperatorNode, isTypeReferenceNode, SyntaxKind, type MappedTypeNode } from "typescript/ast";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -41,11 +41,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         protected readonly additionalProperties: boolean,
     ) {}
 
-    public supportsNode(node: ts.MappedTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.MappedType;
+    public supportsNode(node: MappedTypeNode): boolean {
+        return node.kind === SyntaxKind.MappedType;
     }
 
-    public createType(node: ts.MappedTypeNode, context: Context): BaseType {
+    public createType(node: MappedTypeNode, context: Context): BaseType {
         const distributedType = this.distributeOverUnion(node, context);
         if (distributedType) {
             return distributedType;
@@ -133,7 +133,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
      * argument, the same as in TypeScript: `Partial<A | B>` is `Partial<A> | Partial<B>`. Nested unions distribute
      * too, and union members that are not object-like map to themselves.
      */
-    protected distributeOverUnion(node: ts.MappedTypeNode, context: Context): BaseType | undefined {
+    protected distributeOverUnion(node: MappedTypeNode, context: Context): BaseType | undefined {
         const parameterName = this.getHomomorphicParameterName(node, context);
         if (parameterName === undefined) {
             return undefined;
@@ -155,14 +155,14 @@ export class MappedTypeNodeParser implements SubNodeParser {
         );
     }
 
-    protected getHomomorphicParameterName(node: ts.MappedTypeNode, context: Context): string | undefined {
+    protected getHomomorphicParameterName(node: MappedTypeNode, context: Context): string | undefined {
         const constraint = node.typeParameter.constraint;
         if (
             !constraint ||
-            !ts.isTypeOperatorNode(constraint) ||
-            constraint.operator !== ts.SyntaxKind.KeyOfKeyword ||
-            !ts.isTypeReferenceNode(constraint.type) ||
-            !ts.isIdentifier(constraint.type.typeName)
+            !isTypeOperatorNode(constraint) ||
+            constraint.operator !== SyntaxKind.KeyOfKeyword ||
+            !isTypeReferenceNode(constraint.type) ||
+            !isIdentifier(constraint.type.typeName)
         ) {
             return undefined;
         }
@@ -189,24 +189,24 @@ export class MappedTypeNodeParser implements SubNodeParser {
      * - PlusToken (+?): add optional
      * - MinusToken (-?): remove optional (e.g. Required<T>) → property is required
      */
-    protected isMappedPropertyRequired(node: ts.MappedTypeNode, hasUndefinedInType: boolean): boolean {
+    protected isMappedPropertyRequired(node: MappedTypeNode, hasUndefinedInType: boolean): boolean {
         if (node.questionToken === undefined) {
             return !hasUndefinedInType;
         }
-        if (node.questionToken.kind === ts.SyntaxKind.MinusToken) {
+        if (node.questionToken.kind === SyntaxKind.MinusToken) {
             return true; // -? removes optional → output property is always required
         }
         return false;
     }
 
-    protected mapKey(node: ts.MappedTypeNode, rawKey: LiteralType, context: Context): BaseType {
+    protected mapKey(node: MappedTypeNode, rawKey: LiteralType, context: Context): BaseType {
         if (!node.nameType) {
             return rawKey;
         }
         return derefType(this.childNodeParser.createType(node.nameType, this.createSubContext(node, rawKey, context)));
     }
 
-    protected getProperties(node: ts.MappedTypeNode, keyListType: UnionType, context: Context): ObjectProperty[] {
+    protected getProperties(node: MappedTypeNode, keyListType: UnionType, context: Context): ObjectProperty[] {
         return uniqueTypeArray(keyListType.getFlattenedTypes(derefType))
             .filter((type): type is LiteralType => type instanceof LiteralType)
             .map((type) => [type, this.mapKey(node, type, context)])
@@ -236,7 +236,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             }, []);
     }
 
-    protected getValues(node: ts.MappedTypeNode, keyListType: EnumType, context: Context): ObjectProperty[] {
+    protected getValues(node: MappedTypeNode, keyListType: EnumType, context: Context): ObjectProperty[] {
         return keyListType
             .getValues()
             .filter((value): value is Exclude<EnumValue, null> => value !== null && value !== undefined)
@@ -251,7 +251,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     protected getAdditionalProperties(
-        node: ts.MappedTypeNode,
+        node: MappedTypeNode,
         keyListType: UnionType,
         context: Context,
     ): BaseType | boolean {
@@ -272,7 +272,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     protected createSubContext(
-        node: ts.MappedTypeNode,
+        node: MappedTypeNode,
         key: LiteralType | StringType | NumberType,
         parentContext: Context,
     ): Context {

@@ -1,4 +1,44 @@
-import * as ts from "typescript/ast";
+import {
+    getJSDocCommentsAndTags,
+    getJSDocTags,
+    isClassDeclaration,
+    isConstructorDeclaration,
+    isIdentifier,
+    isInterfaceDeclaration,
+    isJSDoc,
+    isJSDocAugmentsTag,
+    isJSDocCallbackTag,
+    isJSDocImplementsTag,
+    isJSDocParameterTag,
+    isJSDocPropertyTag,
+    isJSDocSatisfiesTag,
+    isJSDocSeeTag,
+    isJSDocTemplateTag,
+    isJSDocThrowsTag,
+    isJSDocTypedefTag,
+    isJSDocTypeTag,
+    isMethodDeclaration,
+    isMethodSignatureDeclaration,
+    isNumericLiteral,
+    isParameterDeclaration,
+    isPropertyDeclaration,
+    isPropertySignatureDeclaration,
+    isStringLiteral,
+    isTypeLiteralNode,
+    SyntaxKind,
+    type Identifier,
+    type InterfaceDeclaration,
+    type JSDoc,
+    type JSDocComment,
+    type JSDocLink,
+    type JSDocLinkCode,
+    type JSDocLinkPlain,
+    type JSDocTag,
+    type Node,
+    type PropertySignatureDeclaration,
+    type StringLiteral,
+    type TypeLiteralNode,
+} from "typescript/ast";
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
 import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
 import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
@@ -10,25 +50,25 @@ export interface JsDocTagInfo {
     text: string;
 }
 
-const tagsCache = new WeakMap<TsSymbol | ts.Node, readonly JsDocTagInfo[]>();
-const commentCache = new WeakMap<TsSymbol | ts.Node, string>();
-const memberNamesCache = new WeakMap<ts.Node, Map<string, number>>();
+const tagsCache = new WeakMap<TsSymbol | Node, readonly JsDocTagInfo[]>();
+const commentCache = new WeakMap<TsSymbol | Node, string>();
+const memberNamesCache = new WeakMap<Node, Map<string, number>>();
 
 /**
  * How often each name is declared. Empty if the name of a member is not known from the syntax tree.
  */
-function getMemberNames(owner: ts.InterfaceDeclaration | ts.TypeLiteralNode): Map<string, number> {
+function getMemberNames(owner: InterfaceDeclaration | TypeLiteralNode): Map<string, number> {
     let names = memberNamesCache.get(owner);
 
     if (!names) {
         names = new Map();
 
         for (const member of owner.members) {
-            const name = (member as ts.Node & { name?: ts.Node }).name;
+            const name = (member as Node & { name?: Node }).name;
 
             if (!name) {
                 continue;
-            } else if (!ts.isIdentifier(name) && !ts.isStringLiteral(name) && !ts.isNumericLiteral(name)) {
+            } else if (!isIdentifier(name) && !isStringLiteral(name) && !isNumericLiteral(name)) {
                 names.clear();
                 break;
             }
@@ -47,28 +87,26 @@ function getMemberNames(owner: ts.InterfaceDeclaration | ts.TypeLiteralNode): Ma
  * which is a request to the compiler for every property. All declarations of a symbol contribute to its
  * documentation, so this must not be true for a property that is declared more than once.
  */
-function isOnlyDeclaration(
-    node: ts.Node,
-): node is ts.PropertySignatureDeclaration & { name: ts.Identifier | ts.StringLiteral } {
-    if (!ts.isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
+function isOnlyDeclaration(node: Node): node is PropertySignatureDeclaration & { name: Identifier | StringLiteral } {
+    if (!isPropertySignatureDeclaration(node) || !isRemoteNode(node)) {
         return false;
     }
 
     const owner = node.parent;
     const name = node.name;
 
-    if (!ts.isIdentifier(name) && !ts.isStringLiteral(name)) {
+    if (!isIdentifier(name) && !isStringLiteral(name)) {
         return false;
-    } else if (ts.isInterfaceDeclaration(owner)) {
+    } else if (isInterfaceDeclaration(owner)) {
         // An interface can have several declarations that declare the same property, and it can be merged with a
         // class. Other declarations with the same name, like variables and namespaces, do not declare properties.
         const owners = getDeclarations(symbolAtNode(owner)).filter(
-            (declaration) => ts.isInterfaceDeclaration(declaration) || ts.isClassDeclaration(declaration),
+            (declaration) => isInterfaceDeclaration(declaration) || isClassDeclaration(declaration),
         );
         if (owners.length !== 1) {
             return false;
         }
-    } else if (!ts.isTypeLiteralNode(owner)) {
+    } else if (!isTypeLiteralNode(owner)) {
         return false;
     }
 
@@ -79,14 +117,14 @@ function isOnlyDeclaration(
  * The position of a JSDoc node is the position of the first comment in front of the documented node, so the text of
  * the node itself can include other comments.
  */
-export function getJsDocText(jsDoc: ts.JSDoc): string {
+export function getJsDocText(jsDoc: JSDoc): string {
     const text = jsDoc.getSourceFile().text;
     const range = getLeadingCommentRanges(text, jsDoc.pos)?.find((comment) => comment.end === jsDoc.end);
 
     return text.slice(range?.pos ?? jsDoc.pos, jsDoc.end);
 }
 
-export function getJsDocTags(node: ts.Node): readonly JsDocTagInfo[] {
+export function getJsDocTags(node: Node): readonly JsDocTagInfo[] {
     let infos = tagsCache.get(node);
 
     if (!infos) {
@@ -114,19 +152,19 @@ function getSymbolJsDocTags(symbol: TsSymbol): readonly JsDocTagInfo[] {
     return infos;
 }
 
-function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
+function readJsDocTags(declarations: readonly Node[]): JsDocTagInfo[] {
     const infos: JsDocTagInfo[] = [];
 
     for (const declaration of new Set(declarations)) {
-        const tags = ts.getJSDocTags(declaration);
+        const tags = getJSDocTags(declaration);
 
         // Comments containing @typedef or @callback are not associated with a particular declaration, unless they
         // also have @param or @return tags.
         const hasTypedef = tags.some(
-            (tag) => tag.kind === ts.SyntaxKind.JSDocTypedefTag || tag.kind === ts.SyntaxKind.JSDocCallbackTag,
+            (tag) => tag.kind === SyntaxKind.JSDocTypedefTag || tag.kind === SyntaxKind.JSDocCallbackTag,
         );
         const hasParamOrReturn = tags.some(
-            (tag) => tag.kind === ts.SyntaxKind.JSDocParameterTag || tag.kind === ts.SyntaxKind.JSDocReturnTag,
+            (tag) => tag.kind === SyntaxKind.JSDocParameterTag || tag.kind === SyntaxKind.JSDocReturnTag,
         );
         if (hasTypedef && !hasParamOrReturn) {
             continue;
@@ -136,8 +174,8 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
             infos.push({ name: tag.tagName.text, text: renderJsDocTagText(tag) });
         }
 
-        for (const node of ts.getJSDocCommentsAndTags(declaration)) {
-            if (ts.isJSDoc(node)) {
+        for (const node of getJSDocCommentsAndTags(declaration)) {
+            if (isJSDoc(node)) {
                 infos.push(...readDoubleAtTags(node));
             }
         }
@@ -150,24 +188,24 @@ function readJsDocTags(declarations: readonly ts.Node[]): JsDocTagInfo[] {
  * Renders the text of a tag like `JSDocTagInfo.text` of TypeScript 6, which kept the names and types that are parsed
  * out of the comment of some tags.
  */
-function renderJsDocTagText(tag: ts.JSDocTag): string {
+function renderJsDocTagText(tag: JSDocTag): string {
     const comment = renderJsDocComment(tag.comment, "");
     let prefix: string | undefined;
 
-    if (ts.isJSDocThrowsTag(tag) || ts.isJSDocTypeTag(tag) || ts.isJSDocSatisfiesTag(tag)) {
+    if (isJSDocThrowsTag(tag) || isJSDocTypeTag(tag) || isJSDocSatisfiesTag(tag)) {
         prefix = tag.typeExpression?.getText();
-    } else if (ts.isJSDocImplementsTag(tag) || ts.isJSDocAugmentsTag(tag)) {
+    } else if (isJSDocImplementsTag(tag) || isJSDocAugmentsTag(tag)) {
         prefix = tag.className.getText();
-    } else if (ts.isJSDocSeeTag(tag)) {
+    } else if (isJSDocSeeTag(tag)) {
         prefix = tag.nameExpression?.getText();
     } else if (
-        ts.isJSDocParameterTag(tag) ||
-        ts.isJSDocPropertyTag(tag) ||
-        ts.isJSDocTypedefTag(tag) ||
-        ts.isJSDocCallbackTag(tag)
+        isJSDocParameterTag(tag) ||
+        isJSDocPropertyTag(tag) ||
+        isJSDocTypedefTag(tag) ||
+        isJSDocCallbackTag(tag)
     ) {
         prefix = tag.name?.getText();
-    } else if (ts.isJSDocTemplateTag(tag)) {
+    } else if (isJSDocTemplateTag(tag)) {
         const { constraint, typeParameters } = tag;
         const parts = typeParameters.map((typeParameter) => typeParameter.getText()).join(", ");
         prefix = [constraint?.getText(), parts].filter(Boolean).join(" ") || undefined;
@@ -202,7 +240,7 @@ function cutAtDoubleAtTag(text: string): string {
     return index === -1 ? text : text.slice(0, index).trimEnd();
 }
 
-function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
+function readDoubleAtTags(jsDoc: JSDoc): JsDocTagInfo[] {
     const comment = getJsDocText(jsDoc);
     if (!comment.includes("@@")) {
         return [];
@@ -224,10 +262,10 @@ function readDoubleAtTags(jsDoc: ts.JSDoc): JsDocTagInfo[] {
     return infos;
 }
 
-function hasInheritDocTag(declaration: ts.Node): boolean {
-    return ts
-        .getJSDocTags(declaration)
-        .some((tag) => tag.tagName.text === "inheritDoc" || tag.tagName.text === "inheritdoc");
+function hasInheritDocTag(declaration: Node): boolean {
+    return getJSDocTags(declaration).some(
+        (tag) => tag.tagName.text === "inheritDoc" || tag.tagName.text === "inheritdoc",
+    );
 }
 
 /**
@@ -235,7 +273,7 @@ function hasInheritDocTag(declaration: ts.Node): boolean {
  * that they override.
  * Returns `undefined` if the node does not declare a symbol.
  */
-export function getDocumentationComment(node: ts.Node, checker: Checker): string | undefined {
+export function getDocumentationComment(node: Node, checker: Checker): string | undefined {
     if (isOnlyDeclaration(node)) {
         return getInheritedDocumentationComment(node, [node], node.name.text, checker, new Set());
     }
@@ -245,7 +283,7 @@ export function getDocumentationComment(node: ts.Node, checker: Checker): string
     return symbol && getSymbolDocumentationComment(symbol, checker, new Set());
 }
 
-function getSymbolDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol | ts.Node>): string {
+function getSymbolDocumentationComment(symbol: TsSymbol, checker: Checker, seen: Set<TsSymbol | Node>): string {
     return getInheritedDocumentationComment(symbol, getDeclarations(symbol), symbol.name, checker, seen);
 }
 
@@ -253,11 +291,11 @@ function getSymbolDocumentationComment(symbol: TsSymbol, checker: Checker, seen:
  * @param key - The symbol of the declarations, or the only declaration of a symbol that was not looked up.
  */
 function getInheritedDocumentationComment(
-    key: TsSymbol | ts.Node,
-    declarations: readonly ts.Node[],
+    key: TsSymbol | Node,
+    declarations: readonly Node[],
     name: string,
     checker: Checker,
-    seen: Set<TsSymbol | ts.Node>,
+    seen: Set<TsSymbol | Node>,
 ): string {
     const cached = commentCache.get(key);
     if (cached !== undefined) {
@@ -279,12 +317,12 @@ function getInheritedDocumentationComment(
     return comment;
 }
 
-function getOwnDocumentationComment(declarations: readonly ts.Node[], checker: Checker): string {
+function getOwnDocumentationComment(declarations: readonly Node[], checker: Checker): string {
     const comments = new Set<string>();
 
     for (const declaration of new Set(declarations)) {
         // Parameters are documented by their own comments and by the @param tags of their function.
-        for (const node of ts.getJSDocCommentsAndTags(declaration)) {
+        for (const node of getJSDocCommentsAndTags(declaration)) {
             const comment = renderJsDocComment(node.comment, " ", checker).trimEnd();
             if (comment) {
                 comments.add(comment);
@@ -296,29 +334,29 @@ function getOwnDocumentationComment(declarations: readonly ts.Node[], checker: C
 }
 
 function getBaseDocumentationComment(
-    declarations: readonly ts.Node[],
+    declarations: readonly Node[],
     name: string,
     checker: Checker,
-    seen: Set<TsSymbol | ts.Node>,
+    seen: Set<TsSymbol | Node>,
 ): string {
     for (const declaration of declarations) {
-        let owner: ts.Node;
+        let owner: Node;
 
-        if (ts.isParameterDeclaration(declaration) && ts.isConstructorDeclaration(declaration.parent)) {
+        if (isParameterDeclaration(declaration) && isConstructorDeclaration(declaration.parent)) {
             // Parameter properties are members of the class of the constructor.
             owner = declaration.parent.parent;
         } else if (
-            ts.isPropertySignatureDeclaration(declaration) ||
-            ts.isPropertyDeclaration(declaration) ||
-            ts.isMethodSignatureDeclaration(declaration) ||
-            ts.isMethodDeclaration(declaration)
+            isPropertySignatureDeclaration(declaration) ||
+            isPropertyDeclaration(declaration) ||
+            isMethodSignatureDeclaration(declaration) ||
+            isMethodDeclaration(declaration)
         ) {
             owner = declaration.parent;
         } else {
             continue;
         }
 
-        if (!ts.isInterfaceDeclaration(owner) && !ts.isClassDeclaration(owner)) {
+        if (!isInterfaceDeclaration(owner) && !isClassDeclaration(owner)) {
             continue;
         }
 
@@ -341,14 +379,14 @@ function getBaseDocumentationComment(
  * Without a type checker, the names of links are rendered like names that cannot be resolved.
  */
 function renderJsDocComment(
-    comment: readonly ts.JSDocComment[] | undefined,
+    comment: readonly JSDocComment[] | undefined,
     separator: string,
     checker?: Checker,
 ): string {
     const parts: string[] = [];
 
     for (const node of comment ?? []) {
-        if (node.kind === ts.SyntaxKind.JSDocText) {
+        if (node.kind === SyntaxKind.JSDocText) {
             parts.push(node.text);
         } else {
             parts.push(...getLinkParts(node, checker));
@@ -358,11 +396,11 @@ function renderJsDocComment(
     return cutAtDoubleAtTag(parts.join(separator));
 }
 
-function getLinkParts(link: ts.JSDocLink | ts.JSDocLinkCode | ts.JSDocLinkPlain, checker?: Checker): string[] {
+function getLinkParts(link: JSDocLink | JSDocLinkCode | JSDocLinkPlain, checker?: Checker): string[] {
     const prefix =
-        link.kind === ts.SyntaxKind.JSDocLinkCode
+        link.kind === SyntaxKind.JSDocLinkCode
             ? "linkcode"
-            : link.kind === ts.SyntaxKind.JSDocLinkPlain
+            : link.kind === SyntaxKind.JSDocLinkPlain
               ? "linkplain"
               : "link";
     const parts = [`{@${prefix} `];

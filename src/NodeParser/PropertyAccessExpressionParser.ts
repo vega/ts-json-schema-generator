@@ -1,5 +1,5 @@
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
-import * as ts from "typescript/ast";
+import { SyntaxKind, type PropertyAccessExpression } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -11,11 +11,11 @@ export class PropertyAccessExpressionParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.PropertyAccessExpression): boolean {
-        return node.kind === ts.SyntaxKind.PropertyAccessExpression;
+    public supportsNode(node: PropertyAccessExpression): boolean {
+        return node.kind === SyntaxKind.PropertyAccessExpression;
     }
 
-    public createType(node: ts.PropertyAccessExpression, context: Context): BaseType {
+    public createType(node: PropertyAccessExpression, context: Context): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
         return this.childNodeParser.createType(getDeclarations(type.getSymbol())[0], context);
     }

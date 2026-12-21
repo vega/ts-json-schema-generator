@@ -20,8 +20,9 @@ export default defineConfig({
         // The compiler API types mark nodes and symbols as optional that are always there for the code that reaches
         // them, and `!` says so without a branch that never runs.
         "typescript/no-non-null-assertion": "off",
-        // `ts.` is the usual way to reach the compiler API.
-        "import/no-namespace": ["error", { ignore: ["typescript/*"] }],
+        // In the CommonJS build, `import * as ts` goes through `__importStar` of tslib, which wraps the module in an
+        // object with a getter for each export. A named import reads the export from the module itself.
+        "import/no-namespace": "error",
         // A type can be imported inline, next to the values of the same module.
         "import/consistent-type-specifier-style": "off",
 

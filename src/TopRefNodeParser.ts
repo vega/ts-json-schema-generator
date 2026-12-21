@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { Context, NodeParser } from "./NodeParser.js";
 import type { BaseType } from "./Type/BaseType.js";
 import { DefinitionType } from "./Type/DefinitionType.js";
@@ -10,7 +10,7 @@ export class TopRefNodeParser implements NodeParser {
         protected topRef: boolean,
     ) {}
 
-    public createType(node: ts.Node, context: Context): BaseType {
+    public createType(node: Node, context: Context): BaseType {
         const baseType = this.childNodeParser.createType(node, context);
 
         if (this.topRef && !(baseType instanceof DefinitionType)) {

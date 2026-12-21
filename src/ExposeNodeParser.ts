@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type Node } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context } from "./NodeParser.js";
 import type { SubNodeParser } from "./SubNodeParser.js";
@@ -19,11 +19,11 @@ export class ExposeNodeParser implements SubNodeParser {
         protected jsDoc: "none" | "extended" | "basic",
     ) {}
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         return this.subNodeParser.supportsNode(node);
     }
 
-    public createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: Node, context: Context, reference?: ReferenceType): BaseType {
         const baseType = this.subNodeParser.createType(node, context, reference);
 
         if (!this.isExportNode(node, context)) {
@@ -33,13 +33,13 @@ export class ExposeNodeParser implements SubNodeParser {
         return new DefinitionType(this.getDefinitionName(node, context), baseType);
     }
 
-    protected isExportNode(node: ts.Node, context: Context): boolean {
+    protected isExportNode(node: Node, context: Context): boolean {
         if (this.expose === "all") {
-            return node.kind !== ts.SyntaxKind.TypeLiteral;
+            return node.kind !== SyntaxKind.TypeLiteral;
         } else if (this.expose === "none") {
             return false;
         } else if (Array.isArray(this.expose)) {
-            if (node.kind === ts.SyntaxKind.TypeLiteral) {
+            if (node.kind === SyntaxKind.TypeLiteral) {
                 return false;
             }
             const names = this.getNodeNames(node, context);
@@ -54,7 +54,7 @@ export class ExposeNodeParser implements SubNodeParser {
         return this.jsDoc === "none" || !hasJsDocTag(node, "internal");
     }
 
-    protected getNodeNames(node: ts.Node, context: Context): { fullName: string; definitionName: string } | undefined {
+    protected getNodeNames(node: Node, context: Context): { fullName: string; definitionName: string } | undefined {
         const localName = getLocalFullName(node);
         const sym = localName ? undefined : symbolAtNode(node);
         if (!localName && !sym) {
@@ -66,7 +66,7 @@ export class ExposeNodeParser implements SubNodeParser {
         return { fullName, definitionName };
     }
 
-    protected getDefinitionName(node: ts.Node, context: Context): string {
+    protected getDefinitionName(node: Node, context: Context): string {
         return this.getNodeNames(node, context)!.definitionName;
     }
 }

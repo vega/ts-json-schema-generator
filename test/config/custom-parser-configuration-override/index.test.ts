@@ -1,14 +1,14 @@
 import { it } from "node:test";
-import * as ts from "typescript/ast";
+import { SyntaxKind, type Node } from "typescript/ast";
 import type { BaseType, Context, ReferenceType, SubNodeParser } from "../../../index";
 import { StringType } from "../../../src/Type/StringType";
 import { assertConfigSchema } from "../../utils";
 
 class ExampleNullParser implements SubNodeParser {
-    supportsNode(node: ts.Node): boolean {
-        return node.kind === ts.SyntaxKind.NullKeyword;
+    supportsNode(node: Node): boolean {
+        return node.kind === SyntaxKind.NullKeyword;
     }
-    createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType {
+    createType(node: Node, context: Context, reference?: ReferenceType): BaseType {
         return new StringType();
     }
 }

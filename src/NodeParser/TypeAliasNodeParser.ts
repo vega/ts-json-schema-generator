@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { isTypeLiteralNode, SyntaxKind, type TypeAliasDeclaration } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -15,11 +15,11 @@ export class TypeAliasNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.TypeAliasDeclaration): boolean {
-        return node.kind === ts.SyntaxKind.TypeAliasDeclaration;
+    public supportsNode(node: TypeAliasDeclaration): boolean {
+        return node.kind === SyntaxKind.TypeAliasDeclaration;
     }
 
-    public createType(node: ts.TypeAliasDeclaration, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: TypeAliasDeclaration, context: Context, reference?: ReferenceType): BaseType {
         if (node.typeParameters?.length) {
             for (const typeParam of node.typeParameters) {
                 const name = typeParam.name.text;
@@ -40,7 +40,7 @@ export class TypeAliasNodeParser implements SubNodeParser {
 
             // A type literal has a reference of its own, and creating it again while it is being created gives that
             // reference instead of parsing the members a second time.
-            if (ts.isTypeLiteralNode(node.type)) {
+            if (isTypeLiteralNode(node.type)) {
                 reference.setPropertyResolver((key) =>
                     getTypeByKey(this.childNodeParser.createType(node.type, context), key),
                 );
@@ -54,11 +54,11 @@ export class TypeAliasNodeParser implements SubNodeParser {
         return new AliasType(id, type);
     }
 
-    protected getTypeId(node: ts.TypeAliasDeclaration, context: Context): string {
+    protected getTypeId(node: TypeAliasDeclaration, context: Context): string {
         return `alias-${getKey(node, context)}`;
     }
 
-    protected getTypeName(node: ts.TypeAliasDeclaration, context: Context): string {
+    protected getTypeName(node: TypeAliasDeclaration, context: Context): string {
         const argumentIds = context.getArguments().map((arg) => arg?.getName());
         const fullName = node.name.getText();
 

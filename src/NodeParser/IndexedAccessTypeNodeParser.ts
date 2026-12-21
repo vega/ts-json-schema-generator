@@ -1,4 +1,15 @@
-import * as ts from "typescript/ast";
+import {
+    isIdentifier,
+    isPropertySignatureDeclaration,
+    isTypeAliasDeclaration,
+    isTypeLiteralNode,
+    isTypeReferenceNode,
+    SyntaxKind,
+    type IndexedAccessTypeNode,
+    type Node,
+    type PropertySignatureDeclaration,
+    type TypeNode,
+} from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
@@ -25,23 +36,23 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         protected typeParser?: TypeParser,
     ) {}
 
-    public supportsNode(node: ts.TypeNode): boolean {
-        return node.kind === ts.SyntaxKind.IndexedAccessType;
+    public supportsNode(node: TypeNode): boolean {
+        return node.kind === SyntaxKind.IndexedAccessType;
     }
 
-    private createIndexedType(objectType: ts.TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
-        if (ts.isTypeReferenceNode(objectType) && indexType instanceof LiteralType) {
+    private createIndexedType(objectType: TypeNode, context: Context, indexType: BaseType): BaseType | undefined {
+        if (isTypeReferenceNode(objectType) && indexType instanceof LiteralType) {
             const declaration = getDeclarations(getSymbolAtLocation(this.typeChecker, objectType.typeName))[0];
 
-            if (!declaration || !ts.isTypeAliasDeclaration(declaration) || !ts.isTypeLiteralNode(declaration.type)) {
+            if (!declaration || !isTypeAliasDeclaration(declaration) || !isTypeLiteralNode(declaration.type)) {
                 return undefined;
             }
 
             const member = declaration.type.members.find(
-                (m): m is ts.PropertySignatureDeclaration & { type: ts.TypeNode } =>
-                    ts.isPropertySignatureDeclaration(m) &&
+                (m): m is PropertySignatureDeclaration & { type: TypeNode } =>
+                    isPropertySignatureDeclaration(m) &&
                     Boolean(m.type) &&
-                    ts.isIdentifier(m.name) &&
+                    isIdentifier(m.name) &&
                     m.name.text === indexType.getValue(),
             );
 
@@ -51,7 +62,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         return undefined;
     }
 
-    public createType(node: ts.IndexedAccessTypeNode, context: Context): BaseType {
+    public createType(node: IndexedAccessTypeNode, context: Context): BaseType {
         const indexType = derefType(this.childNodeParser.createType(node.indexType, context));
         const indexedType = this.createIndexedType(node.objectType, context, indexType);
 
@@ -73,7 +84,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
      * the key is not a property, which keeps the requests to the compiler low.
      */
     private createMethodType(
-        node: ts.IndexedAccessTypeNode,
+        node: IndexedAccessTypeNode,
         objectType: BaseType,
         indexType: BaseType,
         context: Context,
@@ -95,7 +106,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
     }
 }
 
-export function createIndexedAccessType(object: BaseType, index: BaseType, node: ts.Node): BaseType {
+export function createIndexedAccessType(object: BaseType, index: BaseType, node: Node): BaseType {
     const objectType = derefType(object);
     const indexType = derefType(index);
     if (objectType instanceof NeverType || indexType instanceof NeverType) {

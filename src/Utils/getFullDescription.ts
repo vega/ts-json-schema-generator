@@ -1,9 +1,9 @@
-import * as ts from "typescript/ast";
+import { getJSDocCommentsAndTags, isJSDoc, type Node } from "typescript/ast";
 import { getJsDocText } from "./jsDocTags.js";
 
-export function getFullDescription(node: ts.Node): string | undefined {
+export function getFullDescription(node: Node): string | undefined {
     const sourceFile = node.getSourceFile();
-    const jsDocNodes = ts.getJSDocCommentsAndTags(node);
+    const jsDocNodes = getJSDocCommentsAndTags(node);
 
     if (!jsDocNodes || jsDocNodes.length === 0) {
         return undefined;
@@ -12,7 +12,7 @@ export function getFullDescription(node: ts.Node): string | undefined {
     let rawText = "";
 
     for (const jsDoc of jsDocNodes) {
-        rawText += (ts.isJSDoc(jsDoc) ? getJsDocText(jsDoc) : jsDoc.getFullText(sourceFile)) + "\n";
+        rawText += (isJSDoc(jsDoc) ? getJsDocText(jsDoc) : jsDoc.getFullText(sourceFile)) + "\n";
     }
 
     rawText = rawText.trim();

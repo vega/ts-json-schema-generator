@@ -1,4 +1,17 @@
-import * as ts from "typescript/ast";
+import {
+    isClassDeclaration,
+    isEnumDeclaration,
+    isFunctionDeclaration,
+    isMethodDeclaration,
+    isMethodSignatureDeclaration,
+    isPropertyAssignment,
+    isPropertyDeclaration,
+    isPropertySignatureDeclaration,
+    isVariableDeclaration,
+    SyntaxKind,
+    type EnumDeclaration,
+    type TypeQueryNode,
+} from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -22,11 +35,11 @@ export class TypeofNodeParser implements SubNodeParser {
         protected typeParser?: TypeParser,
     ) {}
 
-    public supportsNode(node: ts.TypeQueryNode): boolean {
-        return node.kind === ts.SyntaxKind.TypeQuery;
+    public supportsNode(node: TypeQueryNode): boolean {
+        return node.kind === SyntaxKind.TypeQuery;
     }
 
-    public createType(node: ts.TypeQueryNode, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: TypeQueryNode, context: Context, reference?: ReferenceType): BaseType {
         let symbol = getSymbolAtLocation(this.typeChecker, node.exprName)!;
         if (symbol.flags & SymbolFlags.Alias) {
             symbol = getAliasedSymbol(this.typeChecker, symbol);
@@ -47,14 +60,14 @@ export class TypeofNodeParser implements SubNodeParser {
             throw new LogicError(node, `No value declaration found for symbol "${symbol.name}"`);
         }
 
-        if (ts.isEnumDeclaration(valueDec)) {
+        if (isEnumDeclaration(valueDec)) {
             return createObjectFromEnum(this.childNodeParser, valueDec, context, reference);
         }
 
         if (
-            ts.isVariableDeclaration(valueDec) ||
-            ts.isPropertySignatureDeclaration(valueDec) ||
-            ts.isPropertyDeclaration(valueDec)
+            isVariableDeclaration(valueDec) ||
+            isPropertySignatureDeclaration(valueDec) ||
+            isPropertyDeclaration(valueDec)
         ) {
             if (valueDec.type) {
                 return this.childNodeParser.createType(valueDec.type, context);
@@ -65,18 +78,18 @@ export class TypeofNodeParser implements SubNodeParser {
             }
         }
 
-        if (ts.isClassDeclaration(valueDec)) {
+        if (isClassDeclaration(valueDec)) {
             return this.childNodeParser.createType(valueDec, context);
         }
 
-        if (ts.isPropertyAssignment(valueDec)) {
+        if (isPropertyAssignment(valueDec)) {
             return this.childNodeParser.createType(valueDec.initializer, context);
         }
 
         if (
-            ts.isFunctionDeclaration(valueDec) ||
-            ts.isMethodSignatureDeclaration(valueDec) ||
-            ts.isMethodDeclaration(valueDec)
+            isFunctionDeclaration(valueDec) ||
+            isMethodSignatureDeclaration(valueDec) ||
+            isMethodDeclaration(valueDec)
         ) {
             return new FunctionType(valueDec, getNamedArguments(this.childNodeParser, valueDec, context), () =>
                 getReturnType(this.childNodeParser, valueDec, context),
@@ -89,7 +102,7 @@ export class TypeofNodeParser implements SubNodeParser {
 
 export function createObjectFromEnum(
     childNodeParser: NodeParser,
-    node: ts.EnumDeclaration,
+    node: EnumDeclaration,
     context: Context,
     reference?: ReferenceType,
 ): ObjectType {

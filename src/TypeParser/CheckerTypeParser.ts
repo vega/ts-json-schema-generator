@@ -1,4 +1,11 @@
-import * as ts from "typescript/ast";
+import {
+    isClassDeclaration,
+    isEnumDeclaration,
+    isIdentifier,
+    isParameterDeclaration,
+    isTypeNode,
+    type Node,
+} from "typescript/ast";
 import {
     ElementFlags,
     SymbolFlags,
@@ -83,7 +90,7 @@ export class CheckerTypeParser implements TypeParser {
         protected functions: FunctionOptions = "comment",
     ) {}
 
-    public createType(type: Type, node: ts.Node, context: Context): BaseType {
+    public createType(type: Type, node: Node, context: Context): BaseType {
         const flags = type.flags;
 
         if (flags & TypeFlags.Any) {
@@ -186,10 +193,10 @@ export class CheckerTypeParser implements TypeParser {
      */
     protected createTypeFromDeclaration(
         type: Type,
-        declaration: ts.Node | undefined,
+        declaration: Node | undefined,
         context: Context,
     ): BaseType | undefined {
-        if (!declaration || !ts.isTypeNode(declaration)) {
+        if (!declaration || !isTypeNode(declaration)) {
             return undefined;
         }
 
@@ -210,7 +217,7 @@ export class CheckerTypeParser implements TypeParser {
         }
     }
 
-    protected createEnumType(type: Type, node: ts.Node): BaseType {
+    protected createEnumType(type: Type, node: Node): BaseType {
         const symbol = type.getSymbol();
         // Not looked up by name, because a member can have the name of a type with a special meaning, like `Date`.
         const declaration = symbol && getTypeDeclaration(symbol);
@@ -222,7 +229,7 @@ export class CheckerTypeParser implements TypeParser {
         return this.childNodeParser.createType(declaration, new Context(node));
     }
 
-    protected createUnionType(type: TsUnionType, node: ts.Node, context: Context): BaseType {
+    protected createUnionType(type: TsUnionType, node: Node, context: Context): BaseType {
         // The members of enums and of aliased unions are part of the union itself. The origin of the union still
         // knows these enums and aliases, so that they can be referenced.
         const origin = type.getOrigin();
@@ -260,7 +267,7 @@ export class CheckerTypeParser implements TypeParser {
         return new UnionType(types);
     }
 
-    protected createObjectType(type: TsObjectType, node: ts.Node, context: Context): BaseType {
+    protected createObjectType(type: TsObjectType, node: Node, context: Context): BaseType {
         if (type.isTupleType()) {
             return this.createTupleType(type, node, context);
         }
@@ -281,9 +288,9 @@ export class CheckerTypeParser implements TypeParser {
         if (symbol && symbol.flags & (SymbolFlags.Class | SymbolFlags.Enum)) {
             const valueDeclaration = getValueDeclaration(symbol);
 
-            if (valueDeclaration && ts.isEnumDeclaration(valueDeclaration)) {
+            if (valueDeclaration && isEnumDeclaration(valueDeclaration)) {
                 return createObjectFromEnum(this.childNodeParser, valueDeclaration, context);
-            } else if (valueDeclaration && ts.isClassDeclaration(valueDeclaration)) {
+            } else if (valueDeclaration && isClassDeclaration(valueDeclaration)) {
                 return this.childNodeParser.createType(valueDeclaration, context);
             }
         }
@@ -339,14 +346,14 @@ export class CheckerTypeParser implements TypeParser {
         return typeArguments.slice(outerTypeParameterCount, typeParameterCount);
     }
 
-    protected createTupleType(type: TupleTypeReference, node: ts.Node, context: Context): BaseType {
+    protected createTupleType(type: TupleTypeReference, node: Node, context: Context): BaseType {
         const target = type.getTarget();
         const elementTypes = this.typeChecker.getTypeArguments(type);
 
         return new TupleType(
             target.elementFlags.map((elementFlags, index) => {
                 const label = target.labeledElementDeclarations?.[index]?.resolve()?.name;
-                const title = label && ts.isIdentifier(label) ? label.text : undefined;
+                const title = label && isIdentifier(label) ? label.text : undefined;
                 const elementType = this.createType(elementTypes[index], node, context);
 
                 if (elementFlags & ElementFlags.Variable) {
@@ -361,7 +368,7 @@ export class CheckerTypeParser implements TypeParser {
         );
     }
 
-    protected createStructureType(type: TsObjectType, id: string, node: ts.Node, context: Context): BaseType {
+    protected createStructureType(type: TsObjectType, id: string, node: Node, context: Context): BaseType {
         const properties = this.typeChecker.getPropertiesOfType(type);
         const indexInfos = this.typeChecker.getIndexInfosOfType(type);
 
@@ -408,7 +415,7 @@ export class CheckerTypeParser implements TypeParser {
         return new ObjectType(id, [], objectProperties, additionalProperties, false, numericIndex);
     }
 
-    protected createPropertyType(property: TsSymbol, node: ts.Node, context: Context): BaseType {
+    protected createPropertyType(property: TsSymbol, node: Node, context: Context): BaseType {
         const type = this.typeChecker.getNonMissingTypeOfSymbol(property);
 
         // Like in type literals, the type of a method is its return type.
@@ -423,7 +430,7 @@ export class CheckerTypeParser implements TypeParser {
         return this.createType(type, node, context);
     }
 
-    protected createFunctionType(type: Type, signature: Signature, node: ts.Node, context: Context): BaseType {
+    protected createFunctionType(type: Type, signature: Signature, node: Node, context: Context): BaseType {
         if (this.functions === "hide") {
             return new NeverType();
         } else if (this.functions === "fail") {
@@ -438,7 +445,7 @@ export class CheckerTypeParser implements TypeParser {
         );
     }
 
-    protected createConstructorType(type: Type, signature: Signature, node: ts.Node, context: Context): BaseType {
+    protected createConstructorType(type: Type, signature: Signature, node: Node, context: Context): BaseType {
         if (this.functions === "hide") {
             return new NeverType();
         } else if (this.functions === "fail") {
@@ -452,7 +459,7 @@ export class CheckerTypeParser implements TypeParser {
         );
     }
 
-    protected createNamedArguments(signature: Signature, node: ts.Node, context: Context): ObjectType | undefined {
+    protected createNamedArguments(signature: Signature, node: Node, context: Context): ObjectType | undefined {
         const parameters = signature.getParameters();
 
         if (parameters.length === 0) {
@@ -466,7 +473,7 @@ export class CheckerTypeParser implements TypeParser {
                 const declaration = getValueDeclaration(parameter);
                 const optional =
                     !!declaration &&
-                    ts.isParameterDeclaration(declaration) &&
+                    isParameterDeclaration(declaration) &&
                     (!!declaration.questionToken || !!declaration.initializer);
 
                 return new ObjectProperty(

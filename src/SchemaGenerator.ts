@@ -1,4 +1,26 @@
-import * as ts from "typescript/ast";
+import {
+    isArrowFunction,
+    isClassDeclaration,
+    isConstructorTypeNode,
+    isEnumDeclaration,
+    isExportDeclaration,
+    isExportSpecifier,
+    isFunctionDeclaration,
+    isFunctionExpression,
+    isIdentifier,
+    isImportSpecifier,
+    isInterfaceDeclaration,
+    isTypeAliasDeclaration,
+    isVariableDeclaration,
+    SyntaxKind,
+    type ClassDeclaration,
+    type Declaration,
+    type EnumDeclaration,
+    type InterfaceDeclaration,
+    type Node,
+    type SourceFile,
+    type TypeAliasDeclaration,
+} from "typescript/ast";
 import type { Checker, Program } from "typescript/sync";
 import type { Config } from "./Config.js";
 import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
@@ -52,7 +74,7 @@ export class SchemaGenerator implements Disposable {
         return this.createSchemaFromNodes(rootNodes);
     }
 
-    public createSchemaFromNodes(rootNodes: ts.Node[]): Schema {
+    public createSchemaFromNodes(rootNodes: Node[]): Schema {
         const roots = rootNodes.map((rootNode) => ({
             rootNode,
             rootType: this.nodeParser.createType(rootNode, new Context()),
@@ -87,7 +109,7 @@ export class SchemaGenerator implements Disposable {
         };
     }
 
-    protected getRootNodes(fullNames: string[] | undefined): ts.Node[] {
+    protected getRootNodes(fullNames: string[] | undefined): Node[] {
         // ["*"] means generate everything.
         if (fullNames && fullNames.includes("*") && fullNames.length > 1) {
             throw new Error("Cannot mix '*' with specific type names");
@@ -99,14 +121,14 @@ export class SchemaGenerator implements Disposable {
         }
 
         const rootSourceFiles = this.getSourceFiles(this.program.getRootFileNames());
-        const rootNodes = new Map<string, ts.Node>();
+        const rootNodes = new Map<string, Node>();
         this.appendTypes(rootSourceFiles, this.getTypeChecker(), rootNodes);
         return [...rootNodes.values()];
     }
 
-    protected findNamedNode(fullName: string): ts.Node {
+    protected findNamedNode(fullName: string): Node {
         const typeChecker = this.getTypeChecker();
-        const allTypes = new Map<string, ts.Node>();
+        const allTypes = new Map<string, Node>();
         const { projectFiles, externalFiles } = this.partitionFiles();
 
         // Loading a source file is a request to the compiler, so the files that most likely declare the type come
@@ -123,7 +145,7 @@ export class SchemaGenerator implements Disposable {
         throw new RootlessError(fullName);
     }
 
-    protected getRootTypeDefinition(rootType: BaseType, rootNode: ts.Node): Definition {
+    protected getRootTypeDefinition(rootType: BaseType, rootNode: Node): Definition {
         try {
             return this.typeFormatter.getDefinition(rootType);
         } catch (error) {
@@ -176,7 +198,7 @@ export class SchemaGenerator implements Disposable {
         return this.program.getProject().checker;
     }
 
-    protected getSourceFiles(fileNames: readonly string[]): ts.SourceFile[] {
+    protected getSourceFiles(fileNames: readonly string[]): SourceFile[] {
         return fileNames.flatMap((fileName) => {
             const sourceFile = this.program.getSourceFile(fileName);
             return sourceFile === undefined ? [] : [sourceFile];
@@ -199,9 +221,9 @@ export class SchemaGenerator implements Disposable {
     }
 
     protected appendTypes(
-        sourceFiles: readonly ts.SourceFile[],
+        sourceFiles: readonly SourceFile[],
         typeChecker: Checker,
-        types: Map<string, ts.Node>,
+        types: Map<string, Node>,
         fullName?: string,
     ): void {
         for (const sourceFile of sourceFiles) {
@@ -209,16 +231,11 @@ export class SchemaGenerator implements Disposable {
         }
     }
 
-    protected inspectNode(
-        node: ts.Node,
-        typeChecker: Checker,
-        allTypes: Map<string, ts.Node>,
-        fullName?: string,
-    ): void {
-        if (ts.isVariableDeclaration(node)) {
+    protected inspectNode(node: Node, typeChecker: Checker, allTypes: Map<string, Node>, fullName?: string): void {
+        if (isVariableDeclaration(node)) {
             if (
-                node.initializer?.kind === ts.SyntaxKind.ArrowFunction ||
-                node.initializer?.kind === ts.SyntaxKind.FunctionExpression
+                node.initializer?.kind === SyntaxKind.ArrowFunction ||
+                node.initializer?.kind === SyntaxKind.FunctionExpression
             ) {
                 this.inspectNode(node.initializer, typeChecker, allTypes, fullName);
             }
@@ -227,14 +244,14 @@ export class SchemaGenerator implements Disposable {
         }
 
         if (
-            ts.isInterfaceDeclaration(node) ||
-            ts.isClassDeclaration(node) ||
-            ts.isEnumDeclaration(node) ||
-            ts.isTypeAliasDeclaration(node)
+            isInterfaceDeclaration(node) ||
+            isClassDeclaration(node) ||
+            isEnumDeclaration(node) ||
+            isTypeAliasDeclaration(node)
         ) {
             if (
                 !this.hasOtherName(node, fullName) &&
-                (ts.isEnumDeclaration(node) || !this.isGenericType(node)) &&
+                (isEnumDeclaration(node) || !this.isGenericType(node)) &&
                 (this.config?.expose === "all" ||
                     this.isExportType(node) ||
                     (Array.isArray(this.config?.expose) &&
@@ -247,10 +264,10 @@ export class SchemaGenerator implements Disposable {
         }
 
         if (
-            ts.isFunctionDeclaration(node) ||
-            ts.isFunctionExpression(node) ||
-            ts.isArrowFunction(node) ||
-            ts.isConstructorTypeNode(node)
+            isFunctionDeclaration(node) ||
+            isFunctionExpression(node) ||
+            isArrowFunction(node) ||
+            isConstructorTypeNode(node)
         ) {
             if (!this.hasOtherName(node, fullName)) {
                 allTypes.set(this.getFullName(node, typeChecker), node);
@@ -258,13 +275,13 @@ export class SchemaGenerator implements Disposable {
             return;
         }
 
-        if (ts.isExportSpecifier(node)) {
+        if (isExportSpecifier(node)) {
             const declarations = getDeclarations(typeChecker.getExportSpecifierLocalTargetSymbol(node));
 
             if (declarations.length === 1) {
                 const declaration = declarations[0];
 
-                if (ts.isImportSpecifier(declaration)) {
+                if (isImportSpecifier(declaration)) {
                     // Handling the `Foo` in `import { Foo } from "./lib"; export { Foo };`
                     const typeDeclarations = getDeclarations(typeChecker.getTypeAtLocation(declaration).getSymbol());
 
@@ -280,8 +297,8 @@ export class SchemaGenerator implements Disposable {
             return;
         }
 
-        if (ts.isExportDeclaration(node)) {
-            if (!ts.isExportDeclaration(node)) {
+        if (isExportDeclaration(node)) {
+            if (!isExportDeclaration(node)) {
                 return;
             }
 
@@ -317,7 +334,7 @@ export class SchemaGenerator implements Disposable {
     }
 
     protected isExportType(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.EnumDeclaration | ts.TypeAliasDeclaration,
+        node: InterfaceDeclaration | ClassDeclaration | EnumDeclaration | TypeAliasDeclaration,
     ): boolean {
         if (!isExported(node)) {
             return false;
@@ -330,7 +347,7 @@ export class SchemaGenerator implements Disposable {
      * Declarations that have another name according to the syntax tree are skipped without asking the type checker
      * for their names.
      */
-    protected hasOtherName(node: ts.Node, fullName: string | undefined): boolean {
+    protected hasOtherName(node: Node, fullName: string | undefined): boolean {
         if (fullName === undefined) {
             return false;
         }
@@ -341,19 +358,19 @@ export class SchemaGenerator implements Disposable {
         }
 
         // The fully qualified name of a named declaration ends with its name, for example `Namespace.Name`.
-        const name = (node as ts.Node & { name?: ts.Node }).name;
-        if (name && ts.isIdentifier(name)) {
+        const name = (node as Node & { name?: Node }).name;
+        if (name && isIdentifier(name)) {
             return fullName !== name.text && !fullName.endsWith(`.${name.text}`);
         }
 
         return false;
     }
 
-    protected isGenericType(node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.TypeAliasDeclaration): boolean {
+    protected isGenericType(node: InterfaceDeclaration | ClassDeclaration | TypeAliasDeclaration): boolean {
         return !!(node.typeParameters && node.typeParameters.length > 0);
     }
 
-    protected getFullName(node: ts.Declaration, typeChecker: Checker): string {
+    protected getFullName(node: Declaration, typeChecker: Checker): string {
         return getLocalFullName(node) ?? getFullyQualifiedName(typeChecker, symbolAtNode(node)!).replace(/".*"\./, "");
     }
 }

@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type InferTypeNode } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -11,11 +11,11 @@ export class InferTypeNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.InferTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.InferType;
+    public supportsNode(node: InferTypeNode): boolean {
+        return node.kind === SyntaxKind.InferType;
     }
 
-    public createType(node: ts.InferTypeNode, _context: Context): BaseType {
+    public createType(node: InferTypeNode, _context: Context): BaseType {
         return new InferType(node.typeParameter.name.text);
     }
 }

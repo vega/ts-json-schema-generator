@@ -1,4 +1,11 @@
-import type * as ts from "typescript/ast";
+import type {
+    ArrowFunction,
+    FunctionDeclaration,
+    FunctionExpression,
+    FunctionTypeNode,
+    MethodDeclaration,
+    MethodSignatureDeclaration,
+} from "typescript/ast";
 import { BaseType } from "./BaseType.js";
 import type { InferType } from "./InferType.js";
 import type { ObjectType } from "./ObjectType.js";
@@ -18,12 +25,12 @@ export class FunctionType extends BaseType {
      */
     constructor(
         node?:
-            | ts.FunctionTypeNode
-            | ts.FunctionExpression
-            | ts.FunctionDeclaration
-            | ts.ArrowFunction
-            | ts.MethodSignatureDeclaration
-            | ts.MethodDeclaration,
+            | FunctionTypeNode
+            | FunctionExpression
+            | FunctionDeclaration
+            | ArrowFunction
+            | MethodSignatureDeclaration
+            | MethodDeclaration,
         protected namedArguments?: ObjectType | InferType,
         returnType?: BaseType | (() => BaseType | undefined),
         comment?: string,

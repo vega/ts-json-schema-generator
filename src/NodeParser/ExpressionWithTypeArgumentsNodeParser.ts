@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type ExpressionWithTypeArguments } from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -13,10 +13,10 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.ExpressionWithTypeArguments): boolean {
-        return node.kind === ts.SyntaxKind.ExpressionWithTypeArguments;
+    public supportsNode(node: ExpressionWithTypeArguments): boolean {
+        return node.kind === SyntaxKind.ExpressionWithTypeArguments;
     }
-    public createType(node: ts.ExpressionWithTypeArguments, context: Context): BaseType {
+    public createType(node: ExpressionWithTypeArguments, context: Context): BaseType {
         const typeSymbol = getSymbolAtLocation(this.typeChecker, node.expression)!;
         if (typeSymbol.flags & SymbolFlags.Alias) {
             const aliasedSymbol = getAliasedSymbol(this.typeChecker, typeSymbol);
@@ -34,7 +34,7 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
         }
     }
 
-    protected createSubContext(node: ts.ExpressionWithTypeArguments, parentContext: Context): Context {
+    protected createSubContext(node: ExpressionWithTypeArguments, parentContext: Context): Context {
         const subContext = new Context(node);
         if (node.typeArguments?.length) {
             node.typeArguments.forEach((typeArg) => {

@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type NewExpression } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -13,17 +13,17 @@ export class NewExpressionParser implements SubNodeParser {
         protected typeParser: TypeParser,
     ) {}
 
-    public supportsNode(node: ts.NewExpression): boolean {
-        return node.kind === ts.SyntaxKind.NewExpression;
+    public supportsNode(node: NewExpression): boolean {
+        return node.kind === SyntaxKind.NewExpression;
     }
 
-    public createType(node: ts.NewExpression, context: Context): BaseType {
+    public createType(node: NewExpression, context: Context): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
 
         return this.typeParser.createType(type, node, this.createSubContext(node, context));
     }
 
-    protected createSubContext(node: ts.NewExpression, parentContext: Context): Context {
+    protected createSubContext(node: NewExpression, parentContext: Context): Context {
         const subContext = new Context(node);
 
         if (node.arguments) {
