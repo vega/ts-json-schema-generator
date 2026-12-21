@@ -5,8 +5,9 @@
     "MyType": {
       "anyOf": [
         {
-          "additionalProperties": false,
-          "type": "object"
+          "maxItems": 0,
+          "minItems": 0,
+          "type": "array"
         },
         {
           "type": "number"

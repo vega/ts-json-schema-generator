@@ -15,6 +15,8 @@ import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
+import { OptionalType } from "../Type/OptionalType.js";
+import { RestType } from "../Type/RestType.js";
 import { StringType } from "../Type/StringType.js";
 import { SymbolType } from "../Type/SymbolType.js";
 import { TupleType } from "../Type/TupleType.js";
@@ -49,6 +51,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         const distributedType = this.distributeOverUnion(node, context);
         if (distributedType) {
             return distributedType;
+        }
+
+        const arrayType = this.mapArray(node, context);
+        if (arrayType) {
+            return arrayType;
         }
 
         const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
@@ -152,6 +159,48 @@ export class MappedTypeNodeParser implements SubNodeParser {
                         ? this.createType(node, this.createMemberContext(context, parameterName, member))
                         : member,
                 ),
+        );
+    }
+
+    /**
+     * A homomorphic mapped type of an array is an array, and of a tuple a tuple, the same as in TypeScript:
+     * `Readonly<string[]>` is `readonly string[]` and `Partial<[string, number]>` is `[string?, number?]`. With an
+     * `as` clause, the result is an object.
+     */
+    protected mapArray(node: MappedTypeNode, context: Context): BaseType | undefined {
+        const parameterName = node.nameType ? undefined : this.getHomomorphicParameterName(node, context);
+        if (parameterName === undefined) {
+            return undefined;
+        }
+
+        const argument = derefType(context.getArgument(parameterName));
+        if (argument instanceof ArrayType) {
+            return new ArrayType(
+                this.childNodeParser.createType(node.type!, this.createSubContext(node, new NumberType(), context)),
+            );
+        }
+
+        // Rest elements have no index of their own.
+        if (!(argument instanceof TupleType) || argument.getTypes().some((element) => element instanceof RestType)) {
+            return undefined;
+        }
+
+        return new TupleType(
+            argument.getTypes().map((element, index) => {
+                let type = this.childNodeParser.createType(
+                    node.type!,
+                    this.createSubContext(node, new LiteralType(index), context),
+                );
+                if (type instanceof OptionalType) {
+                    type = type.getType();
+                }
+
+                const optional =
+                    node.questionToken === undefined
+                        ? element instanceof OptionalType
+                        : node.questionToken.kind !== SyntaxKind.MinusToken;
+                return optional ? new OptionalType(type) : type;
+            }),
         );
     }
 
