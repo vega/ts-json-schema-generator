@@ -5,8 +5,6 @@
 [![npm version](https://img.shields.io/npm/v/ts-json-schema-generator.svg)](https://www.npmjs.com/package/ts-json-schema-generator)
 [![Playground](https://img.shields.io/badge/playground-try%20it%20online-blue)](https://vega.github.io/ts-json-schema-generator/)
 
-### [Try it out in our playground](https://vega.github.io/ts-json-schema-generator/)
-
 Extended version of [https://github.com/xiag-ag/typescript-to-json-schema](https://github.com/xiag-ag/typescript-to-json-schema).
 
 Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/typescript-json-schema). Here's the differences list:
