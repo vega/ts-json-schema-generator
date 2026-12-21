@@ -87,8 +87,15 @@ export class DiscriminatedUnionTypeFormatter implements SubTypeFormatter {
             clauses.push({ if: { ...other, required: [discriminator] }, members: wildcards });
         }
 
-        // Also the case of a misspelled property: no member has it, so the only clause lists every member.
-        if (clauses.every((clause) => clause.members.length === table.members.length)) {
+        // A misspelled property is in no member, so the only clause lists every member. A single member has nothing to
+        // be told apart from, and only needs to have the property.
+        const [first] = table.members;
+        const narrows =
+            table.members.length === 1
+                ? first.values === "any" || first.values.size > 0
+                : clauses.some((clause) => clause.members.length < table.members.length);
+
+        if (!narrows) {
             throw new JsonTypeError(
                 `Cannot discriminate ${type.getName()} by "${discriminator}": the property does not tell its members apart.`,
                 type,

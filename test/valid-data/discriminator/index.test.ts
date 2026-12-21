@@ -69,6 +69,8 @@ const cases: Record<string, Case> = {
         openApi: /does not declare "kind" with a literal type/,
     },
     WithNull: { property: "kind", fields: ab, openApi: /null is not an object/ },
+    SingleMember: { property: "kind", fields: { a: text }, openApi: /null is not an object/ },
+    TaggedNullableAlias: { property: "kind", fields: ab },
     AnnotatedMembers: {
         property: "kind",
         fields: { ...ab, c: text, d: text, free: text },

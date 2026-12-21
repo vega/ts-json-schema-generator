@@ -1447,6 +1447,55 @@
       ],
       "type": "object"
     },
+    "SingleMember": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "a"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "a"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "TaggedAlias": {
       "allOf": [
         {
@@ -1560,6 +1609,83 @@
             "more"
           ],
           "type": "object"
+        }
+      ]
+    },
+    "TaggedNullableAlias": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "a"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "b"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
         }
       ]
     },

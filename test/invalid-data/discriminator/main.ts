@@ -26,6 +26,11 @@ export type SameKind = A | B;
  */
 export type MisspelledProperty = A | B;
 
+/**
+ * @discriminator typo
+ */
+export type MisspelledSingleMember = A | null;
+
 export type C = {
     kind: string;
     c: string;

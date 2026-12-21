@@ -149,6 +149,23 @@ export type AnnotatedKind = KindA | PatternKind;
  */
 export type WithNull = KindA | KindB | null;
 
+// A single object member has nothing to be told apart from
+/**
+ * @discriminator kind
+ */
+export type SingleMember = KindA | null;
+
+// The annotations of the tagged alias stay
+/**
+ * @nullable
+ */
+type NullablePlain = KindA | KindB;
+
+/**
+ * @discriminator kind
+ */
+export type TaggedNullableAlias = NullablePlain;
+
 // Members with annotations: a tagged union, and an object that also accepts `null`
 /**
  * @nullable

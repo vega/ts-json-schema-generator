@@ -6,6 +6,7 @@ const errors: Record<string, string | RegExp> = {
     // tests #1494 bug
     SameKind: 'Cannot discriminate (A|B) by "type": the property does not tell its members apart.',
     MisspelledProperty: 'Cannot discriminate (A|B) by "typo": the property does not tell its members apart.',
+    MisspelledSingleMember: 'Cannot discriminate (A|null) by "typo": the property does not tell its members apart.',
     NoLiterals: 'Cannot discriminate (C|D) by "kind": the property does not tell its members apart.',
     EmptyTag: "The discriminator tag must name a property.",
 };

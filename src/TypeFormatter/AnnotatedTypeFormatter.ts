@@ -1,15 +1,19 @@
 import { JsonTypeError } from "../Error/Errors.js";
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
+import { AliasType } from "../Type/AliasType.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { DefinitionType } from "../Type/DefinitionType.js";
 import { DiscriminatedUnionType } from "../Type/DiscriminatedUnionType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 
 export function makeNullable(def: Definition): Definition {
-    const union = def.oneOf || def.anyOf;
+    // The members of an object-only union, like the one of the OpenAPI discriminator, cannot make it accept `null`.
+    const union = def.type === "object" ? undefined : def.oneOf || def.anyOf;
     if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
         union.push({ type: "null" });
     } else if (def.type && def.type !== "object") {
@@ -98,6 +102,28 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
             throw new JsonTypeError("The discriminator tag must name a property.", union);
         }
 
-        return new DiscriminatedUnionType(union, discriminator);
+        return replaceUnion(type.getType(), new DiscriminatedUnionType(union, discriminator));
     }
+}
+
+/**
+ * Follows the names of a type like `derefType`, but keeps the annotations on the way to the union. A `@discriminator`
+ * tag among them is dropped, because the outer tag replaces it.
+ */
+function replaceUnion(type: BaseType, union: DiscriminatedUnionType): BaseType {
+    if (type instanceof AnnotatedType) {
+        const annotations = { ...type.getAnnotations() };
+        delete annotations.discriminator;
+
+        return new AnnotatedType(replaceUnion(type.getType(), union), annotations, type.isNullable());
+    }
+    if (
+        type instanceof AliasType ||
+        type instanceof DefinitionType ||
+        (type instanceof ReferenceType && type.hasType())
+    ) {
+        return replaceUnion(type.getType(), union);
+    }
+
+    return union;
 }
