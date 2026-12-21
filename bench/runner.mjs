@@ -125,14 +125,100 @@ function shardOf(name, count) {
 
 // Simulation counts instructions instead of time, so each scenario is measured once. Mirrors what
 // @codspeed/tinybench-plugin does for each task.
-function measureWithCodSpeed() {
-    if (codspeed.getInstrumentMode() !== "analysis") {
-        throw new Error("Only the CodSpeed simulation and memory modes are supported");
+function measureSimulation(uri, config) {
+    const { InstrumentHooks } = codspeed;
+
+    // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
+    // codspeed.optimizeFunction would only add six more runs.
+    run(config);
+
+    // The generator caches per checker, so the measured run needs a program that no earlier run has used.
+    const program = target.createProgram(config);
+    try {
+        globalThis.gc();
+        codspeed.wrapWithRootFrameSync(() => {
+            InstrumentHooks.startBenchmark();
+            createSchema(config, program);
+            InstrumentHooks.stopBenchmark();
+            InstrumentHooks.setExecutedBenchmark(process.pid, uri);
+        })();
+    } finally {
+        program.dispose();
+    }
+}
+
+// Walltime rounds of a scenario: a few warm-up rounds, then rounds until the budget runs out, within the bounds. The
+// budget includes creating the programs, so a shard takes about as long as its scenarios times the budget.
+const WALLTIME = { warmUpRounds: 3, minRounds: 5, maxRounds: 50, budgetMs: 2000 };
+
+// Times createSchema on a new program, since the generator caches per checker. Creating the program is not timed.
+function timeRound(config) {
+    const program = target.createProgram(config);
+    try {
+        globalThis.gc();
+        const start = performance.now();
+        codspeed.wrapWithRootFrameSync(() => createSchema(config, program))();
+        return performance.now() - start;
+    } finally {
+        program.dispose();
+    }
+}
+
+// Mirrors what @codspeed/tinybench-plugin does for each task in walltime mode.
+function measureWalltime(name, uri, config) {
+    const { InstrumentHooks } = codspeed;
+
+    for (let i = 0; i < WALLTIME.warmUpRounds; i++) {
+        timeRound(config);
     }
 
-    const { InstrumentHooks } = codspeed;
+    const times = [];
+    const deadline = performance.now() + WALLTIME.budgetMs;
+
+    InstrumentHooks.startBenchmark();
+    const startedAt = InstrumentHooks.currentTimestamp();
+    while (times.length < WALLTIME.minRounds || (times.length < WALLTIME.maxRounds && performance.now() < deadline)) {
+        times.push(codspeed.msToNs(timeRound(config)));
+    }
+    const endedAt = InstrumentHooks.currentTimestamp();
+    InstrumentHooks.stopBenchmark();
+    InstrumentHooks.setExecutedBenchmark(process.pid, uri);
+    InstrumentHooks.addMarker(process.pid, codspeed.MARKER_TYPE_BENCHMARK_START, startedAt);
+    InstrumentHooks.addMarker(process.pid, codspeed.MARKER_TYPE_BENCHMARK_END, endedAt);
+
+    const sortedTimesNs = times.sort((a, b) => a - b);
+    const totalNs = times.reduce((sum, time) => sum + time, 0);
+    const meanNs = totalNs / times.length;
+    const stdevNs = Math.sqrt(times.reduce((sum, time) => sum + (time - meanNs) ** 2, 0) / (times.length - 1));
+
+    return {
+        name,
+        uri,
+        config: {
+            warmup_time_ns: null,
+            min_round_time_ns: null,
+            max_time_ns: codspeed.msToNs(WALLTIME.budgetMs),
+            max_rounds: WALLTIME.maxRounds,
+        },
+        stats: {
+            min_ns: sortedTimesNs[0],
+            max_ns: sortedTimesNs.at(-1),
+            mean_ns: meanNs,
+            stdev_ns: stdevNs,
+            ...codspeed.calculateQuantiles({ sortedTimesNs, stdevNs, meanNs }),
+            rounds: times.length,
+            total_time: totalNs / 1e9,
+            iter_per_round: 1,
+            warmup_iters: WALLTIME.warmUpRounds,
+        },
+    };
+}
+
+function measureWithCodSpeed() {
+    const walltime = codspeed.getInstrumentMode() === "walltime";
     const file = codspeed.getCallingFile(0);
     const shard = parseShard(process.argv[2]);
+    const benchmarks = [];
 
     codspeed.setupCore();
 
@@ -142,27 +228,18 @@ function measureWithCodSpeed() {
         }
 
         const uri = `${file}::${name}`;
-        // One unmeasured run is enough: the V8 flags of the simulation turn the optimizing compilers off, so
-        // codspeed.optimizeFunction would only add six more runs.
-        run(config);
-
-        // The generator caches per checker, so the measured run needs a program that no earlier run has used.
-        const program = target.createProgram(config);
-        try {
-            globalThis.gc();
-            codspeed.wrapWithRootFrameSync(() => {
-                InstrumentHooks.startBenchmark();
-                createSchema(config, program);
-                InstrumentHooks.stopBenchmark();
-                InstrumentHooks.setExecutedBenchmark(process.pid, uri);
-            })();
-        } finally {
-            program.dispose();
+        if (walltime) {
+            benchmarks.push(measureWalltime(name, uri, config));
+        } else {
+            measureSimulation(uri, config);
         }
 
-        console.log(`[CodSpeed] ${InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri}`);
+        console.log(`[CodSpeed] ${codspeed.InstrumentHooks.isInstrumented() ? "Measured" : "Checked"} ${uri}`);
     }
 
+    if (benchmarks.length > 0) {
+        codspeed.writeWalltimeResults(benchmarks);
+    }
     codspeed.teardownCore();
 }
 

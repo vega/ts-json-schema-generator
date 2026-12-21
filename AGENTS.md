@@ -28,7 +28,7 @@ The TypeScript 7 compiler runs in a separate process. A call on the checker, a s
 
 ## Slowdowns
 
-CodSpeed measures every PR against `next` and comments on it. Its benchmarks are `vega-lite` and `fixtures/<folder>` for each `test/valid-data/<folder>`. It sees the JavaScript of the generator and of the `typescript` client, not the compiler process and not request counts.
+CodSpeed measures every PR against `next` and comments on it. Its benchmarks are `vega-lite` and `fixtures/<folder>` for each `test/valid-data/<folder>`. It measures walltime, which includes waiting for the compiler process but not request counts. Changes under about 3% are noise.
 
 `npm run bench` runs the same benchmarks on the checkout and on the npm tag `next`, and prints the time and the compiler requests of each. `CONTRIBUTING.md` explains both.
 

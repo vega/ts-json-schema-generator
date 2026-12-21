@@ -15,7 +15,7 @@ concurrency:
 jobs:
   benchmarks:
     name: Run benchmarks (shard ${{ matrix.shard }}/5)
-    runs-on: ubuntu-latest
+    runs-on: codspeed-macro-arm64-graviton-ubuntu-22-04
     timeout-minutes: 20
 
     permissions:
@@ -46,10 +46,7 @@ jobs:
 
       - name: Run benchmarks
         uses: CodSpeedHQ/action@v5
-        env:
-          # The runner traces child processes with Valgrind. The compiler of TypeScript 7 is a child process that is
-          # not measured, and tracing it makes every compiler request many times slower.
-          VALGRIND_OPTS: "--trace-children-skip-by-arg=--api"
         with:
-          mode: simulation
-          run: node bench/runner.mjs ${{ matrix.shard }}/5
+          mode: walltime
+          # Unlike simulation, walltime does not add --expose-gc, which the runner needs to collect before each round
+          run: node --expose-gc bench/runner.mjs ${{ matrix.shard }}/5
