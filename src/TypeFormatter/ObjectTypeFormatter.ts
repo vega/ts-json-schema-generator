@@ -4,11 +4,12 @@ import { AnyType } from "../Type/AnyType.js";
 import { SymbolType } from "../Type/SymbolType.js";
 import { BaseType } from "../Type/BaseType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { getAllOfDefinitionReducer } from "../Utils/allOfDefinition.js";
-import { derefType } from "../Utils/derefType.js";
+import { derefAnnotatedType, derefType } from "../Utils/derefType.js";
 import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import type { StringMap } from "../Utils/StringMap.js";
@@ -119,6 +120,12 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
 
         if (numRemoved === 0) {
             return property;
+        }
+
+        // A reference only exists on a cycle, so the union contains the object that owns this property. Inlining it
+        // would put the object inside its own definition. The reference stays, and `undefined` makes it optional.
+        if (derefAnnotatedType(propertyType) instanceof ReferenceType) {
+            return new ObjectProperty(property.getName(), propertyType, false);
         }
 
         return new ObjectProperty(property.getName(), preserveAnnotation(propertyType, newPropType), false);
