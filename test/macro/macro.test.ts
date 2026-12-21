@@ -238,14 +238,11 @@ it("replaces jsonSchema<T>() in the files that Node.js loads with --import", () 
     assert.deepStrictEqual(JSON.parse(stdout), createSchema("address.ts", "Address"));
 });
 
-it("resolves the entry points of the package, and the files that could be imported before it had an exports map", () => {
+it("resolves the entry points of the package, and its files by their full path", () => {
     for (const specifier of [
         "macro",
         "plugin",
         "loader",
-        "dist",
-        "dist/factory",
-        "dist/src/Config",
         "dist/src/Config.js",
         "dist/index.d.ts",
         "src/Config.ts",

@@ -100,7 +100,7 @@ Examples:
 const tsj = require("ts-json-schema-generator");
 const fs = require("fs");
 
-/** @type {import('ts-json-schema-generator/dist/src/Config').Config} */
+/** @type {import('ts-json-schema-generator').Config} */
 const config = {
     path: "path/to/source/file",
     tsconfig: "path/to/tsconfig.json",

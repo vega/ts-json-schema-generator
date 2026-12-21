@@ -37,12 +37,6 @@
     "./plugin": "./dist/src/Macro/plugin.js",
     "./loader": "./dist/src/Macro/loader.js",
     "./register": "./dist/src/Macro/register.js",
-    "./package.json": "./package.json",
-    "./dist": "./dist/index.js",
-    "./dist/factory": "./dist/factory/index.js",
-    "./dist/*.js": "./dist/*.js",
-    "./dist/*.d.ts": "./dist/*.d.ts",
-    "./dist/*": "./dist/*.js",
     "./*": "./*"
   },
   "bin": {
