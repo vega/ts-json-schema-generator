@@ -2,9 +2,15 @@
   "$ref": "#/definitions/MyObject",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "Alias": {
+      "$ref": "#/definitions/Tagged"
+    },
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "alias": {
+          "$ref": "#/definitions/Alias"
+        },
         "described": {
           "$ref": "#/definitions/Tagged",
           "description": "Has the tag of `Tagged`"
@@ -163,6 +169,7 @@
         }
       },
       "required": [
+        "alias",
         "plain",
         "tagged",
         "taggedTwice",

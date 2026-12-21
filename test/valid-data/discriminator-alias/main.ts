@@ -13,7 +13,11 @@ export type Tagged = Plain;
  */
 type Described = Tagged;
 
+export type Alias = Tagged;
+
 export interface MyObject {
+    // An alias of a tagged union is the tagged union
+    alias: Alias;
     // The tag of `Tagged` and of `tagged` does not change `Plain`
     plain: Plain;
     /**
