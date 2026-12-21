@@ -70,6 +70,21 @@
         },
         "typeofStaticMethod": {
           "type": "string"
+        },
+        "wrappedClassMethod": {
+          "additionalProperties": false,
+          "properties": {
+            "host": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "host"
+          ],
+          "type": "object"
+        },
+        "wrappedInterfaceMethod": {
+          "type": "boolean"
         }
       },
       "required": [
@@ -80,7 +95,9 @@
         "typeofMethodSignature",
         "typeofStaticMethod",
         "method",
-        "typeofMethod"
+        "typeofMethod",
+        "wrappedInterfaceMethod",
+        "wrappedClassMethod"
       ],
       "type": "object"
     }

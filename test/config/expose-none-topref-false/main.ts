@@ -21,6 +21,14 @@ type PrivateAnonymousTypeLiteral = {
     privateValue: string;
 };
 
+interface RecursiveA {
+    b?: RecursiveB;
+}
+
+interface RecursiveB {
+    a?: RecursiveA;
+}
+
 export interface MyObject {
     exportInterface: ExportInterface;
     exportAlias: ExportAlias;
@@ -33,4 +41,7 @@ export interface MyObject {
 
     publicAnonymousTypeLiteral: PublicAnonymousTypeLiteral;
     privateAnonymousTypeLiteral: PrivateAnonymousTypeLiteral;
+
+    recursiveA: RecursiveA;
+    recursiveB: RecursiveB;
 }

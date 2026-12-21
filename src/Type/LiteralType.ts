@@ -13,6 +13,10 @@ export class LiteralType extends BaseType {
         return (this.id ??= JSON.stringify(this.value));
     }
 
+    public hasStructuralId(): boolean {
+        return true;
+    }
+
     public getValue(): LiteralValue {
         return this.value;
     }

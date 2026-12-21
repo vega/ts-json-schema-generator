@@ -9,6 +9,10 @@ export class StringType extends PrimitiveType {
         return "string";
     }
 
+    public hasStructuralId(): boolean {
+        return !this.preserveLiterals;
+    }
+
     public getPreserveLiterals(): boolean {
         return this.preserveLiterals;
     }

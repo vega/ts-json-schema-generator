@@ -12,6 +12,9 @@ class Client {
     }
 }
 
+// Every function type has the same id, so the instances of `ReturnType` inside `Wrap` differ only in the function.
+type Wrap<T extends (...args: any) => any> = ReturnType<T>;
+
 export interface MyObject {
     interfaceMethod: ReturnType<Service["start"]>;
     classMethod: ReturnType<Client["connect"]>;
@@ -22,4 +25,6 @@ export interface MyObject {
     typeofStaticMethod: ReturnType<typeof Client.now>;
     method: Service["start"];
     typeofMethod: typeof Math.max;
+    wrappedInterfaceMethod: Wrap<Service["start"]>;
+    wrappedClassMethod: Wrap<Client["connect"]>;
 }

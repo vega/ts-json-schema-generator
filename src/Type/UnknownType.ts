@@ -13,6 +13,10 @@ export class UnknownType extends BaseType {
     public getId(): string {
         return "unknown";
     }
+
+    public hasStructuralId(): boolean {
+        return !this.erroredSource;
+    }
 }
 
 /**

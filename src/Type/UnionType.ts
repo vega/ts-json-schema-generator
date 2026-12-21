@@ -25,6 +25,10 @@ export class UnionType extends BaseType {
         return (this.id ??= `(${this.types.map((type) => type.getId()).join("|")})`);
     }
 
+    public hasStructuralId(): boolean {
+        return this.types.every((type) => type.hasStructuralId());
+    }
+
     public getName(): string {
         return `(${this.types.map((type) => type.getName()).join("|")})`;
     }

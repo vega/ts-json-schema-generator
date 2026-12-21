@@ -40,6 +40,21 @@
         "publicValue"
       ],
       "type": "object"
+    },
+    "interface-1299229673-441-487-1299229673-0-951": {
+      "additionalProperties": false,
+      "properties": {
+        "b": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/definitions/interface-1299229673-441-487-1299229673-0-951"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
     }
   },
   "properties": {
@@ -102,6 +117,30 @@
     },
     "publicAnonymousTypeLiteral": {
       "$ref": "#/definitions/PublicAnonymousTypeLiteral"
+    },
+    "recursiveA": {
+      "additionalProperties": false,
+      "properties": {
+        "b": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/definitions/interface-1299229673-441-487-1299229673-0-951"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "recursiveB": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "$ref": "#/definitions/interface-1299229673-441-487-1299229673-0-951"
+        }
+      },
+      "type": "object"
     }
   },
   "required": [
@@ -112,7 +151,9 @@
     "mixedInterface",
     "mixedAlias",
     "publicAnonymousTypeLiteral",
-    "privateAnonymousTypeLiteral"
+    "privateAnonymousTypeLiteral",
+    "recursiveA",
+    "recursiveB"
   ],
   "type": "object"
 }

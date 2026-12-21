@@ -4,4 +4,8 @@ export class AnyType extends BaseType {
     public getId(): string {
         return "any";
     }
+
+    public hasStructuralId(): boolean {
+        return true;
+    }
 }

@@ -1,7 +1,23 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "additionalProperties": false,
-  "definitions": {},
+  "definitions": {
+    "interface-1294333787-441-487-1294333787-0-951": {
+      "additionalProperties": false,
+      "properties": {
+        "b": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/definitions/interface-1294333787-441-487-1294333787-0-951"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
   "properties": {
     "exportAlias": {
       "additionalProperties": false,
@@ -107,6 +123,30 @@
         "publicValue"
       ],
       "type": "object"
+    },
+    "recursiveA": {
+      "additionalProperties": false,
+      "properties": {
+        "b": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/definitions/interface-1294333787-441-487-1294333787-0-951"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "recursiveB": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "$ref": "#/definitions/interface-1294333787-441-487-1294333787-0-951"
+        }
+      },
+      "type": "object"
     }
   },
   "required": [
@@ -117,7 +157,9 @@
     "mixedInterface",
     "mixedAlias",
     "publicAnonymousTypeLiteral",
-    "privateAnonymousTypeLiteral"
+    "privateAnonymousTypeLiteral",
+    "recursiveA",
+    "recursiveB"
   ],
   "type": "object"
 }
