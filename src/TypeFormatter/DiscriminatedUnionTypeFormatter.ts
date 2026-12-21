@@ -20,7 +20,7 @@ import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
-import { hasValidationAnnotation } from "../Utils/hasValidationAnnotation.js";
+import { isNarrowingAnnotation } from "../Utils/isNarrowingAnnotation.js";
 import { uniqueArray } from "../Utils/uniqueArray.js";
 
 type DiscriminatorValue = string | number | boolean | null;
@@ -92,15 +92,15 @@ function merge(discriminants: readonly Discriminant[]): Discriminant {
     return { values, optional, inline };
 }
 
-function getPropertyDiscriminant(type: BaseType): Discriminant {
+function getPropertyDiscriminant(type: BaseType, formatter: TypeFormatter): Discriminant {
     if (type instanceof AnnotatedType) {
-        return hasValidationAnnotation(type) ? "any" : getPropertyDiscriminant(type.getType());
+        return isNarrowingAnnotation(type, formatter) ? getPropertyDiscriminant(type.getType(), formatter) : "any";
     }
     if (type instanceof AliasType) {
-        return getPropertyDiscriminant(type.getType());
+        return getPropertyDiscriminant(type.getType(), formatter);
     }
     if (type instanceof DefinitionType || (type instanceof ReferenceType && type.hasType())) {
-        const discriminant = getPropertyDiscriminant(type.getType());
+        const discriminant = getPropertyDiscriminant(type.getType(), formatter);
         return discriminant === "any" ? discriminant : { ...discriminant, inline: false };
     }
     if (type instanceof LiteralType) {
@@ -119,7 +119,7 @@ function getPropertyDiscriminant(type: BaseType): Discriminant {
         return ABSENT;
     }
     if (type instanceof UnionType) {
-        return merge(type.getTypes().map(getPropertyDiscriminant));
+        return merge(type.getTypes().map((item) => getPropertyDiscriminant(item, formatter)));
     }
 
     // `string`, `number`, template literals, `any` and every type that is added later.
@@ -133,7 +133,11 @@ function getPropertyDiscriminant(type: BaseType): Discriminant {
  *
  * @returns `undefined` when a part is not an object.
  */
-function getObjectDiscriminant(type: BaseType, property: string): ObjectDiscriminant | undefined {
+function getObjectDiscriminant(
+    type: BaseType,
+    property: string,
+    formatter: TypeFormatter,
+): ObjectDiscriminant | undefined {
     const object = derefType(type);
     const parts: ObjectDiscriminant[] = [];
 
@@ -143,7 +147,7 @@ function getObjectDiscriminant(type: BaseType, property: string): ObjectDiscrimi
 
         // An own property replaces the one of a base. One of type `never` is not formatted.
         if (own && !(derefType(own.getType()) instanceof NeverType)) {
-            const declared = getPropertyDiscriminant(own.getType());
+            const declared = getPropertyDiscriminant(own.getType(), formatter);
             return {
                 declared:
                     declared === "any" ? declared : { ...declared, optional: declared.optional || !own.isRequired() },
@@ -157,7 +161,7 @@ function getObjectDiscriminant(type: BaseType, property: string): ObjectDiscrimi
     }
 
     for (const item of object instanceof ObjectType ? object.getBaseTypes() : object.getTypes()) {
-        const part = getObjectDiscriminant(item, property);
+        const part = getObjectDiscriminant(item, property, formatter);
         if (!part) {
             return undefined;
         }
@@ -184,16 +188,18 @@ function getObjectDiscriminant(type: BaseType, property: string): ObjectDiscrimi
 /**
  * @returns `undefined` when the member is not known to accept only objects.
  */
-function getMemberDiscriminant(type: BaseType, property: string): Discriminant | undefined {
+function getMemberDiscriminant(type: BaseType, property: string, formatter: TypeFormatter): Discriminant | undefined {
     if (type instanceof AnnotatedType) {
-        return hasValidationAnnotation(type) ? undefined : getMemberDiscriminant(type.getType(), property);
+        return isNarrowingAnnotation(type, formatter)
+            ? getMemberDiscriminant(type.getType(), property, formatter)
+            : undefined;
     }
     if (
         type instanceof AliasType ||
         type instanceof DefinitionType ||
         (type instanceof ReferenceType && type.hasType())
     ) {
-        return getMemberDiscriminant(type.getType(), property);
+        return getMemberDiscriminant(type.getType(), property, formatter);
     }
 
     // A union that is one member, like the alias `Cat` in `Cat | Dog`.
@@ -201,7 +207,7 @@ function getMemberDiscriminant(type: BaseType, property: string): Discriminant |
         const discriminants: Discriminant[] = [];
 
         for (const member of type.getTypes()) {
-            const discriminant = getMemberDiscriminant(member, property);
+            const discriminant = getMemberDiscriminant(member, property, formatter);
             if (!discriminant) {
                 return undefined;
             }
@@ -211,7 +217,7 @@ function getMemberDiscriminant(type: BaseType, property: string): Discriminant |
         return merge(discriminants);
     }
 
-    const object = getObjectDiscriminant(type, property);
+    const object = getObjectDiscriminant(type, property, formatter);
     if (!object) {
         return undefined;
     }
@@ -241,7 +247,7 @@ export class DiscriminatedUnionTypeFormatter implements SubTypeFormatter {
                 continue;
             }
 
-            const discriminant = getMemberDiscriminant(item, type.getDiscriminator());
+            const discriminant = getMemberDiscriminant(item, type.getDiscriminator(), this.childTypeFormatter);
             if (discriminant === undefined || discriminant === "any") {
                 others.push({ type: item, object: discriminant === "any" });
             } else {

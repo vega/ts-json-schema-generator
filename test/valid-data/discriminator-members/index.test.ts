@@ -28,6 +28,9 @@ test(
 
             { open: { kind: "a", a: "x" } },
             { open: { other: 1 } },
+
+            { recursive: { child: {} } },
+            { recursive: { kind: "node", child: { kind: "leaf" } } },
         ],
         invalidSamples: [
             { nested: { animal: "cat", color: "blue" } },
@@ -48,6 +51,8 @@ test(
             { otherUnions: { kind: "a", b: "x" } },
 
             { open: { kind: "a" } },
+
+            { recursive: { child: { kind: "zzz" } } },
         ],
     }),
 );

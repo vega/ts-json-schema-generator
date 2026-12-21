@@ -55,6 +55,22 @@ type Pattern = {
     pattern: string;
 };
 
+type Replaced = {
+    /**
+     * @const "replaced"
+     */
+    kind: "r";
+    replaced: string;
+};
+
+type AsNumber = {
+    /**
+     * @asType number
+     */
+    kind: AEnum;
+    asNumber: string;
+};
+
 interface WithAttr {
     kind: "field";
     name: string;
@@ -83,6 +99,10 @@ export interface MyObject {
      * @discriminator kind
      */
     nonLiteral?: A | B | Other | Pattern;
+    /**
+     * @discriminator kind
+     */
+    replaced?: A | B | Replaced | AsNumber;
     /**
      * @discriminator attribute
      */

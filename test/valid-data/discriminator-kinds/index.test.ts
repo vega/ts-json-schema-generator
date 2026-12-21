@@ -27,6 +27,11 @@ test(
             { nonLiteral: { kind: "p1", pattern: "x" } },
             { nonLiteral: { pattern: "x" } },
 
+            // An annotation that replaces a keyword of the property decides the values
+            { replaced: { kind: "replaced", replaced: "x" } },
+            { replaced: { kind: 1, asNumber: "x" } },
+            { replaced: { kind: "b", b: "x" } },
+
             { optional: { kind: "field", name: "x" } },
             { optional: { kind: "field", name: "x", attribute: "y" } },
         ],
@@ -46,6 +51,10 @@ test(
             { nonLiteral: { kind: "b", a: "x" } },
             { nonLiteral: { kind: 1, other: "x" } },
             { nonLiteral: { other: "x" } },
+
+            { replaced: { kind: "r", replaced: "x" } },
+            { replaced: { kind: "a", asNumber: "x" } },
+            { replaced: { kind: "b", a: "x" } },
 
             // tests #2631 bug: an optional discriminator that is not a literal accepted a value of any type
             { optional: { kind: "field", name: "x", attribute: 42 } },

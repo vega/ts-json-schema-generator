@@ -596,6 +596,114 @@
               "type": "object"
             }
           ]
+        },
+        "replaced": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "a": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "a",
+                        "description": "A description does not change the values",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "a"
+                    ],
+                    "type": "object"
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "b": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "b"
+                    ],
+                    "type": "object"
+                  }
+                }
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "replaced",
+                  "type": "string"
+                },
+                "replaced": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "replaced"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "asNumber": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "kind",
+                "asNumber"
+              ],
+              "type": "object"
+            }
+          ]
         }
       },
       "type": "object"

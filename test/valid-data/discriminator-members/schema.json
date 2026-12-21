@@ -278,25 +278,82 @@
                   "if": {
                     "properties": {
                       "kind": {
-                        "const": "a",
+                        "enum": [
+                          "a",
+                          "b"
+                        ],
                         "type": "string"
                       }
                     }
                   },
                   "then": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "a": {
-                        "type": "string"
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "a",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "then": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "a": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "a",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "a"
+                          ],
+                          "type": "object"
+                        }
                       },
+                      {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "b",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "then": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "b": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "b",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "b"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ],
+                    "description": "Also with a description next to the tag",
+                    "properties": {
                       "kind": {
-                        "const": "a",
-                        "type": "string"
+                        "enum": [
+                          "a",
+                          "b"
+                        ]
                       }
                     },
                     "required": [
-                      "kind",
-                      "a"
+                      "kind"
                     ],
                     "type": "object"
                   }
@@ -305,25 +362,26 @@
                   "if": {
                     "properties": {
                       "kind": {
-                        "const": "b",
+                        "const": "c",
                         "type": "string"
                       }
                     }
                   },
                   "then": {
                     "additionalProperties": false,
+                    "description": "A description does not change what the member accepts",
                     "properties": {
-                      "b": {
+                      "c": {
                         "type": "string"
                       },
                       "kind": {
-                        "const": "b",
+                        "const": "c",
                         "type": "string"
                       }
                     },
                     "required": [
                       "kind",
-                      "b"
+                      "c"
                     ],
                     "type": "object"
                   }
@@ -333,7 +391,8 @@
                 "kind": {
                   "enum": [
                     "a",
-                    "b"
+                    "b",
+                    "c"
                   ]
                 }
               },
@@ -424,6 +483,9 @@
               "type": "object"
             }
           ]
+        },
+        "recursive": {
+          "$ref": "#/definitions/Node"
         },
         "shared": {
           "allOf": [
@@ -560,42 +622,74 @@
                 }
               },
               "then": {
-                "anyOf": [
+                "allOf": [
                   {
-                    "additionalProperties": false,
-                    "properties": {
-                      "a": {
-                        "type": "string"
-                      },
-                      "kind": {
-                        "const": "a",
-                        "type": "string"
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "a",
+                          "type": "string"
+                        }
                       }
                     },
-                    "required": [
-                      "kind",
-                      "a"
-                    ],
-                    "type": "object"
+                    "then": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "a": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "a",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "a"
+                      ],
+                      "type": "object"
+                    }
                   },
                   {
-                    "additionalProperties": false,
-                    "properties": {
-                      "b": {
-                        "type": "string"
-                      },
-                      "kind": {
-                        "const": "b",
-                        "type": "string"
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "b",
+                          "type": "string"
+                        }
                       }
                     },
-                    "required": [
-                      "kind",
-                      "b"
-                    ],
-                    "type": "object"
+                    "then": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "b": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "b",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "b"
+                      ],
+                      "type": "object"
+                    }
                   }
-                ]
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "type": "object"
               }
             },
             {
@@ -719,6 +813,38 @@
           ]
         }
       },
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "description": "The annotation replaces a keyword, and the type refers to itself in its own tagged union",
+      "properties": {
+        "child": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Node"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "leaf",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "kind": {
+          "const": "node",
+          "type": "string"
+        }
+      },
+      "required": [],
       "type": "object"
     }
   }

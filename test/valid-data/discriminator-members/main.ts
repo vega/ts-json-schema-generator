@@ -46,9 +46,34 @@ type NullableUnion = A | B;
 export type Hidden = { kind: "hidden" };
 
 export type AlsoHidden = Hidden;
+
+// A tagged union is a member like a plain one
+/**
+ * @discriminator kind
+ */
 type AOrB = A | B;
+
+/**
+ * Also with a description next to the tag
+ * @discriminator kind
+ */
+type DescribedAOrB = A | B;
 type BOrNull = B | null;
 type COrText = C | { kind: string; text: string };
+
+/**
+ * The annotation replaces a keyword, and the type refers to itself in its own tagged union
+ * @required []
+ */
+export type Node = {
+    kind: "node";
+    /**
+     * @discriminator kind
+     */
+    child?: Node | Leaf;
+};
+
+type Leaf = { kind: "leaf" };
 
 export interface MyObject {
     /**
@@ -86,5 +111,6 @@ export interface MyObject {
     /**
      * @discriminator kind
      */
-    open?: A | B | Record<string, number>;
+    open?: DescribedAOrB | C | Record<string, number>;
+    recursive?: Node;
 }
