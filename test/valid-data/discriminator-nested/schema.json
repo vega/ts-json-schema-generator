@@ -1,0 +1,95 @@
+{
+  "$ref": "#/definitions/Pet",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Pet": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "animal": {
+                "const": "cat",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "animal": {
+                    "const": "cat",
+                    "type": "string"
+                  },
+                  "color": {
+                    "const": "ash",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "animal",
+                  "color"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "animal": {
+                    "const": "cat",
+                    "type": "string"
+                  },
+                  "color": {
+                    "const": "red",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "animal",
+                  "color"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "animal": {
+                "const": "dog",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "additionalProperties": false,
+            "properties": {
+              "animal": {
+                "const": "dog",
+                "type": "string"
+              }
+            },
+            "required": [
+              "animal"
+            ],
+            "type": "object"
+          }
+        }
+      ],
+      "properties": {
+        "animal": {
+          "enum": [
+            "cat",
+            "dog"
+          ]
+        }
+      },
+      "required": [
+        "animal"
+      ],
+      "type": "object"
+    }
+  }
+}

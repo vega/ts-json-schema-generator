@@ -1,0 +1,53 @@
+{
+  "$ref": "#/definitions/Member",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Member": {
+      "anyOf": [
+        {
+          "$ref": "#/definitions/WithAttr"
+        },
+        {
+          "$ref": "#/definitions/WithoutAttr"
+        }
+      ]
+    },
+    "WithAttr": {
+      "additionalProperties": false,
+      "properties": {
+        "attribute": {
+          "type": "string"
+        },
+        "kind": {
+          "const": "field",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    },
+    "WithoutAttr": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "field",
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

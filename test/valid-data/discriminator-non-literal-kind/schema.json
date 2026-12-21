@@ -1,0 +1,112 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyType": {
+      "anyOf": [
+        {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "a"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "b"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "other": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "other"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "pattern": "^p",
+              "type": "string"
+            },
+            "pattern": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "pattern"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  }
+}

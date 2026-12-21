@@ -1,0 +1,279 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "intersection": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                },
+                "more": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "a",
+                "kind",
+                "more"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "b": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "b",
+                  "type": "string"
+                },
+                "more": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "b",
+                "kind",
+                "more"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "partial": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "b": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "b",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "plain": {
+          "$ref": "#/definitions/Plain"
+        },
+        "tagged": {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "a",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "a"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "b": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "b",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "b"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "taggedTwice": {
+          "$ref": "#/definitions/Tagged"
+        }
+      },
+      "required": [
+        "plain",
+        "tagged",
+        "taggedTwice",
+        "partial",
+        "intersection"
+      ],
+      "type": "object"
+    },
+    "Plain": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "a",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "a"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "b": {
+              "type": "string"
+            },
+            "kind": {
+              "const": "b",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "b"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Tagged": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "a",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "additionalProperties": false,
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "a",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "a"
+            ],
+            "type": "object"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "b",
+                "type": "string"
+              }
+            }
+          },
+          "then": {
+            "additionalProperties": false,
+            "properties": {
+              "b": {
+                "type": "string"
+              },
+              "kind": {
+                "const": "b",
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind",
+              "b"
+            ],
+            "type": "object"
+          }
+        }
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "a",
+            "b"
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -12,7 +12,7 @@ import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 
 export function makeNullable(def: Definition): Definition {
-    // The members of an object-only union, like the one of the OpenAPI discriminator, cannot make it accept `null`.
+    // A sibling `type: "object"` rejects `null` whatever the union lists, so that definition is wrapped instead.
     const union = def.type === "object" ? undefined : def.oneOf || def.anyOf;
     if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
         union.push({ type: "null" });
@@ -58,9 +58,12 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         return type instanceof AnnotatedType;
     }
     public getDefinition(type: AnnotatedType): Definition {
-        // The annotations belong to the type and are part of its id, so they are not changed here.
-        const annotations = { ...type.getAnnotations() };
-        delete annotations.discriminator;
+        let annotations = type.getAnnotations();
+        if ("discriminator" in annotations) {
+            // The annotations belong to the type and are part of its id, so the tag is removed from a copy.
+            annotations = { ...annotations };
+            delete annotations.discriminator;
+        }
 
         const def: Definition = {
             ...this.childTypeFormatter.getDefinition(this.getAnnotatedType(type)),
@@ -102,28 +105,43 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
             throw new JsonTypeError("The discriminator tag must name a property.", union);
         }
 
-        return replaceUnion(type.getType(), new DiscriminatedUnionType(union, discriminator));
+        return tagUnion(type.getType(), discriminator);
     }
 }
 
 /**
- * Follows the names of a type like `derefType`, but keeps the annotations on the way to the union. A `@discriminator`
- * tag among them is dropped, because the outer tag replaces it.
+ * Follows the names of a type like `derefType` and replaces the union at the end, but keeps the annotations on the
+ * way to it. A type that already has the same tag stays as it is, so it is still a reference to its definition.
  */
-function replaceUnion(type: BaseType, union: DiscriminatedUnionType): BaseType {
+function tagUnion(type: BaseType, discriminator: string): BaseType {
+    if (type instanceof UnionType) {
+        return new DiscriminatedUnionType(type, discriminator);
+    }
     if (type instanceof AnnotatedType) {
+        if (type.getAnnotations().discriminator === discriminator) {
+            return type;
+        }
+
+        const tagged = tagUnion(type.getType(), discriminator);
+        if (tagged === type.getType()) {
+            return type;
+        }
+
+        // The outer tag replaces the one of this type.
         const annotations = { ...type.getAnnotations() };
         delete annotations.discriminator;
 
-        return new AnnotatedType(replaceUnion(type.getType(), union), annotations, type.isNullable());
+        return new AnnotatedType(tagged, annotations, type.isNullable());
     }
     if (
         type instanceof AliasType ||
         type instanceof DefinitionType ||
         (type instanceof ReferenceType && type.hasType())
     ) {
-        return replaceUnion(type.getType(), union);
+        const tagged = tagUnion(type.getType(), discriminator);
+
+        return tagged === type.getType() ? type : tagged;
     }
 
-    return union;
+    return type;
 }
