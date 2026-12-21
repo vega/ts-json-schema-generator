@@ -20,7 +20,7 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
         const other = childTypeFormatter.getDefinition(derefType(baseType));
 
         if (typeof definition !== "object") {
-            return definition;
+            return definition ? (typeof other === "object" ? { ...other } : other) : false;
         }
         if (typeof other !== "object") {
             // `true` adds no constraint. `false` makes the intersection accept nothing.
