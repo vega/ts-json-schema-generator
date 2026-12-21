@@ -163,12 +163,16 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     /**
-     * A homomorphic mapped type of an array is an array, and of a tuple a tuple, the same as in TypeScript:
+     * A homomorphic mapped type maps the elements of an array or a tuple, the same as in TypeScript:
      * `Readonly<string[]>` is `readonly string[]` and `Partial<[string, number]>` is `[string?, number?]`. With an
      * `as` clause, the result is an object.
      */
     protected mapArray(node: MappedTypeNode, context: Context): BaseType | undefined {
-        const parameterName = node.nameType ? undefined : this.getHomomorphicParameterName(node, context);
+        if (node.nameType) {
+            return undefined;
+        }
+
+        const parameterName = this.getHomomorphicParameterName(node, context);
         if (parameterName === undefined) {
             return undefined;
         }
@@ -178,28 +182,41 @@ export class MappedTypeNodeParser implements SubNodeParser {
             return new ArrayType(
                 this.childNodeParser.createType(node.type!, this.createSubContext(node, new NumberType(), context)),
             );
+        } else if (argument instanceof TupleType) {
+            return this.mapTuple(node, parameterName, argument, context);
         }
 
-        // Rest elements have no index of their own.
-        if (!(argument instanceof TupleType) || argument.getTypes().some((element) => element instanceof RestType)) {
+        return undefined;
+    }
+
+    /**
+     * The modifier of the mapped type decides which elements are optional, like for properties, so the elements are
+     * mapped without being optional. Rest elements have no index of their own and are mapped like an object.
+     */
+    protected mapTuple(
+        node: MappedTypeNode,
+        parameterName: string,
+        tuple: TupleType,
+        context: Context,
+    ): TupleType | undefined {
+        const elements = tuple.getTypes();
+        if (elements.some((element) => element instanceof RestType)) {
             return undefined;
         }
 
-        return new TupleType(
-            argument.getTypes().map((element, index) => {
-                let type = this.childNodeParser.createType(
-                    node.type!,
-                    this.createSubContext(node, new LiteralType(index), context),
-                );
-                if (type instanceof OptionalType) {
-                    type = type.getType();
-                }
+        const elementTypes = elements.map((element) => (element instanceof OptionalType ? element.getType() : element));
+        const tupleContext = this.createMemberContext(context, parameterName, new TupleType(elementTypes));
 
-                const optional =
-                    node.questionToken === undefined
-                        ? element instanceof OptionalType
-                        : node.questionToken.kind !== SyntaxKind.MinusToken;
-                return optional ? new OptionalType(type) : type;
+        return new TupleType(
+            elements.map((element, index) => {
+                const type = this.childNodeParser.createType(
+                    node.type!,
+                    this.createSubContext(node, new LiteralType(index), tupleContext),
+                );
+
+                return this.isMappedPropertyRequired(node, element instanceof OptionalType)
+                    ? type
+                    : new OptionalType(type);
             }),
         );
     }

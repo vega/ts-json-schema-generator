@@ -6,6 +6,7 @@ type WithNumbers<T> = {
 
 export interface MyObject {
     withNumbers: WithNumbers<Test>;
+    withNumbersInline: { [P in keyof Test]: Test[P] | number };
     readonlyArray: Readonly<Test>;
     partialTuple: Partial<[string, number]>;
     requiredTuple: Required<[string?, number?]>;
