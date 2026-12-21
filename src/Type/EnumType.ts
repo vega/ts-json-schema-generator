@@ -12,7 +12,9 @@ export class EnumType extends BaseType {
         private values: readonly EnumValue[],
     ) {
         super();
-        this.types = values.map((value) => (value == null ? new NullType() : new LiteralType(value)));
+        this.types = values.map((value) =>
+            value === null || value === undefined ? new NullType() : new LiteralType(value),
+        );
     }
 
     public getId(): string {

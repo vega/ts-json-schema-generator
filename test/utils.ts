@@ -27,6 +27,8 @@ addFormats(validator);
 const baseValidPath = "test/valid-data";
 const baseConfigPath = "test/config";
 const baseInvalidPath = "test/invalid-data";
+// The test file of a fixture imports the generator, so every fixture program would type check the generator too.
+const fixtureFiles = "!(*.test).ts";
 
 /**
  * Creates a generator that disposes the program, and disposes the program right away if the generator cannot be
@@ -61,7 +63,7 @@ export function assertConfigSchema(
         if (tsconfig) {
             config.tsconfig = path.resolve(baseConfigPath, name, "tsconfig.json");
         } else {
-            config.path = path.resolve(baseConfigPath, name, "*.ts");
+            config.path = path.resolve(baseConfigPath, name, fixtureFiles);
         }
 
         const [ok, error, generator] = t(() =>
@@ -88,15 +90,20 @@ export function assertConfigSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: any = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
-        const actual: any = JSON.parse(JSON.stringify(schema));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
+        // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
+        const actual: unknown = JSON.parse(JSON.stringify(schema));
 
-        assert.equal(typeof actual, "object");
+        assert.ok(typeof actual === "object" && actual !== null);
         assert.deepStrictEqual(actual, expected);
 
         const keywords: string[] = [];
-        if (config.markdownDescription) keywords.push("markdownDescription");
-        if (config.fullDescription) keywords.push("fullDescription");
+        if (config.markdownDescription) {
+            keywords.push("markdownDescription");
+        }
+        if (config.fullDescription) {
+            keywords.push("fullDescription");
+        }
 
         const localValidator = new Ajv({
             // skip full check if we are not encoding refs
@@ -106,7 +113,8 @@ export function assertConfigSchema(
 
         addFormats(localValidator);
 
-        localValidator.validateSchema(actual);
+        // Only `$async` schemas are validated asynchronously.
+        void localValidator.validateSchema(actual);
         assert.equal(localValidator.errors, null);
 
         localValidator.compile(actual); // Will find MissingRef errors
@@ -117,8 +125,8 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
     return () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
-            path: path.resolve(baseInvalidPath, name, `*.ts`),
-            type: type,
+            path: path.resolve(baseInvalidPath, name, fixtureFiles),
+            type,
             expose: "export",
             topRef: true,
             jsDoc: "basic",
@@ -155,13 +163,13 @@ export function assertValidSchema(
          * that should
          * successfully validate.
          */
-        validSamples?: any[];
+        validSamples?: unknown[];
         /**
          * Array of sample data
          * that should
          * fail to validate.
          */
-        invalidSamples?: any[];
+        invalidSamples?: unknown[];
         /**
          * Options to pass to Ajv
          * when creating the Ajv
@@ -176,7 +184,7 @@ export function assertValidSchema(
     return async () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
-            path: path.resolve(baseValidPath, relativePath, `${options?.mainTsOnly ? "main" : "*"}.ts`),
+            path: path.resolve(baseValidPath, relativePath, options?.mainTsOnly ? "main.ts" : fixtureFiles),
             skipTypeCheck: !!process.env.FAST_TEST,
             type,
             ...config_,
@@ -200,10 +208,11 @@ export function assertValidSchema(
             await fs.promises.writeFile(schemaFile, stringify(schema, null, 2) + "\n", "utf8");
         }
 
-        const expected: any = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
-        const actual: any = JSON.parse(JSON.stringify(schema));
+        const expected: unknown = JSON.parse(await fs.promises.readFile(schemaFile, "utf8"));
+        // oxlint-disable-next-line unicorn/prefer-structured-clone -- Not a copy: like the schema file, the JSON form drops `undefined` values.
+        const actual: unknown = JSON.parse(JSON.stringify(schema));
 
-        assert.equal(typeof actual, "object");
+        assert.ok(typeof actual === "object" && actual !== null);
         assert.deepStrictEqual(actual, expected);
 
         let localValidator = validator;
@@ -212,7 +221,8 @@ export function assertValidSchema(
             addFormats(localValidator);
         }
 
-        localValidator.validateSchema(actual);
+        // Only `$async` schemas are validated asynchronously.
+        void localValidator.validateSchema(actual);
         assert.equal(localValidator.errors, null);
 
         // Compile in all cases to detect MissingRef errors

@@ -1,4 +1,4 @@
-import type { JSONSchema7 } from "json-schema";
+import type { JSONSchema7, JSONSchema7Definition } from "json-schema";
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -37,30 +37,62 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             throw new JsonTypeError("discriminator is undefined", type);
         }
 
-        const kindTypes = type
-            .getTypes()
-            .filter((item) => !(derefType(item) instanceof NeverType))
-            .map((item) => getTypeByKey(item, new LiteralType(discriminator)));
+        const unionTypes = type.getTypes().filter((item) => !(derefType(item) instanceof NeverType));
+        const kindTypes = unionTypes.map((item) => getTypeByKey(item, new LiteralType(discriminator)));
 
-        const undefinedIndex = kindTypes.findIndex((item) => item === undefined);
+        // Separate types with and without discriminator field (non-congruent support)
+        const typesWithDiscriminator: { kindType: BaseType; definition: Definition }[] = [];
+        const typesWithoutDiscriminator: { definition: Definition }[] = [];
 
-        if (undefinedIndex !== -1) {
-            throw new JsonTypeError(
-                `Cannot find discriminator keyword "${discriminator}" in type ${type.getTypes()[undefinedIndex].getName()}.`,
-                type,
-            );
+        for (let i = 0; i < kindTypes.length; i++) {
+            const kindType = kindTypes[i];
+            if (kindType === undefined) {
+                // Type doesn't have discriminator field
+                typesWithoutDiscriminator.push({ definition: definitions[i] });
+            } else {
+                typesWithDiscriminator.push({ kindType, definition: definitions[i] });
+            }
         }
 
-        const kindDefinitions = kindTypes.map((item) => this.childTypeFormatter.getDefinition(item as BaseType));
+        const kindDefinitions = typesWithDiscriminator.map((item) =>
+            this.childTypeFormatter.getDefinition(item.kindType),
+        );
 
         const allOf = [];
 
-        for (let i = 0; i < definitions.length; i++) {
+        // When some members lack the discriminator field, the positive `if`
+        // clauses must require the discriminator so that an object without it
+        // falls through to the `not` branch below. For congruent unions the
+        // top-level `required` already guarantees its presence, so the extra
+        // `required` inside each `if` would needlessly change existing output.
+        const hasNonCongruentMembers = typesWithoutDiscriminator.length > 0;
+
+        // Add conditional schemas for types WITH discriminator field
+        for (let i = 0; i < typesWithDiscriminator.length; i++) {
             allOf.push({
                 if: {
                     properties: { [discriminator]: kindDefinitions[i] },
+                    ...(hasNonCongruentMembers ? { required: [discriminator] } : null),
                 },
-                then: definitions[i],
+                then: typesWithDiscriminator[i].definition,
+            });
+        }
+
+        // Add conditional schemas for types WITHOUT discriminator field (non-congruent)
+        if (hasNonCongruentMembers) {
+            allOf.push({
+                if: {
+                    not: {
+                        properties: { [discriminator]: {} },
+                        required: [discriminator],
+                    },
+                },
+                then:
+                    typesWithoutDiscriminator.length === 1
+                        ? typesWithoutDiscriminator[0].definition
+                        : {
+                              anyOf: typesWithoutDiscriminator.map((item) => item.definition),
+                          },
             });
         }
 
@@ -76,13 +108,20 @@ export class UnionTypeFormatter implements SubTypeFormatter {
             );
         }
 
-        const properties = {
-            [discriminator]: {
-                enum: kindValues,
-            },
-        };
+        // Build properties only if we have types with discriminator
+        const properties =
+            kindValues.length > 0
+                ? {
+                      [discriminator]: {
+                          enum: kindValues,
+                      },
+                  }
+                : {};
 
-        return { type: "object", properties, required: [discriminator], allOf };
+        // Only require discriminator if all types have it
+        const required = typesWithoutDiscriminator.length === 0 ? [discriminator] : [];
+
+        return { type: "object", properties, required, allOf };
     }
     private getOpenApiDiscriminatorDefinition(type: UnionType): Definition {
         const oneOf = this.getTypeDefinitions(type);
@@ -102,36 +141,31 @@ export class UnionTypeFormatter implements SubTypeFormatter {
     public getDefinition(type: UnionType): Definition {
         const discriminator = type.getDiscriminator();
         if (discriminator !== undefined) {
-            if (this.discriminatorType === "open-api") return this.getOpenApiDiscriminatorDefinition(type);
+            if (this.discriminatorType === "open-api") {
+                return this.getOpenApiDiscriminatorDefinition(type);
+            }
             return this.getJsonSchemaDiscriminatorDefinition(type);
         }
 
         const definitions = this.getTypeDefinitions(type);
 
-        const flattenedDefinitions: JSONSchema7[] = [];
+        const flattenedDefinitions: JSONSchema7Definition[] = [];
 
         // Flatten anyOf inside anyOf unless the anyOf has an annotation
         for (const def of definitions) {
-            const keys = Object.keys(def);
-
-            if (keys.length === 1 && keys[0] === "anyOf") {
-                flattenedDefinitions.push(...(def.anyOf as any));
+            if (def.anyOf && Object.keys(def).length === 1) {
+                flattenedDefinitions.push(...def.anyOf);
             } else {
                 flattenedDefinitions.push(def);
             }
         }
 
-        return flattenedDefinitions.length > 1
-            ? {
-                  anyOf: flattenedDefinitions,
-              }
-            : flattenedDefinitions[0];
+        const [first] = flattenedDefinitions;
+
+        // A boolean schema of a custom formatter is not a definition, so it stays inside `anyOf`.
+        return flattenedDefinitions.length > 1 || typeof first === "boolean" ? { anyOf: flattenedDefinitions } : first;
     }
     public getChildren(type: UnionType): BaseType[] {
-        return uniqueArray(
-            type
-                .getTypes()
-                .reduce((result: BaseType[], item) => [...result, ...this.childTypeFormatter.getChildren(item)], []),
-        );
+        return uniqueArray(type.getTypes().flatMap((item) => this.childTypeFormatter.getChildren(item)));
     }
 }

@@ -38,55 +38,51 @@
     "dist",
     "src",
     "factory",
-    "index.*",
-    "ts-json-schema-generator.*"
+    "index.*"
   ],
   "scripts": {
+    "bench": "node bench/run.mjs",
     "build": "node node_modules/typescript/bin/tsc",
-    "debug": "tsx --inspect-brk ts-json-schema-generator.ts",
-    "format": "eslint --fix",
-    "lint": "eslint",
+    "debug": "npm run --silent build && node --inspect-brk bin/ts-json-schema-generator.js",
+    "format": "oxfmt && oxlint --fix",
+    "lint": "oxlint && oxfmt --check",
     "prepublishOnly": "npm run build",
     "release": "npm run build && auto shipit",
-    "run": "tsx ts-json-schema-generator.ts",
-    "test": "tsx --test \"test/**/*.test.ts\"",
+    "run": "npm run --silent build && node bin/ts-json-schema-generator.js",
+    "test": "tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
     "test:debug": "tsx --inspect-brk --test-concurrency=1 --test",
-    "test:fast": "cross-env FAST_TEST=1 tsx --test \"test/**/*.test.ts\"",
-    "test:update": "cross-env FAST_TEST=1 UPDATE_SCHEMA=true tsx --test \"test/**/*.test.ts\"",
-    "test:coverage": "c8 --reporter lcov --reporter text tsx --test \"test/**/*.test.ts\"",
+    "test:fast": "cross-env FAST_TEST=1 tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
+    "test:update": "cross-env FAST_TEST=1 UPDATE_SCHEMA=true tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
+    "test:coverage": "c8 --reporter lcov --reporter text tsx --test --experimental-test-isolation=none \"test/**/*.test.ts\"",
     "watch": "node node_modules/typescript/bin/tsc -w"
   },
   "dependencies": {
     "@types/json-schema": "^7.0.15",
-    "commander": "^14.0.3",
-    "glob": "^14.0.2",
     "json5": "^2.2.3",
     "normalize-path": "^3.0.0",
     "safe-stable-stringify": "^2.5.0",
     "tslib": "^2.8.1",
-    "typescript": "^7.1.1-rc"
+    "typescript": "^7.1.2"
   },
   "devDependencies": {
     "@auto-it/conventional-commits": "^11.3.6",
     "@auto-it/first-time-contributor": "^11.3.6",
-    "@eslint/js": "^10.0.1",
-    "@types/eslint": "^9.6.1",
+    "@cloudflare/oxlint-config": "^0.3.0",
+    "@codspeed/core": "^6.1.1",
     "@types/node": "^26.0.1",
     "@types/normalize-path": "^3.0.2",
+    "@typescript/typescript-wasip1-wasm": "7.1.2",
     "ajv": "^8.18.0",
     "ajv-formats": "^3.0.1",
     "auto": "^11.3.6",
     "c8": "^11.0.0",
     "cross-env": "^10.1.0",
-    "eslint": "10.11.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
-    "globals": "^17.4.0",
-    "prettier": "^3.8.1",
+    "esbuild": "^0.28.1",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "try": "^1.0.3",
+    "tsrs": "^7.1.0-rc.5",
     "tsx": "^4.21.0",
-    "typescript-6": "npm:typescript@^6.0.2",
-    "typescript-eslint": "^8.57.2",
     "vega": "^6.2.0",
     "vega-lite": "^6.4.2"
   },
@@ -96,7 +92,7 @@
     "provenance": true
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.17.0"
   },
   "overrides": {
     "typescript": "$typescript"

@@ -1,0 +1,102 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyType": {
+      "additionalProperties": false,
+      "properties": {
+        "alias": {
+          "additionalProperties": false,
+          "properties": {
+            "self": {
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        "id": {
+          "type": "string"
+        },
+        "manager": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "tags": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "id",
+            "name"
+          ],
+          "type": "object"
+        },
+        "model": {
+          "additionalProperties": false,
+          "properties": {
+            "param": {
+              "type": "boolean"
+            },
+            "self": {
+              "additionalProperties": false,
+              "properties": {
+                "param": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "param"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "param"
+          ],
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "alias",
+        "id",
+        "model",
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

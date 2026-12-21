@@ -72,6 +72,10 @@ import { castArray } from "../src/Utils/castArray.js";
 
 export type ParserAugmentor = (parser: MutableParser) => void;
 
+function withCircular(nodeParser: SubNodeParser): SubNodeParser {
+    return new CircularReferenceNodeParser(nodeParser);
+}
+
 export function createParser(program: Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
     assertProgram(program);
     const typeChecker = program.getProject().checker;
@@ -100,10 +104,6 @@ export function createParser(program: Program, config: CompletedConfig, augmento
     function withJsDocTypes(parser: TypeParser): TypeParser {
         return annotationsReader ? new AnnotatedTypeParser(parser, annotationsReader) : parser;
     }
-    function withCircular(nodeParser: SubNodeParser): SubNodeParser {
-        return new CircularReferenceNodeParser(nodeParser);
-    }
-
     if (augmentor) {
         augmentor(chainNodeParser);
     }
@@ -142,9 +142,9 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
-        .addNodeParser(new IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser)))
+        .addNodeParser(new IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser), typeParser))
         .addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
-        .addNodeParser(new TypeofNodeParser(typeChecker, chainNodeParser))
+        .addNodeParser(new TypeofNodeParser(typeChecker, chainNodeParser, typeParser))
         .addNodeParser(new MappedTypeNodeParser(chainNodeParser, config.additionalProperties))
         .addNodeParser(new ConditionalTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new TypeOperatorNodeParser(chainNodeParser))

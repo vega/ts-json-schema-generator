@@ -7,6 +7,7 @@ import { LiteralType } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 import { RestType } from "../Type/RestType.js";
 import type { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
@@ -40,9 +41,14 @@ function getTupleLength(type: TupleType): BaseType {
 export function getTypeKeys(type: BaseType): LiteralType[] {
     type = derefType(type);
 
-    if (type instanceof IntersectionType || type instanceof UnionType) {
-        return uniqueLiterals(
-            type.getTypes().reduce((result: LiteralType[], subType) => [...result, ...getTypeKeys(subType)], []),
+    if (type instanceof IntersectionType) {
+        return uniqueLiterals(type.getTypes().flatMap((subType) => getTypeKeys(subType)));
+    }
+
+    if (type instanceof UnionType) {
+        const [firstKeys = [], ...otherKeys] = type.getTypes().map(getTypeKeys);
+        return firstKeys.filter((key) =>
+            otherKeys.every((keys) => keys.some((other) => other.getValue() === key.getValue())),
         );
     }
 
@@ -51,14 +57,10 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     }
     if (type instanceof ObjectType) {
         const objectProperties = type.getProperties().map((it) => new LiteralType(it.getName()));
-        return uniqueLiterals(
-            type
-                .getBaseTypes()
-                .reduce(
-                    (result: LiteralType[], parentType) => [...result, ...getTypeKeys(parentType)],
-                    objectProperties,
-                ),
-        );
+        return uniqueLiterals([
+            ...objectProperties,
+            ...type.getBaseTypes().flatMap((parentType) => getTypeKeys(parentType)),
+        ]);
     }
 
     return [];
@@ -66,6 +68,11 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
 
 export function getTypeByKey(type: BaseType, index: LiteralType | StringType | NumberType): BaseType | undefined {
     type = derefType(type);
+
+    // Still a reference after dereferencing, so the type is being created.
+    if (type instanceof ReferenceType) {
+        return index instanceof LiteralType ? type.getPropertyType(index) : undefined;
+    }
 
     if (type instanceof IntersectionType || type instanceof UnionType) {
         let subTypes: BaseType[] = [];
@@ -86,7 +93,7 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         subTypes = uniqueTypeArray(subTypes);
         let returnType: BaseType | undefined = undefined;
 
-        if (subTypes.length == 1) {
+        if (subTypes.length === 1) {
             return firstType;
         } else if (subTypes.length > 1) {
             if (type instanceof UnionType) {

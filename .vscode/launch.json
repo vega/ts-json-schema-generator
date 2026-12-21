@@ -7,6 +7,7 @@
     {
       //
       // Helps with debugging parsing.
+      // - Run `npm run build`
       // - Set break points in the code
       // - Open the file you want to parse: test/**/main.ts
       // - F5 to run the debugger.
@@ -14,8 +15,8 @@
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["--nolazy", "-r", "ts-node/register"],
-      "args": ["ts-json-schema-generator.ts", "-p", "${file}"],
+      "runtimeArgs": ["--nolazy"],
+      "args": ["bin/ts-json-schema-generator.js", "-p", "${file}"],
       "cwd": "${workspaceFolder}",
       "internalConsoleOptions": "openOnSessionStart",
       "skipFiles": ["<node_internals>/**", "node_modules/**"]

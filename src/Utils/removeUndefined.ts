@@ -24,7 +24,7 @@ export function removeUndefined(propertyType: UnionType): { numRemoved: number; 
         }
     }
 
-    const newType = types.length == 0 ? new UndefinedType() : types.length == 1 ? types[0] : new UnionType(types);
+    const newType = types.length === 0 ? new UndefinedType() : types.length === 1 ? types[0] : new UnionType(types);
 
     return {
         numRemoved,

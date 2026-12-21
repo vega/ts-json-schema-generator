@@ -11,7 +11,7 @@ class Holder {
     };
 }
 
-// The index is an intersection, so the indexed access falls back to its constraint.
+// The index is an intersection that narrows to `"a"`, so the indexed access resolves to `string`.
 class Index<T, K extends string> {
     v = value<T[K & keyof T]>();
 }

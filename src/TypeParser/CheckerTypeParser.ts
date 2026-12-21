@@ -64,6 +64,14 @@ function isIndexType(type: BaseType): boolean {
         : index instanceof LiteralType || index instanceof StringType || index instanceof NumberType;
 }
 
+function isBoolean(type: Type): boolean {
+    return !!(type.flags & TypeFlags.BooleanLiteral);
+}
+
+function nullable(type: Type): boolean {
+    return !!(type.flags & TypeFlags.Nullable);
+}
+
 export class CheckerTypeParser implements TypeParser {
     protected circular = new Map<string, ReferenceType>();
     protected structureDepth = new Map<string, number>();
@@ -219,11 +227,9 @@ export class CheckerTypeParser implements TypeParser {
         // knows these enums and aliases, so that they can be referenced.
         const origin = type.getOrigin();
         const subTypes = origin?.isUnionType() ? origin.getTypes() : type.getTypes();
-        const isBoolean = (subType: Type) => !!(subType.flags & TypeFlags.BooleanLiteral);
         const hasBoolean = subTypes.filter(isBoolean).length === 2;
 
         // Mirrors how TypeScript prints unions: `null` and `undefined` come last.
-        const nullable = (subType: Type) => !!(subType.flags & TypeFlags.Nullable);
         const ordered = [
             ...subTypes.filter((subType) => !nullable(subType)),
             ...subTypes.filter((subType) => subType.flags & TypeFlags.Null),
@@ -346,7 +352,7 @@ export class CheckerTypeParser implements TypeParser {
                 if (elementFlags & ElementFlags.Variable) {
                     // Variadic elements are already arrays or tuples.
                     const restType = elementFlags & ElementFlags.Rest ? new ArrayType(elementType) : elementType;
-                    return new RestType(restType as ArrayType | TupleType, title);
+                    return new RestType(restType, title);
                 }
 
                 const annotated = title ? new AnnotatedType(elementType, { title }, false) : elementType;

@@ -2,10 +2,9 @@ import stringify from "safe-stable-stringify";
 import type { Node } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
 import { derefAliasedType } from "./derefType.js";
+import { nodeProcess } from "./node.js";
 
-export function hash(
-    a: string | boolean | number | (string | boolean | number | Record<string, unknown>)[] | Record<string, unknown>,
-): string | number {
+export function hash(a: string | boolean | number | object): string | number {
     if (typeof a === "number") {
         return a;
     }
@@ -45,7 +44,9 @@ export function getKey(node: Node, context: Context): string {
         if (!source) {
             ids.push(Math.random());
         } else {
-            const filename = source.fileName.substring(process.cwd().length + 1).replace(/\//g, "_");
+            // Without a working directory, like in a browser, the file name is used as it is.
+            const cwd = nodeProcess?.cwd();
+            const filename = source.fileName.slice(cwd === undefined ? 0 : cwd.length + 1).replaceAll("/", "_");
             ids.push(hash(filename), node.pos, node.end);
         }
 

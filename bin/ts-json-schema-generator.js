@@ -1,4 +1,5 @@
 #!/usr/bin/env node
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-require("../dist/ts-json-schema-generator.js");
+// A rejection is left unhandled on purpose: Node prints the error and exits with code 1.
+// oxlint-disable-next-line typescript/no-require-imports
+void require("../dist/src/Cli/main.js").main(process.argv.slice(2));

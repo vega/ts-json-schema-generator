@@ -1,0 +1,90 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Derived": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    },
+    "MyType": {
+      "additionalProperties": false,
+      "properties": {
+        "derived": {
+          "$ref": "#/definitions/Derived"
+        },
+        "indexed": {
+          "enum": [
+            "a",
+            "b"
+          ],
+          "type": "string"
+        },
+        "literals": {
+          "enum": [
+            "a",
+            "b"
+          ],
+          "type": "string"
+        },
+        "literalsWithNull": {
+          "enum": [
+            "a",
+            "b"
+          ],
+          "type": "string"
+        },
+        "mixed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "const": "a",
+              "type": "string"
+            }
+          ]
+        },
+        "num": {
+          "type": "number"
+        },
+        "obj": {
+          "$ref": "#/definitions/Obj"
+        },
+        "str": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "num",
+        "str",
+        "obj",
+        "derived",
+        "literals",
+        "literalsWithNull",
+        "mixed",
+        "indexed"
+      ],
+      "type": "object"
+    },
+    "Obj": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    }
+  }
+}

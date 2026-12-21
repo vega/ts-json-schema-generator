@@ -9,6 +9,6 @@ export class NumberLiteralNodeParser implements SubNodeParser {
         return node.kind === ts.SyntaxKind.NumericLiteral;
     }
     public createType(node: ts.NumericLiteral, context: Context): BaseType {
-        return new LiteralType(parseFloat(node.text));
+        return new LiteralType(Number.parseFloat(node.text));
     }
 }

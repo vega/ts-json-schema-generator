@@ -1,6 +1,3 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
-import { globSync } from "glob";
 import normalize from "normalize-path";
 import {
     API,
@@ -14,6 +11,23 @@ import {
 } from "typescript/sync";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { BuildError } from "../src/Error/Errors.js";
+import { nodeFs, nodePath } from "../src/Utils/node.js";
+
+/**
+ * Paths and tsconfig files are read from the file system, so only a program that is passed as `tsProgram` works
+ * without Node.js, like in a browser.
+ */
+function getFileSystem(): { fs: NonNullable<typeof nodeFs>; path: NonNullable<typeof nodePath> } {
+    if (!nodeFs || !nodePath) {
+        throw new BuildError({
+            messageText:
+                "Source files and tsconfig files can only be read from the file system in Node.js. " +
+                "Create the program yourself and pass it as `tsProgram` instead.",
+        });
+    }
+
+    return { fs: nodeFs, path: nodePath };
+}
 
 let defaultApi: API | undefined;
 
@@ -46,6 +60,7 @@ export function closeDefaultApi(): void {
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
+    const { fs, path } = getFileSystem();
     configFile = path.resolve(configFile);
 
     if (!fs.existsSync(configFile)) {
@@ -107,6 +122,28 @@ function getTsConfig(
 }
 
 /**
+ * A path without files is an error. The files of the tsconfig would be used instead, which hides a mistyped path or,
+ * on the command line, a type name that is not behind `--type`.
+ */
+function getRootNamesFromPath(patterns: string | string[]): string[] {
+    const { fs, path } = getFileSystem();
+    const rootNames = [patterns].flat().flatMap((pattern) => {
+        const rootName = normalize(path.resolve(pattern));
+        // The name of a file can have characters that are special in a glob, like `[id].ts`.
+        const matches = fs.existsSync(rootName) ? [rootName] : fs.globSync(rootName).map((match) => normalize(match));
+
+        // An empty path would resolve to the working directory.
+        if (!pattern || !matches.length) {
+            throw new BuildError({ messageText: `No files match the path "${pattern}"` });
+        }
+
+        return matches;
+    });
+
+    return [...new Set(rootNames)];
+}
+
+/**
  * The program is not garbage collected. It lives in the compiler process until it is disposed, for example with
  * `using program = createProgram(config)`, or until the session is closed.
  *
@@ -114,10 +151,7 @@ function getTsConfig(
  * only reported if the files come from the tsconfig and not from `path`.
  */
 export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
-    // TODO: Switch back to node:fs globSync once Node 20 is EOL (https://github.com/vega/ts-json-schema-generator/issues/2461).
-    const rootNamesFromPath = config.path
-        ? globSync(normalize(path.resolve(config.path))).map((rootName) => normalize(rootName))
-        : [];
+    const rootNamesFromPath = config.path ? getRootNamesFromPath(config.path) : [];
     const tsconfig = getTsConfig(config, api);
     const rootNames = rootNamesFromPath.length ? rootNamesFromPath : tsconfig.fileNames;
 

@@ -10,18 +10,30 @@ import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import type { EnumValue } from "../Type/EnumType.js";
 import { EnumType } from "../Type/EnumType.js";
+import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { StringType } from "../Type/StringType.js";
 import { SymbolType } from "../Type/SymbolType.js";
+import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { derefAnnotatedType, derefType, isDeepLiteralUnion } from "../Utils/derefType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
+
+function isDistributable(type: BaseType): boolean {
+    return (
+        type instanceof ObjectType ||
+        type instanceof IntersectionType ||
+        type instanceof UnionType ||
+        type instanceof ArrayType ||
+        type instanceof TupleType
+    );
+}
 
 export class MappedTypeNodeParser implements SubNodeParser {
     public constructor(
@@ -34,6 +46,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     public createType(node: ts.MappedTypeNode, context: Context): BaseType {
+        const distributedType = this.distributeOverUnion(node, context);
+        if (distributedType) {
+            return distributedType;
+        }
+
         const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
         const keyListType = derefType(constraintType);
         const id = `indexed-type-${getKey(node, context)}`;
@@ -112,6 +129,60 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     /**
+     * A homomorphic mapped type (`{ [K in keyof T]: ... }` with a type parameter `T`) distributes over a union
+     * argument, the same as in TypeScript: `Partial<A | B>` is `Partial<A> | Partial<B>`. Nested unions distribute
+     * too, and union members that are not object-like map to themselves.
+     */
+    protected distributeOverUnion(node: ts.MappedTypeNode, context: Context): BaseType | undefined {
+        const parameterName = this.getHomomorphicParameterName(node, context);
+        if (parameterName === undefined) {
+            return undefined;
+        }
+
+        const argument = derefType(context.getArgument(parameterName));
+        if (!(argument instanceof UnionType)) {
+            return undefined;
+        }
+
+        return new UnionType(
+            argument
+                .getTypes()
+                .map((member) =>
+                    isDistributable(derefType(member))
+                        ? this.createType(node, this.createMemberContext(context, parameterName, member))
+                        : member,
+                ),
+        );
+    }
+
+    protected getHomomorphicParameterName(node: ts.MappedTypeNode, context: Context): string | undefined {
+        const constraint = node.typeParameter.constraint;
+        if (
+            !constraint ||
+            !ts.isTypeOperatorNode(constraint) ||
+            constraint.operator !== ts.SyntaxKind.KeyOfKeyword ||
+            !ts.isTypeReferenceNode(constraint.type) ||
+            !ts.isIdentifier(constraint.type.typeName)
+        ) {
+            return undefined;
+        }
+
+        const name = constraint.type.typeName.text;
+        return context.getParameters().includes(name) ? name : undefined;
+    }
+
+    protected createMemberContext(context: Context, parameterName: string, member: BaseType): Context {
+        const memberContext = new Context(context.getReference());
+
+        for (const parameter of context.getParameters()) {
+            memberContext.pushParameter(parameter);
+            memberContext.pushArgument(parameter === parameterName ? member : context.getArgument(parameter));
+        }
+
+        return memberContext;
+    }
+
+    /**
      * In mapped types, questionToken can be:
      * - undefined: no optional modifier
      * - QuestionToken (?): add optional
@@ -168,14 +239,14 @@ export class MappedTypeNodeParser implements SubNodeParser {
     protected getValues(node: ts.MappedTypeNode, keyListType: EnumType, context: Context): ObjectProperty[] {
         return keyListType
             .getValues()
-            .filter((value: EnumValue) => value != null)
-            .map((value: EnumValue) => {
+            .filter((value): value is Exclude<EnumValue, null> => value !== null && value !== undefined)
+            .map((value) => {
                 const type = this.childNodeParser.createType(
                     node.type!,
-                    this.createSubContext(node, new LiteralType(value!), context),
+                    this.createSubContext(node, new LiteralType(value), context),
                 );
 
-                return new ObjectProperty(value!.toString(), type, this.isMappedPropertyRequired(node, false));
+                return new ObjectProperty(value.toString(), type, this.isMappedPropertyRequired(node, false));
             });
     }
 
