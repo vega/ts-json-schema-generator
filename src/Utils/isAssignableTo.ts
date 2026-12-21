@@ -74,6 +74,31 @@ const stringType = new StringType();
 const numberType = new NumberType();
 const booleanType = new BooleanType();
 
+const nullOrUndefinedType = new UnionType([new UndefinedType(), new NullType()]);
+
+/**
+ * Returns whether the given type or one of its base types has a property, like `getObjectProperties(type).length > 0`.
+ */
+function hasObjectProperties(type: BaseType): boolean {
+    type = deref(type);
+    return (
+        type instanceof ObjectType &&
+        (type.getProperties().length > 0 || type.getBaseTypes().some((baseType) => hasObjectProperties(baseType)))
+    );
+}
+
+/** Maps the names of the given properties to the first property with that name. */
+function getMembersByName(properties: readonly ObjectProperty[]): Map<string, ObjectProperty> {
+    const byName = new Map<string, ObjectProperty>();
+    for (const property of properties) {
+        const name = property.getName();
+        if (!byName.has(name)) {
+            byName.set(name, property);
+        }
+    }
+    return byName;
+}
+
 function getPrimitiveType(value: LiteralValue) {
     switch (typeof value) {
         case "string":
@@ -223,8 +248,9 @@ function isDerefedAssignableTo(
         return false;
     }
 
-    // Check for simple type equality
-    if (source.getId() === target.getId()) {
+    // Check for simple type equality. The same object has the same ID, except a reference without one, whose getId
+    // throws.
+    if ((source === target && !(source instanceof ReferenceType)) || source.getId() === target.getId()) {
         return true;
     }
 
@@ -296,26 +322,33 @@ function isDerefedAssignableTo(
             return false;
         }
 
+        // Other sources only need to know whether the target has properties, which avoids collecting them.
+        if (!(source instanceof ObjectType || source instanceof ArrayType || source instanceof TupleType)) {
+            return hasObjectProperties(target)
+                ? false
+                : !isAssignableTo(nullOrUndefinedType, source, inferMap, insideTypes);
+        }
+
         const targetMembers = getObjectProperties(target);
         if (targetMembers.length === 0) {
             // When target object is empty then anything except null and undefined can be assigned to it
-            return !isAssignableTo(new UnionType([new UndefinedType(), new NullType()]), source, inferMap, insideTypes);
+            return !isAssignableTo(nullOrUndefinedType, source, inferMap, insideTypes);
         } else if (source instanceof ObjectType) {
             const sourceMembers = getObjectProperties(source);
+            const sourceMembersByName = getMembersByName(sourceMembers);
+            const targetMembersByName = getMembersByName(targetMembers);
 
             // Check if target has properties in common with source
-            const inCommon = targetMembers.some((targetMember) =>
-                sourceMembers.some((sourceMember) => targetMember.getName() === sourceMember.getName()),
-            );
+            const inCommon = [...targetMembersByName.keys()].some((name) => sourceMembersByName.has(name));
 
             return (
                 targetMembers.every((targetMember) => {
                     // Make sure that every required property in target type is present
-                    const sourceMember = sourceMembers.find((member) => targetMember.getName() === member.getName());
+                    const sourceMember = sourceMembersByName.get(targetMember.getName());
                     return sourceMember === undefined ? inCommon && !targetMember.isRequired() : true;
                 }) &&
                 sourceMembers.every((sourceMember) => {
-                    const targetMember = targetMembers.find((member) => member.getName() === sourceMember.getName());
+                    const targetMember = targetMembersByName.get(sourceMember.getName());
                     if (targetMember === undefined) {
                         return true;
                     }
