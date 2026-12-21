@@ -141,7 +141,8 @@ export function getTypesAtLocation(checker: Checker, nodes: readonly Node[]): Ty
     const missing = nodes.filter((node) => !typesAtLocation.has(node));
 
     if (missing.length) {
-        const types = checker.getTypeAtLocation(missing);
+        const types =
+            missing.length === 1 ? [checker.getTypeAtLocation(missing[0])] : checker.getTypeAtLocation(missing);
         missing.forEach((node, index) => typesAtLocation.set(node, types[index]));
     }
 
