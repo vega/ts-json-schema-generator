@@ -1,5 +1,5 @@
 import stringify from "safe-stable-stringify";
-import type { Node, SourceFile } from "typescript/ast";
+import { isSourceFile, type Node, type SourceFile } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
 import { nodeProcess } from "./node.js";
 
@@ -59,7 +59,8 @@ function getAncestorKey(node: Node, cwd: string | undefined): string {
     // When the node has no source file, we need to prevent collisions  with other sourceless nodes.
     // As they does not have any kind of reference to their parents, Math.random is the best we can
     // do to make them unique. The key is not cached, so that it stays different on every call.
-    if (!source) {
+    // getSourceFile() of a node created with the factory returns the root of its tree, not undefined.
+    if (!isSourceFile(source)) {
         return `${Math.random()}${parentKey}`;
     }
 
