@@ -1,5 +1,5 @@
 import stringify from "safe-stable-stringify";
-import type { Node } from "typescript/ast";
+import type { Node, SourceFile } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
 import { nodeProcess } from "./node.js";
 
@@ -31,28 +31,58 @@ export function hash(a: string | boolean | number | object): string | number {
     return h;
 }
 
-export function getKey(node: Node, context: Context): string {
-    const ids: (number | string)[] = [];
+/**
+ * The key of a node and its ancestors is asked for again and again, and every ancestor would read the file name
+ * from the compiler client, which decodes it on every access. Keys are cached per working directory, as the file
+ * name is relative to it.
+ */
+let cacheCwd: string | undefined;
+let nodeKeys = new WeakMap<Node, string>();
+let fileHashes = new WeakMap<SourceFile, string | number>();
 
-    while (node) {
-        const source = node.getSourceFile();
+function getFileHash(source: SourceFile, cwd: string | undefined): string | number {
+    let fileHash = fileHashes.get(source);
+    if (fileHash === undefined) {
+        // Without a working directory, like in a browser, the file name is used as it is.
+        const filename = source.fileName.slice(cwd === undefined ? 0 : cwd.length + 1).replaceAll("/", "_");
+        fileHash = hash(filename);
+        fileHashes.set(source, fileHash);
+    }
+    return fileHash;
+}
 
-        // When the node has no source file, we need to prevent collisions  with other sourceless nodes.
-        // As they does not have any kind of reference to their parents, Math.random is the best we can
-        // do to make them unique
-        if (!source) {
-            ids.push(Math.random());
-        } else {
-            // Without a working directory, like in a browser, the file name is used as it is.
-            const cwd = nodeProcess?.cwd();
-            const filename = source.fileName.slice(cwd === undefined ? 0 : cwd.length + 1).replaceAll("/", "_");
-            ids.push(hash(filename), node.pos, node.end);
-        }
-
-        node = node.parent;
+function getNodeKey(node: Node, cwd: string | undefined): string {
+    const cached = nodeKeys.get(node);
+    if (cached !== undefined) {
+        return cached;
     }
 
-    const id = ids.join("-");
+    const source = node.getSourceFile();
+    const parentKey = node.parent ? `-${getNodeKey(node.parent, cwd)}` : "";
+
+    // When the node has no source file, we need to prevent collisions  with other sourceless nodes.
+    // As they does not have any kind of reference to their parents, Math.random is the best we can
+    // do to make them unique. The key is not cached, so that it stays different on every call.
+    if (!source) {
+        return `${Math.random()}${parentKey}`;
+    }
+
+    const key = `${getFileHash(source, cwd)}-${node.pos}-${node.end}${parentKey}`;
+    if (!node.parent || nodeKeys.has(node.parent)) {
+        nodeKeys.set(node, key);
+    }
+    return key;
+}
+
+export function getKey(node: Node, context: Context): string {
+    const cwd = nodeProcess?.cwd();
+    if (cwd !== cacheCwd) {
+        cacheCwd = cwd;
+        nodeKeys = new WeakMap();
+        fileHashes = new WeakMap();
+    }
+
+    const id = getNodeKey(node, cwd);
     const args = context.getArguments();
 
     return args.length ? `${id}<${args.map((arg) => arg?.getId()).join(",")}>` : id;
