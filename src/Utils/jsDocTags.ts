@@ -73,7 +73,7 @@ import {
 import { getLeadingCommentRanges } from "typescript/ast/scanner";
 import { isRemoteNode, type Checker, type Symbol as TsSymbol } from "typescript/sync";
 import { getSymbolAtLocation, getTypeAtLocation } from "./checkerCache.js";
-import { symbolAtNode } from "./symbolAtNode.js";
+import { isWithoutSymbol, symbolAtNode } from "./symbolAtNode.js";
 import { getDeclarations } from "./symbolDeclarations.js";
 
 export interface JsDocTagInfo {
@@ -82,6 +82,7 @@ export interface JsDocTagInfo {
 }
 
 const tagsCache = new WeakMap<TsSymbol | Node, readonly JsDocTagInfo[]>();
+const noTags: readonly JsDocTagInfo[] = [];
 const commentCache = new WeakMap<TsSymbol | Node, string>();
 const memberNamesCache = new WeakMap<Node, Map<string, number>>();
 
@@ -435,7 +436,11 @@ export function getJsDocTags(node: Node): readonly JsDocTagInfo[] {
     let infos = tagsCache.get(node);
 
     if (!infos) {
-        if (isOnlyDeclaration(node)) {
+        // Most nodes asked about, like type references and keywords, have no symbol and so no tags. They are not
+        // cached, which saves an entry for each of them.
+        if (isWithoutSymbol(node)) {
+            return noTags;
+        } else if (isOnlyDeclaration(node)) {
             infos = readJsDocTags([node]);
         } else {
             const symbol = symbolAtNode(node);

@@ -35,11 +35,16 @@ const kindsWithoutSymbol = new Set<SyntaxKind>([
 ]);
 
 /**
- * Nodes that are not part of a source file of a program, like synthesized nodes, do not have a symbol.
+ * Whether the node has no symbol, known without asking the compiler. Nodes that are not part of a source file of a
+ * program, like synthesized nodes, do not have a symbol.
  */
-export function symbolAtNode(node: Node): TsSymbol | undefined {
+export function isWithoutSymbol(node: Node): boolean {
     // Tokens, like keywords, identifiers and literals, are never declarations.
-    if (node.kind < SyntaxKind.FirstNode || kindsWithoutSymbol.has(node.kind) || !isRemoteNode(node)) {
+    return node.kind < SyntaxKind.FirstNode || kindsWithoutSymbol.has(node.kind) || !isRemoteNode(node);
+}
+
+export function symbolAtNode(node: Node): TsSymbol | undefined {
+    if (isWithoutSymbol(node)) {
         return undefined;
     }
 
