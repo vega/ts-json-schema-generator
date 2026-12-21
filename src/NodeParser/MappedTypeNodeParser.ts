@@ -81,7 +81,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
         );
         if (maybeUnionType instanceof UnionType && constraintType?.getId() === "number") {
             // Then we turn it into an array
-            return maybeUnionType instanceof NeverType ? new NeverType() : new ArrayType(maybeUnionType);
+            return new ArrayType(maybeUnionType);
         }
 
         if (
@@ -261,14 +261,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         const key = keyListType.getTypes().filter((type) => !(derefType(type) instanceof LiteralType))[0];
 
-        if (key) {
-            return (
-                this.childNodeParser.createType(node.type!, this.createSubContext(node, key, context)) ??
-                this.additionalProperties
-            );
-        }
-
-        return this.additionalProperties;
+        return this.childNodeParser.createType(node.type!, this.createSubContext(node, key, context));
     }
 
     protected createSubContext(

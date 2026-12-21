@@ -24,8 +24,6 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
                 getDeclarations(aliasedSymbol)[0],
                 this.createSubContext(node, context),
             );
-        } else if (typeSymbol.flags & SymbolFlags.TypeParameter) {
-            return context.getArgument(typeSymbol.name);
         } else {
             return this.childNodeParser.createType(
                 getDeclarations(typeSymbol)[0],

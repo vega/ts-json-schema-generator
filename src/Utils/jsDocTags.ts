@@ -283,11 +283,7 @@ function isMemberKind(node: Node): node is Member {
     return memberKinds.has(node.kind);
 }
 
-function isOnlyTopLevelDeclaration(node: Node): boolean {
-    if (!isTopLevelDeclarationKind(node)) {
-        return false;
-    }
-
+function isOnlyTopLevelDeclaration(node: TopLevelDeclaration): boolean {
     let only = onlyTopLevelCache.get(node);
 
     if (only === undefined) {
@@ -329,7 +325,7 @@ function isOnlyDeclaration(node: Node): boolean {
         );
     }
 
-    return topLevelDeclarationKinds.has(kind) && isRemoteNode(node) && isOnlyTopLevelDeclaration(node);
+    return isTopLevelDeclarationKind(node) && isRemoteNode(node) && isOnlyTopLevelDeclaration(node);
 }
 
 function isOnlyMember(node: Member): boolean {

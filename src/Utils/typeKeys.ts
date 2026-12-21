@@ -134,11 +134,9 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         if (!returnType) {
             return undefined;
         }
-        if (!firstType) {
-            return returnType;
-        }
 
-        return preserveAnnotation(firstType, returnType);
+        // `returnType` is only set when there are subtypes, so `firstType` is set too.
+        return preserveAnnotation(firstType!, returnType);
     }
 
     if (type instanceof TupleType && index instanceof LiteralType) {
@@ -155,9 +153,6 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
             const property = type.getProperties().find((it) => it.getName() === index.getValue());
             if (property) {
                 const propertyType = property.getType();
-                if (propertyType === undefined) {
-                    return undefined;
-                }
                 let newPropType = derefAnnotatedType(propertyType);
                 if (!property.isRequired()) {
                     if (newPropType instanceof UnionType) {

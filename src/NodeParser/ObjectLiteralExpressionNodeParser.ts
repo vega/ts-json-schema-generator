@@ -14,7 +14,6 @@ import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
-import { UnknownNodeError } from "../Error/Errors.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import type { TypeParser } from "../TypeParser.js";
 
@@ -31,7 +30,7 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
 
     public createType(node: ObjectLiteralExpression, context: Context): BaseType {
         const spreadAssignments: SpreadAssignment[] = [];
-        const properties: ObjectLiteralElementLike[] = [];
+        const properties: Exclude<ObjectLiteralElementLike, SpreadAssignment>[] = [];
 
         for (const prop of node.properties) {
             if (isSpreadAssignment(prop)) {
@@ -57,17 +56,11 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
         return new IntersectionType(types);
     }
 
-    private parseProperties(properties: ObjectLiteralElementLike[], context: Context): ObjectProperty[] {
-        return properties.flatMap((t): ObjectProperty[] | ObjectProperty => {
-            // parsed previously
-            if (isSpreadAssignment(t)) {
-                return [];
-            }
-
-            if (!t.name) {
-                throw new UnknownNodeError(t);
-            }
-
+    private parseProperties(
+        properties: Exclude<ObjectLiteralElementLike, SpreadAssignment>[],
+        context: Context,
+    ): ObjectProperty[] {
+        return properties.map((t) => {
             let type: BaseType;
 
             if (isShorthandPropertyAssignment(t)) {

@@ -5,8 +5,7 @@ import { ConstructorType } from "../Type/ConstructorType.js";
 import type { FunctionOptions } from "../Config.js";
 import { NeverType } from "../Type/NeverType.js";
 import type { Context, NodeParser } from "../NodeParser.js";
-import { DefinitionType } from "../Type/DefinitionType.js";
-import { getNamedArguments, getTypeName } from "./FunctionNodeParser.js";
+import { getNamedArguments } from "./FunctionNodeParser.js";
 
 export class ConstructorNodeParser implements SubNodeParser {
     constructor(
@@ -23,9 +22,6 @@ export class ConstructorNodeParser implements SubNodeParser {
             return new NeverType();
         }
 
-        const name = getTypeName(node);
-        const func = new ConstructorType(node, getNamedArguments(this.childNodeParser, node, context));
-
-        return name ? new DefinitionType(name, func) : func;
+        return new ConstructorType(node, getNamedArguments(this.childNodeParser, node, context));
     }
 }
