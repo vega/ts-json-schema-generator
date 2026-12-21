@@ -2,7 +2,7 @@
 
 - Branch from `next` and target `next`. Only releases target `stable`.
 - Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`.
-- Use Conventional Commit titles. Do not add `!` or a `BREAKING CHANGE` footer: either one makes the next release a major version, and only maintainers decide that.
+- Use Conventional Commit titles without `!`. Maintainers decide major releases, with the `major` label.
 
 ## PR descriptions
 

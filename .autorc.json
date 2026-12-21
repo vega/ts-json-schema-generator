@@ -1,6 +1,7 @@
 {
   "plugins": [
     "conventional-commits",
+    "./.github/major-by-label.cjs",
     "first-time-contributor",
     "./.github/omit-dependabot.cjs",
     "released",
