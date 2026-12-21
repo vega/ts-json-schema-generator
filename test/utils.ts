@@ -29,6 +29,9 @@ const baseConfigPath = "test/config";
 const baseInvalidPath = "test/invalid-data";
 // The test file of a fixture imports the generator, so every fixture program would type check the generator too.
 const fixtureFiles = "!(*.test).ts";
+// The default options of `createProgram` load `@types/node` and the DOM library into every program, which most
+// fixtures do not use. Pass `tsconfig: undefined` to a fixture that needs them.
+const fixtureTsconfig = "test/tsconfig.fixtures.json";
 
 /**
  * Creates a generator that disposes the program, and disposes the program right away if the generator cannot be
@@ -57,6 +60,7 @@ export function assertConfigSchema(
     return async () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
+            tsconfig: fixtureTsconfig,
             ...userConfig,
             skipTypeCheck: !!process.env.FAST_TEST,
         };
@@ -131,6 +135,7 @@ export function assertInvalidSchema(
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
             path: path.resolve(baseInvalidPath, name, fixtureFiles),
+            tsconfig: fixtureTsconfig,
             type,
             expose: "export",
             topRef: true,
@@ -191,6 +196,7 @@ export function assertValidSchema(
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
             path: path.resolve(baseValidPath, relativePath, options?.mainTsOnly ? "main.ts" : fixtureFiles),
+            tsconfig: fixtureTsconfig,
             skipTypeCheck: !!process.env.FAST_TEST,
             type,
             ...config_,
