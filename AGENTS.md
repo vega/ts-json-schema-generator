@@ -2,7 +2,7 @@
 
 - Branch from `next` and target `next`. Only releases target `stable`.
 - Name branches `<type>/<short-kebab-case-description>`, e.g. `fix/recursive-aliases`.
-- Use Conventional Commit titles. Add `!` when existing input produces a significantly different schema or the change breaks public API compatibility.
+- Use Conventional Commit titles. Add `!` only when existing input produces a different schema or starts to fail, so reviewers look closer. It does not make a major release: maintainers decide those, with the `major` label.
 
 ## PR descriptions
 
