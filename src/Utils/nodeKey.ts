@@ -3,11 +3,7 @@ import type { Node, SourceFile } from "typescript/ast";
 import type { Context } from "../NodeParser.js";
 import { nodeProcess } from "./node.js";
 
-export function hash(a: string | boolean | number | object): string | number {
-    if (typeof a === "number") {
-        return a;
-    }
-
+export function hash(a: string | object): string | number {
     const str = typeof a === "string" ? a : stringify(a);
 
     // short strings can be used as hash directly, longer strings are hashed to reduce memory usage
