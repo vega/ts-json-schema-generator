@@ -7,7 +7,8 @@ import { uniqueArray } from "./uniqueArray.js";
 import { deepMerge } from "./deepMerge.js";
 import { derefType } from "./derefType.js";
 
-function additionalPropsDefinition(props?: boolean | Definition): props is Definition {
+function additionalPropsDefinition(props?: Definition): boolean {
+    // `false` still has to enter the merge: it means no extra properties, not "no schema".
     return props !== undefined && props !== true;
 }
 
@@ -17,6 +18,14 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
     // combine object instead of using allOf because allOf does not work well with additional properties
     return (definition: Definition, baseType: BaseType): Definition => {
         const other = childTypeFormatter.getDefinition(derefType(baseType));
+
+        if (typeof definition !== "object") {
+            return definition;
+        }
+        if (typeof other !== "object") {
+            // `true` adds no constraint. `false` makes the intersection accept nothing.
+            return other ? definition : false;
+        }
 
         definition.properties = deepMerge(other.properties || {}, definition.properties || {});
 
@@ -32,8 +41,8 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
             // collect additional properties and merge into a single definition
             let additionalProps: JSONSchema7Definition[] = [];
             let additionalTypes: RawTypeName[] = [];
-            const addAdditionalProps: (addProps: Definition) => void = (addProps: Definition) => {
-                if (addProps) {
+            const addAdditionalProps = (addProps: Definition | undefined) => {
+                if (addProps && typeof addProps === "object") {
                     if (addProps.anyOf) {
                         for (const prop of addProps.anyOf) {
                             if (typeof prop === "object" && prop.type) {
@@ -75,7 +84,7 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
                     anyOf: additionalProps,
                 };
             } else if (additionalProps.length === 1) {
-                if (Object.keys(additionalProps[0]).length === 0) {
+                if (typeof additionalProps[0] === "object" && Object.keys(additionalProps[0]).length === 0) {
                     delete definition.additionalProperties;
                 } else {
                     definition.additionalProperties = additionalProps[0];

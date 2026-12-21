@@ -1,3 +1,3 @@
-import type { JSONSchema7 } from "json-schema";
+import type { JSONSchema7Definition } from "json-schema";
 
-export type Definition = JSONSchema7;
+export type Definition = JSONSchema7Definition;

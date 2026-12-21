@@ -6,6 +6,7 @@ import { BaseType } from "../Type/BaseType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { StringType } from "../Type/StringType.js";
+import { SymbolType } from "../Type/SymbolType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getTypeKeys } from "../Utils/typeKeys.js";
@@ -54,6 +55,10 @@ export class TypeOperatorNodeParser implements SubNodeParser {
         // Remove readonly modifier from type
         if (node.operator === SyntaxKind.ReadonlyKeyword && derefed) {
             return derefed;
+        }
+        // `unique symbol` is a type operator, not `keyof`.
+        if (node.operator === SyntaxKind.UniqueKeyword) {
+            return new SymbolType();
         }
 
         return createKeyofType(type);

@@ -20,7 +20,13 @@ export class CircularReferenceTypeFormatter implements SubTypeFormatter {
 
         const definition: Definition = {};
         this.definition.set(type, definition);
-        Object.assign(definition, this.childTypeFormatter.getDefinition(type));
+        const formatted = this.childTypeFormatter.getDefinition(type);
+        if (typeof formatted !== "object") {
+            // A boolean schema has no keywords to copy onto the placeholder object.
+            this.definition.set(type, formatted);
+            return formatted;
+        }
+        Object.assign(definition, formatted);
         return definition;
     }
     public getChildren(type: BaseType): BaseType[] {

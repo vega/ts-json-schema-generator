@@ -1,3 +1,4 @@
+import type { JSONSchema7 } from "json-schema";
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
 import { ArrayType } from "../Type/ArrayType.js";
@@ -14,8 +15,9 @@ import { uniqueArray } from "../Utils/uniqueArray.js";
 function getRestAdditionalItems(
     restType: RestType,
     childTypeFormatter: TypeFormatter,
-): Definition["items"] | undefined {
-    const items = childTypeFormatter.getDefinition(restType).items;
+): JSONSchema7["items"] | undefined {
+    const definition = childTypeFormatter.getDefinition(restType);
+    const items = typeof definition === "object" ? definition.items : undefined;
     if (items !== undefined) {
         return items;
     }
@@ -24,7 +26,7 @@ function getRestAdditionalItems(
         return undefined;
     }
     const resolvedDef = childTypeFormatter.getDefinition(resolvedType);
-    return resolvedDef.items;
+    return typeof resolvedDef === "object" ? resolvedDef.items : undefined;
 }
 
 function uniformRestType(type: RestType, check_type: BaseType): boolean {

@@ -8,7 +8,8 @@ export class NeverTypeFormatter implements SubTypeFormatter {
         return type instanceof NeverType;
     }
     public getDefinition(type: NeverType): Definition {
-        return { not: {} };
+        // `false` is the boolean schema that rejects every value.
+        return false;
     }
     public getChildren(type: NeverType): BaseType[] {
         return [];
