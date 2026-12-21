@@ -47,6 +47,18 @@ describe("createProgram", () => {
         assert.ok(program);
     });
 
+    // The fixture tests use this tsconfig, so it must follow changes of the default options.
+    it("compiles the fixtures with the default options without @types/node and the DOM library", () => {
+        const config = { ...DEFAULT_CONFIG, path: "test/valid-data/simple-object/main.ts", skipTypeCheck: true };
+        using defaults = createProgram(config);
+        using fixtures = createProgram({ ...config, tsconfig: "test/tsconfig.fixtures.json" });
+
+        assert.deepStrictEqual(
+            { ...fixtures.getCompilerOptions(), configFilePath: undefined },
+            { ...defaults.getCompilerOptions(), types: [], lib: ["lib.es2022.d.ts"], configFilePath: undefined },
+        );
+    });
+
     it("reports errors in the tsconfig with the type check", (t) => {
         const directory = temporaryProject(t, { compilerOptions: { notAnOption: true }, include: ["main.ts"] });
         const config = { ...DEFAULT_CONFIG, tsconfig: path.join(directory, "tsconfig.json") };

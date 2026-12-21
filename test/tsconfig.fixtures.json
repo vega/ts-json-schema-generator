@@ -1,0 +1,18 @@
+// The default options of `createProgram` in factory/program.ts without `@types/node` and the DOM library.
+// The tests pass the files with `path`, so `files` is empty instead of including every file in this directory.
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "target": "ES2022",
+    "module": "CommonJS",
+    "strictNullChecks": false,
+    "skipLibCheck": true,
+    "skipDefaultLibCheck": true,
+    "esModuleInterop": true,
+    "lib": ["ES2022"],
+    "types": []
+  },
+  "files": []
+}
