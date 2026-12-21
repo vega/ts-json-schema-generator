@@ -1,14 +1,19 @@
 import { JsonTypeError } from "../Error/Errors.js";
 import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
+import { AliasType } from "../Type/AliasType.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { DefinitionType } from "../Type/DefinitionType.js";
+import { DiscriminatedUnionType } from "../Type/DiscriminatedUnionType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 
 export function makeNullable(def: Definition): Definition {
-    const union = def.oneOf || def.anyOf;
+    // A sibling `type: "object"` rejects `null` whatever the union lists, so that definition is wrapped instead.
+    const union = def.type === "object" ? undefined : def.oneOf || def.anyOf;
     if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
         union.push({ type: "null" });
     } else if (def.type && def.type !== "object") {
@@ -53,27 +58,16 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         return type instanceof AnnotatedType;
     }
     public getDefinition(type: AnnotatedType): Definition {
-        const annotations = type.getAnnotations();
-
+        let annotations = type.getAnnotations();
         if ("discriminator" in annotations) {
-            const deref = derefType(type.getType());
-            if (deref instanceof UnionType) {
-                if (typeof annotations.discriminator !== "string") {
-                    throw new JsonTypeError("The discriminator tag must name a property.", deref);
-                }
-                deref.setDiscriminator(annotations.discriminator);
-                delete annotations.discriminator;
-            } else {
-                throw new JsonTypeError(
-                    `Cannot assign discriminator tag to type: ${deref.getName()}. This tag can only be assigned to union types.`,
-                    deref,
-                );
-            }
+            // The annotations belong to the type and are part of its id, so the tag is removed from a copy.
+            annotations = { ...annotations };
+            delete annotations.discriminator;
         }
 
         const def: Definition = {
-            ...this.childTypeFormatter.getDefinition(type.getType()),
-            ...type.getAnnotations(),
+            ...this.childTypeFormatter.getDefinition(this.getAnnotatedType(type)),
+            ...annotations,
         };
 
         if ("$ref" in def && "type" in def) {
@@ -87,6 +81,67 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         return def;
     }
     public getChildren(type: AnnotatedType): BaseType[] {
-        return this.childTypeFormatter.getChildren(type.getType());
+        return this.childTypeFormatter.getChildren(this.getAnnotatedType(type));
     }
+
+    /**
+     * The `@discriminator` tag only changes how the union under this annotation is formatted. The same union stays
+     * a plain union everywhere else, so the result does not depend on which type is formatted first.
+     */
+    protected getAnnotatedType(type: AnnotatedType): BaseType {
+        const { discriminator } = type.getAnnotations();
+        if (discriminator === undefined) {
+            return type.getType();
+        }
+
+        const union = derefType(type.getType());
+        if (!(union instanceof UnionType)) {
+            throw new JsonTypeError(
+                `Cannot assign discriminator tag to type: ${union.getName()}. This tag can only be assigned to union types.`,
+                union,
+            );
+        }
+        if (typeof discriminator !== "string" || discriminator === "") {
+            throw new JsonTypeError("The discriminator tag must name a property.", union);
+        }
+
+        return tagUnion(type.getType(), discriminator);
+    }
+}
+
+/**
+ * Follows the names of a type like `derefType` and replaces the union at the end, but keeps the annotations on the
+ * way to it. A type that already has the same tag stays as it is, so it is still a reference to its definition.
+ */
+function tagUnion(type: BaseType, discriminator: string): BaseType {
+    if (type instanceof UnionType) {
+        return new DiscriminatedUnionType(type, discriminator);
+    }
+    if (type instanceof AnnotatedType) {
+        if (type.getAnnotations().discriminator === discriminator) {
+            return type;
+        }
+
+        const tagged = tagUnion(type.getType(), discriminator);
+        if (tagged === type.getType()) {
+            return type;
+        }
+
+        // The outer tag replaces the one of this type.
+        const annotations = { ...type.getAnnotations() };
+        delete annotations.discriminator;
+
+        return new AnnotatedType(tagged, annotations, type.isNullable());
+    }
+    if (
+        type instanceof AliasType ||
+        type instanceof DefinitionType ||
+        (type instanceof ReferenceType && type.hasType())
+    ) {
+        const tagged = tagUnion(type.getType(), discriminator);
+
+        return tagged === type.getType() ? type : tagged;
+    }
+
+    return type;
 }

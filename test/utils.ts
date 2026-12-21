@@ -121,7 +121,12 @@ export function assertConfigSchema(
     };
 }
 
-export function assertInvalidSchema(name: string, type: string | string[], message: string) {
+export function assertInvalidSchema(
+    name: string,
+    type: string | string[],
+    message: string,
+    config_?: Omit<Config, "type">,
+) {
     return () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,
@@ -131,6 +136,7 @@ export function assertInvalidSchema(name: string, type: string | string[], messa
             topRef: true,
             jsDoc: "basic",
             skipTypeCheck: !!process.env.FAST_TEST,
+            ...config_,
         };
 
         const [ok, error, generator] = t(() =>

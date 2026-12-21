@@ -1,0 +1,851 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "nested": {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "animal": {
+                    "const": "cat",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "animal": {
+                        "const": "cat",
+                        "type": "string"
+                      },
+                      "color": {
+                        "const": "ash",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "animal",
+                      "color"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "animal": {
+                        "const": "cat",
+                        "type": "string"
+                      },
+                      "color": {
+                        "const": "red",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "animal",
+                      "color"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "animal": {
+                    "const": "dog",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "animal": {
+                    "const": "dog",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "animal"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "animal": {
+              "enum": [
+                "cat",
+                "dog"
+              ]
+            }
+          },
+          "required": [
+            "animal"
+          ],
+          "type": "object"
+        },
+        "nullableAlias": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "a": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "a"
+                    ],
+                    "type": "object"
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "b": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "b"
+                    ],
+                    "type": "object"
+                  }
+                }
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nullableMember": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "a": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "a"
+                    ],
+                    "type": "object"
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "b": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "b"
+                    ],
+                    "type": "object"
+                  }
+                }
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "c": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "const": "c",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "c"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A description does not change what the member accepts"
+            }
+          ]
+        },
+        "open": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "a",
+                          "b"
+                        ],
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "allOf": [
+                      {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "a",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "then": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "a": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "a",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "a"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      {
+                        "if": {
+                          "properties": {
+                            "kind": {
+                              "const": "b",
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "then": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "b": {
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "b",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "b"
+                          ],
+                          "type": "object"
+                        }
+                      }
+                    ],
+                    "description": "Also with a description next to the tag",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "a",
+                          "b"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "c",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "description": "A description does not change what the member accepts",
+                    "properties": {
+                      "c": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "c",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "c"
+                    ],
+                    "type": "object"
+                  }
+                }
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "a",
+                    "b",
+                    "c"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            }
+          ]
+        },
+        "otherUnions": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "a"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "b": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "b",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "b"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "additionalProperties": false,
+              "description": "A description does not change what the member accepts",
+              "properties": {
+                "c": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "c",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "c"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "text"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "recursive": {
+          "$ref": "#/definitions/Node"
+        },
+        "shared": {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "function",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "function",
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "name"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "class",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "class",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "customElement": {
+                        "const": true,
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "const": "class",
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "name",
+                      "customElement"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "function",
+                "class"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "single": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "a": {
+                  "type": "string"
+                },
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "a"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unions": {
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "a",
+                      "b"
+                    ],
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "a",
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "then": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "a": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "a",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "a"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "kind": {
+                          "const": "b",
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "then": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "b": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "const": "b",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "b"
+                      ],
+                      "type": "object"
+                    }
+                  }
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "a",
+                      "b"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "c",
+                    "type": "string"
+                  }
+                }
+              },
+              "then": {
+                "additionalProperties": false,
+                "description": "A description does not change what the member accepts",
+                "properties": {
+                  "c": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "c",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "c"
+                ],
+                "type": "object"
+              }
+            }
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "a",
+                "b",
+                "c"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "withNull": {
+          "anyOf": [
+            {
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "a": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "a",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "a"
+                    ],
+                    "type": "object"
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "then": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "b": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "b",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "b"
+                    ],
+                    "type": "object"
+                  }
+                }
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "a",
+                    "b"
+                  ]
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "description": "The annotation replaces a keyword, and the type refers to itself in its own tagged union",
+      "properties": {
+        "child": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Node"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "leaf",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "kind": {
+          "const": "node",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  }
+}

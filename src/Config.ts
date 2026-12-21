@@ -116,9 +116,11 @@ export interface Config {
     additionalProperties?: boolean;
 
     /**
-     * Controls discriminator style for discriminated unions.
+     * Controls discriminator style for unions with the `@discriminator` tag. Both styles accept what the union
+     * accepts without the tag.
      * - "json-schema": Uses `if`/`then`/`allOf` with properties containing discriminator enum
-     * - "open-api": Uses OpenAPI 3.x style with `discriminator: { propertyName }` and `oneOf`
+     * - "open-api": Uses OpenAPI 3.x style with `discriminator: { propertyName }` and `oneOf`. Throws for a union
+     *   that the keyword cannot express, like members that share a discriminator value.
      * @default "json-schema"
      */
     discriminatorType?: "json-schema" | "open-api";

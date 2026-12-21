@@ -19,41 +19,14 @@
       "type": "object"
     },
     "MyType": {
-      "allOf": [
+      "anyOf": [
         {
-          "if": {
-            "properties": {
-              "type": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "$ref": "#/definitions/A"
-          }
+          "$ref": "#/definitions/A"
         },
         {
-          "if": {
-            "not": {
-              "properties": {
-                "type": {}
-              },
-              "required": [
-                "type"
-              ]
-            }
-          },
-          "then": {
-            "$ref": "#/definitions/B"
-          }
+          "$ref": "#/definitions/B"
         }
-      ],
-      "properties": {},
-      "required": [],
-      "type": "object"
+      ]
     }
   }
 }

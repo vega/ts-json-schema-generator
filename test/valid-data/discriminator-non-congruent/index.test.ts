@@ -1,6 +1,7 @@
 import { assertValidSchema } from "../../utils";
 import { test } from "node:test";
 
+// tests #2424 bug: 'Cannot find discriminator keyword "kind"' for members without the property
 test(
     "valid-data - discriminator-non-congruent",
     assertValidSchema("discriminator-non-congruent", "Declaration", undefined, {
