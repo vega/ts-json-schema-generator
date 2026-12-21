@@ -2,7 +2,26 @@ import { statSync } from "node:fs";
 import { dirname, join, normalize, resolve } from "node:path";
 import normalizePath from "normalize-path";
 import stableStringify from "safe-stable-stringify";
-import * as ts from "typescript/ast";
+import {
+    findAncestor,
+    isCallExpression,
+    isClassLikeDeclaration,
+    isFunctionLikeDeclaration,
+    isIdentifier,
+    isImportDeclaration,
+    isImportSpecifier,
+    isStringLiteral,
+    isTypeOnlyImportDeclaration,
+    isTypeParameterDeclaration,
+    isTypeQueryNode,
+    isTypeReferenceNode,
+    type CallExpression,
+    type Identifier,
+    type ImportSpecifier,
+    type Node,
+    type SourceFile,
+    type TypeNode,
+} from "typescript/ast";
 import { SymbolFlags, type API, type Checker, type Program } from "typescript/sync";
 import { createFormatter } from "../../factory/formatter.js";
 import { createParser } from "../../factory/parser.js";
@@ -39,7 +58,7 @@ export interface MacroResult {
 }
 
 interface TypeProblem {
-    node: ts.Node;
+    node: Node;
     messageText: string;
 }
 
@@ -140,10 +159,10 @@ function findProjectConfig(fileName: string, api: API): string | undefined {
     return project ?? nearest;
 }
 
-function isMacroImport(node: ts.Node): node is ts.ImportSpecifier {
+function isMacroImport(node: Node): node is ImportSpecifier {
     if (
-        !ts.isImportSpecifier(node) ||
-        ts.isTypeOnlyImportDeclaration(node) ||
+        !isImportSpecifier(node) ||
+        isTypeOnlyImportDeclaration(node) ||
         (node.propertyName ?? node.name).text !== MACRO_NAME
     ) {
         return false;
@@ -152,23 +171,23 @@ function isMacroImport(node: ts.Node): node is ts.ImportSpecifier {
     const declaration = node.parent.parent.parent;
 
     return (
-        ts.isImportDeclaration(declaration) &&
-        ts.isStringLiteral(declaration.moduleSpecifier) &&
+        isImportDeclaration(declaration) &&
+        isStringLiteral(declaration.moduleSpecifier) &&
         declaration.moduleSpecifier.text === MACRO_MODULE
     );
 }
 
-function getMacroCalls(sourceFile: ts.SourceFile, checker: Checker): ts.CallExpression[] {
+function getMacroCalls(sourceFile: SourceFile, checker: Checker): CallExpression[] {
     const names = new Set<string>();
-    const references: ts.Identifier[] = [];
+    const references: Identifier[] = [];
 
-    function visit(node: ts.Node): void {
+    function visit(node: Node): void {
         if (isMacroImport(node)) {
             names.add(node.name.text);
             return;
         }
 
-        if (ts.isIdentifier(node) && names.has(node.text)) {
+        if (isIdentifier(node) && names.has(node.text)) {
             references.push(node);
         }
 
@@ -183,7 +202,7 @@ function getMacroCalls(sourceFile: ts.SourceFile, checker: Checker): ts.CallExpr
 
     // A parameter or a variable can have the name of the import, so the names are not enough.
     const symbols = checker.getSymbolAtLocation(references);
-    const calls: ts.CallExpression[] = [];
+    const calls: CallExpression[] = [];
 
     for (const [index, reference] of references.entries()) {
         const { parent } = reference;
@@ -192,9 +211,9 @@ function getMacroCalls(sourceFile: ts.SourceFile, checker: Checker): ts.CallExpr
             continue;
         }
 
-        if (ts.isCallExpression(parent) && parent.expression === reference) {
+        if (isCallExpression(parent) && parent.expression === reference) {
             calls.push(parent);
-        } else if (!ts.isTypeQueryNode(parent)) {
+        } else if (!isTypeQueryNode(parent)) {
             throw new BuildError({
                 messageText:
                     "jsonSchema is replaced where it is called, so it can only be used as a call like " +
@@ -207,7 +226,7 @@ function getMacroCalls(sourceFile: ts.SourceFile, checker: Checker): ts.CallExpr
     return calls;
 }
 
-function getTypeArgument(call: ts.CallExpression): ts.TypeNode {
+function getTypeArgument(call: CallExpression): TypeNode {
     const [typeArgument] = call.typeArguments ?? [];
 
     if (!typeArgument || call.typeArguments?.length !== 1 || call.arguments.length) {
@@ -220,8 +239,8 @@ function getTypeArgument(call: ts.CallExpression): ts.TypeNode {
     return typeArgument;
 }
 
-function isGeneric(node: ts.Node): boolean {
-    return (ts.isFunctionLikeDeclaration(node) || ts.isClassLikeDeclaration(node)) && !!node.typeParameters?.length;
+function isGeneric(node: Node): boolean {
+    return (isFunctionLikeDeclaration(node) || isClassLikeDeclaration(node)) && !!node.typeParameters?.length;
 }
 
 /**
@@ -229,9 +248,9 @@ function isGeneric(node: ts.Node): boolean {
  * and a type of a module that was not found is `any`. The schema of both would accept everything, without a word
  * about it.
  */
-function findUnknownType(checker: Checker, root: ts.Node, seen = new Set<number>()): TypeProblem | undefined {
-    function visit(node: ts.Node): TypeProblem | undefined {
-        if (!ts.isTypeReferenceNode(node)) {
+function findUnknownType(checker: Checker, root: Node, seen = new Set<number>()): TypeProblem | undefined {
+    function visit(node: Node): TypeProblem | undefined {
+        if (!isTypeReferenceNode(node)) {
             return node.forEachChild(visit);
         }
 
@@ -248,7 +267,7 @@ function findUnknownType(checker: Checker, root: ts.Node, seen = new Set<number>
         }
 
         for (const declaration of getDeclarations(symbol)) {
-            if (ts.isTypeParameterDeclaration(declaration)) {
+            if (isTypeParameterDeclaration(declaration)) {
                 // The `U` of `infer U` and the `K` of a mapped type are declared in the type itself.
                 if (declaration.pos < root.pos || declaration.end > root.end) {
                     return {
@@ -258,7 +277,7 @@ function findUnknownType(checker: Checker, root: ts.Node, seen = new Set<number>
                             "on a type parameter. Call it where the type is known and pass the schema on",
                     };
                 }
-            } else if (ts.findAncestor(declaration.parent, isGeneric) && !seen.has(declaration.pos)) {
+            } else if (findAncestor(declaration.parent, isGeneric) && !seen.has(declaration.pos)) {
                 // A type that is declared in a generic function can use the type parameters of the function.
                 seen.add(declaration.pos);
                 const unknown = findUnknownType(checker, declaration, seen);
