@@ -1,6 +1,5 @@
 import {
     isClassDeclaration,
-    isClassExpression,
     isExpressionWithTypeArguments,
     isHeritageClause,
     isInterfaceDeclaration,
@@ -149,16 +148,13 @@ export class PromiseNodeParser implements SubNodeParser {
         return new DefinitionType(name, new AliasType(`promise-${getKey(node, context)}`, baseNode));
     }
 
+    /**
+     * A heritage element has no name of its own. It is only parsed when the declaration around it is not a promise,
+     * and then that declaration already has a definition with its name.
+     */
     private getNodeName(node: InterfaceDeclaration | ClassDeclaration | HeritageClauseElement | TypeAliasDeclaration) {
-        const declaration = isHeritageClauseElement(node) ? node.parent.parent : node;
-
-        if (
-            isInterfaceDeclaration(declaration) ||
-            isClassDeclaration(declaration) ||
-            isClassExpression(declaration) ||
-            isTypeAliasDeclaration(declaration)
-        ) {
-            return declaration.name?.getText();
+        if (isInterfaceDeclaration(node) || isClassDeclaration(node) || isTypeAliasDeclaration(node)) {
+            return node.name?.getText();
         }
 
         return undefined;
