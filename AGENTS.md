@@ -18,3 +18,22 @@
 
 Run a single fixture with `npx tsx --test test/valid-data/<name>/index.test.ts`.
 Regenerate `schema.json` with `npm run test:update`. Check for unintended changes to other fixtures and the README's CLI usage.
+
+## Performance
+
+The TypeScript 7 compiler runs in a separate process. A call on the checker, a symbol or a type is a synchronous request to it, unless the syntax tree or a cache has the answer.
+
+- Read from the syntax tree where it has the answer, and use the helpers in `src/Utils/checkerCache.ts` instead of calling the checker directly.
+- `test/vega-lite/vega-lite.test.ts` fails above `MAX_REQUESTS` compiler requests. Raise the limit only for a change that needs the requests, and say why in the PR.
+
+## Slowdowns
+
+CodSpeed measures every PR against `next` and comments on it. Its benchmarks are `vega-lite` and `fixtures/<folder>` for each `test/valid-data/<folder>`. It sees the JavaScript of the generator and of the `typescript` client, not the compiler process and not request counts.
+
+`npm run bench` runs the same benchmarks on the checkout and on the npm tag `next`, and prints the time and the compiler requests of each. `CONTRIBUTING.md` explains both.
+
+1. On a PR, read the CodSpeed comment: `gh pr view <number> --json comments --jq '.comments[] | select(.body | contains("CODSPEED_PERFORMANCE_REPORT_COMMENT")) | .body'`. The slower benchmarks show which types are affected, and each one links to its flame graph. With the CodSpeed MCP server, use `compare_runs` and `query_flamegraph` with `base_run_id`.
+2. Run `npm run bench` and read the request counts. They are exact. Times are noisy.
+3. If the requests went up, the benchmarks with more requests show which types are affected. Look for new checker, symbol and type calls in `git diff origin/next -- src factory`.
+4. If the requests are equal, compare the flame graphs from step 1. They show positions in the compiled JavaScript in `dist`.
+5. Put the numbers of before and after in a PR artifact.
