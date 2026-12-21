@@ -8,6 +8,7 @@ import { transformSync } from "esbuild";
 import { rollup } from "rollup";
 import { build } from "vite";
 import { createGenerator } from "../../factory/generator.js";
+import jsonSchemaLoader from "../../src/Macro/loader.js";
 import { jsonSchemaPlugin } from "../../src/Macro/plugin.js";
 import { transformMacros } from "../../src/Macro/transform.js";
 import type { Schema } from "../../src/Schema/Schema.js";
@@ -31,6 +32,27 @@ function transformFixture(file: string) {
     return transformMacros(readFileSync(fileName, "utf8"), fileName);
 }
 
+async function bundleWithVite(input: string): Promise<string> {
+    const result = await build({
+        configFile: false,
+        root: fixture,
+        logLevel: "silent",
+        plugins: [jsonSchemaPlugin()],
+        build: { write: false, minify: false, lib: { entry: input, formats: ["es"] } },
+    });
+    const [first] = Array.isArray(result) ? result : [result];
+    assert.ok(first && "output" in first);
+
+    return first.output[0].code;
+}
+
+async function importCode(code: string): Promise<object> {
+    const module: unknown = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    assert.ok(typeof module === "object" && module);
+
+    return { ...module };
+}
+
 const bundlers: Record<string, () => Promise<string>> = {
     async rollup() {
         const bundle = await rollup({
@@ -48,53 +70,70 @@ const bundlers: Record<string, () => Promise<string>> = {
         return output[0].code;
     },
 
-    async vite() {
-        const result = await build({
-            configFile: false,
-            root: fixture,
-            logLevel: "silent",
-            plugins: [jsonSchemaPlugin()],
-            build: { write: false, minify: false, lib: { entry, formats: ["es"] } },
-        });
-        const [first] = Array.isArray(result) ? result : [result];
-        assert.ok(first && "output" in first);
-
-        return first.output[0].code;
-    },
+    vite: () => bundleWithVite(entry),
 };
 
 for (const [name, bundle] of Object.entries(bundlers)) {
     it(`replaces jsonSchema<T>() with the schema of T in a ${name} bundle`, async () => {
-        const code = await bundle();
-        const bundled: unknown = await import(`data:text/javascript,${encodeURIComponent(code)}`);
-
-        assert.ok(typeof bundled === "object");
-        assert.deepStrictEqual(
-            { ...bundled },
-            {
-                sameLine: [
-                    // A named type gives the schema that `createSchema` gives for its name.
-                    createSchema("types.ts", "User"),
-                    {
-                        $schema: "http://json-schema.org/draft-07/schema#",
-                        type: "array",
-                        items: { type: "string" },
-                        definitions: {},
-                    },
-                ],
-                severalLines: {
+        assert.deepStrictEqual(await importCode(await bundle()), {
+            sameLine: [
+                // A named type gives the schema that `createSchema` gives for its name.
+                createSchema("types.ts", "User"),
+                {
                     $schema: "http://json-schema.org/draft-07/schema#",
-                    type: "object",
-                    properties: { id: { type: "string" } },
-                    required: ["id"],
-                    additionalProperties: false,
+                    type: "array",
+                    items: { type: "string" },
                     definitions: {},
                 },
-                shadowed: "not the macro",
+            ],
+            severalLines: {
+                $schema: "http://json-schema.org/draft-07/schema#",
+                type: "object",
+                properties: { id: { type: "string" } },
+                required: ["id"],
+                additionalProperties: false,
+                definitions: {},
             },
-        );
+            shadowed: "not the macro",
+        });
     });
 }
+
+it("leaves the text of a file that Vite imports with ?raw as it is", async () => {
+    // Vite gives the plugin a module that exports the text, under the name of the file.
+    const bundled = await importCode(await bundleWithVite(resolve(fixture, "raw.ts")));
+
+    assert.deepStrictEqual(bundled, { default: readFileSync(entry, "utf8") });
+});
+
+// webpack and Rspack are not installed, so this is their contract for a loader and not a build with them.
+it("gives webpack and Rspack the schemas, the files to watch and the source map of the loader before", () => {
+    const sourceMap = { version: 3 };
+    const dependencies: string[] = [];
+    let output: unknown[] = [];
+
+    jsonSchemaLoader.call(
+        {
+            resourcePath: entry,
+            getOptions: () => ({}),
+            addDependency: (file) => dependencies.push(file),
+            callback: (...result) => {
+                output = result;
+            },
+        },
+        readFileSync(entry, "utf8"),
+        sourceMap,
+    );
+
+    const [error, code, map] = output;
+    assert.strictEqual(error, null);
+    assert.ok(
+        typeof code === "string" && code.includes('"city"') && !code.includes("schemaOf<string[]>()"),
+        String(code),
+    );
+    assert.strictEqual(map, sourceMap);
+    assert.ok(dependencies.includes(resolve(fixture, "address.ts")), dependencies.join());
+});
 
 it("keeps every line as long as it was, so that the result needs no source map", () => {
     const lines = readFileSync(entry, "utf8").split("\n");
@@ -165,6 +204,10 @@ for (const [file, message] of Object.entries(rejected)) {
         assert.throws(() => transformFixture(file), message);
     });
 }
+
+it("rejects jsonSchema that is passed on, whose calls would only fail when the code runs", () => {
+    assert.throws(() => transformFixture("passed.ts"), /cannot be passed on/);
+});
 
 it("rejects code that another plugin has changed, whose positions are not the ones of the file", () => {
     assert.throws(() => transformMacros(`\n${readFileSync(entry, "utf8")}`, entry), /is not the content of the file/);
