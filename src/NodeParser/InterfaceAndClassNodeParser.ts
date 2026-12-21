@@ -38,7 +38,7 @@ import type { TypeParser } from "../TypeParser.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { isPublic, isStatic } from "../Utils/modifiers.js";
 import { getKey } from "../Utils/nodeKey.js";
-import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../Utils/checkerCache.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
@@ -172,7 +172,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
 
         type Member = PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration;
 
-        const properties = (node.members as NodeArray<TypeElement | ClassElement>)
+        const selectedMembers = (node.members as NodeArray<TypeElement | ClassElement>)
             .reduce((members, member) => {
                 if (isConstructorDeclaration(member)) {
                     const params = member.parameters.filter((param) =>
@@ -187,7 +187,15 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
             .filter((member) => !isPrivateIdentifier(member.name))
             .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
-            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue())
+            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue());
+
+        // The type of every member without a type annotation is needed, so they are looked up with one request.
+        getTypesAtLocation(
+            this.typeChecker,
+            selectedMembers.filter((member) => member.type === undefined && member.initializer !== undefined),
+        );
+
+        const properties = selectedMembers
             .reduce<ObjectProperty[]>((entries, member) => {
                 let memberType: BaseType | undefined;
 
@@ -197,7 +205,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                     // Use the type checker if the member has no explicit type
                     // Ignore members without an initializer. They have no useful type.
                     memberType = this.typeParser.createType(
-                        this.typeChecker.getTypeAtLocation(member),
+                        getTypeAtLocation(this.typeChecker, member),
                         member,
                         context,
                     );

@@ -50,8 +50,10 @@ function scenarios() {
     ];
 }
 
-function createSchema(config, program) {
-    return target.createGenerator({ ...config, tsProgram: program }).createSchema(config.type);
+// With the session of the program, the generator batches requests like it does for the CLI. Older versions have no
+// `getDefaultApi` and ignore `api`.
+function createSchema(config, program, api = target.getDefaultApi?.()) {
+    return target.createGenerator({ ...config, tsProgram: program, api }).createSchema(config.type);
 }
 
 function run(config) {
@@ -72,7 +74,7 @@ function countRequests(config, api) {
 
     try {
         api.resetTimingInfo();
-        createSchema(config, program);
+        createSchema(config, program, api);
         return api.getTimingInfo().totals.requestCount;
     } finally {
         program.dispose();

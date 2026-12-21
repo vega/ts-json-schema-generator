@@ -13,7 +13,7 @@ import { createFormatter } from "../factory/formatter";
 import { createGenerator } from "../factory/generator.js";
 import type { ParserAugmentor } from "../factory/parser";
 import { createParser } from "../factory/parser";
-import { createProgram } from "../factory/program";
+import { createProgram, getDefaultApi } from "../factory/program";
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { DEFAULT_CONFIG } from "../src/Config.js";
 import { BaseError } from "../src/Error/BaseError.js";
@@ -71,8 +71,8 @@ export function assertConfigSchema(
         }
 
         const [ok, error, generator] = t(() =>
-            createOwningGenerator(createProgram(config), (program) => [
-                createParser(program, config, parserAugmentor),
+            createOwningGenerator(createProgram(config, getDefaultApi()), (program) => [
+                createParser(program, { ...config, api: getDefaultApi() }, parserAugmentor),
                 createFormatter(config, formatterAugmentor),
                 config,
             ]),
@@ -145,8 +145,8 @@ export function assertInvalidSchema(
         };
 
         const [ok, error, generator] = t(() =>
-            createOwningGenerator(createProgram(config), (program) => [
-                createParser(program, config),
+            createOwningGenerator(createProgram(config, getDefaultApi()), (program) => [
+                createParser(program, { ...config, api: getDefaultApi() }),
                 createFormatter(config),
             ]),
         );

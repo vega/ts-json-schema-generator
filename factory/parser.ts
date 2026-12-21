@@ -69,6 +69,7 @@ import { CheckerTypeParser } from "../src/TypeParser/CheckerTypeParser.js";
 import type { TypeParser } from "../src/TypeParser.js";
 import { assertProgram } from "../src/Utils/assertProgram.js";
 import { castArray } from "../src/Utils/castArray.js";
+import { setCheckerApi } from "../src/Utils/checkerCache.js";
 
 export type ParserAugmentor = (parser: MutableParser) => void;
 
@@ -79,6 +80,7 @@ function withCircular(nodeParser: SubNodeParser): SubNodeParser {
 export function createParser(program: Program, config: CompletedConfig, augmentor?: ParserAugmentor): NodeParser {
     assertProgram(program);
     const typeChecker = program.getProject().checker;
+    setCheckerApi(typeChecker, config.api);
     const chainNodeParser = new ChainNodeParser(typeChecker, []);
     const typeParser = createTypeParser(program, config, chainNodeParser);
     const extraTags = new Set(config.extraTags);

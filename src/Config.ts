@@ -1,4 +1,4 @@
-import type { Program } from "typescript/sync";
+import type { API, Program } from "typescript/sync";
 
 export interface Config {
     /**
@@ -140,9 +140,17 @@ export interface Config {
      * Useful for programmatic usage with existing TypeScript compilation, or for in-memory file systems where you do not want file-system representation.
      */
     tsProgram?: Program;
+
+    /**
+     * The API session that created the program: `tsProgram`, or the program passed to `createParser`. With it, the
+     * generator batches some requests to the compiler. It must be the session of the program, which the API cannot
+     * check, otherwise the requests go to another program. Without `tsProgram`, `createGenerator` creates its program
+     * with this session, or with the default session.
+     */
+    api?: API;
 }
 
-export const DEFAULT_CONFIG: Omit<Required<Config>, "path" | "type" | "schemaId" | "tsconfig" | "tsProgram"> = {
+export const DEFAULT_CONFIG: Omit<Required<Config>, "path" | "type" | "schemaId" | "tsconfig" | "tsProgram" | "api"> = {
     expose: "export",
     topRef: true,
     jsDoc: "extended",

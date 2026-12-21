@@ -274,9 +274,11 @@ using snapshot = api.createSnapshot({
 });
 const [tsProgram] = snapshot.operation.createdPrograms;
 
-using generator = createGenerator({ path: "/schema.ts", tsProgram });
+using generator = createGenerator({ path: "/schema.ts", tsProgram, api });
 const schema = generator.createSchema("MyType");
 ```
+
+`api` is optional. With the session that created `tsProgram`, the generator sends some requests to the compiler together. It must be that session, which the API cannot check.
 
 The program has to come from the same copy of `typescript` as the generator, otherwise the factory functions throw. If your project depends on `typescript` itself, install a version that matches the generator's range, so that it is installed only once, or create the program with `tsApi`.
 
