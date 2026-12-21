@@ -1,6 +1,5 @@
 import {
     findAncestor,
-    isExpressionWithTypeArguments,
     isInterfaceDeclaration,
     isTypeAliasDeclaration,
     isTypeReferenceNode,
@@ -43,8 +42,6 @@ function getReferencedTypeNames(declaration: Node): Node[] {
     const visit = (node: Node): void => {
         if (isTypeReferenceNode(node)) {
             names.push(node.typeName);
-        } else if (isExpressionWithTypeArguments(node)) {
-            names.push(node.expression);
         }
 
         node.forEachChild(visit);
@@ -68,7 +65,7 @@ export function getSymbolAtLocation(checker: Checker, node: Node): TsSymbol | un
     const parent = node.parent as Node | undefined;
     let nodes = [node];
 
-    if (parent && (isTypeReferenceNode(parent) || isExpressionWithTypeArguments(parent))) {
+    if (parent && isTypeReferenceNode(parent)) {
         const declaration = findAncestor(
             parent,
             (ancestor) => isInterfaceDeclaration(ancestor) || isTypeAliasDeclaration(ancestor),

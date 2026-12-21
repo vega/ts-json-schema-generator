@@ -235,7 +235,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             return this.additionalProperties;
         }
 
-        return this.childNodeParser.createType(indexSignature.type!, context) ?? this.additionalProperties;
+        return this.childNodeParser.createType(indexSignature.type!, context);
     }
 
     /**

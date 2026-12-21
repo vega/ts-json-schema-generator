@@ -22,10 +22,6 @@ export class NamedTupleMemberNodeParser implements SubNodeParser {
             return new RestType(baseType, node.name.text);
         }
 
-        if (!baseType) {
-            return baseType;
-        }
-
         const annotated = new AnnotatedType(baseType, { title: node.name.text }, false);
         return node.questionToken ? new OptionalType(annotated) : annotated;
     }

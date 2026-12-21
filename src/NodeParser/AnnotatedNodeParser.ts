@@ -92,9 +92,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
     }
 
     protected getAnnotatedNode(node: Node): Node {
-        if (!node.parent) {
-            return node;
-        } else if (node.parent.kind === SyntaxKind.PropertySignature) {
+        if (node.parent.kind === SyntaxKind.PropertySignature) {
             return node.parent;
         } else if (node.parent.kind === SyntaxKind.PropertyDeclaration) {
             return node.parent;

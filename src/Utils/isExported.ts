@@ -1,7 +1,5 @@
 import {
     canHaveModifiers,
-    isExportAssignment,
-    isExportDeclaration,
     isExternalModule,
     isModuleBlock,
     isModuleDeclaration,
@@ -11,30 +9,15 @@ import {
     type ModuleDeclaration,
     type Node,
     type SourceFile,
-    type Statement,
 } from "typescript/ast";
 import { hasModifier } from "./modifiers.js";
 
 /**
- * Ambient modules and declaration files without export declarations export all of their declarations implicitly.
+ * Ambient modules and declaration files without export declarations export all of their declarations implicitly. The
+ * binder marks them with `NodeFlags.ExportContext`.
  */
 function isExportContext(container: SourceFile | ModuleDeclaration): boolean {
-    if (container.flags & NodeFlags.ExportContext) {
-        return true;
-    }
-
-    const isAmbient = !!(container.flags & NodeFlags.Ambient) || container.getSourceFile().isDeclarationFile;
-    if (!isAmbient) {
-        return false;
-    }
-
-    const statements: readonly Statement[] = isSourceFile(container)
-        ? container.statements
-        : container.body && isModuleBlock(container.body)
-          ? container.body.statements
-          : [];
-
-    return !statements.some((statement) => isExportDeclaration(statement) || isExportAssignment(statement));
+    return !!(container.flags & NodeFlags.ExportContext);
 }
 
 /**

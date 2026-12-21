@@ -309,10 +309,6 @@ export class SchemaGenerator implements Disposable {
         }
 
         if (isExportDeclaration(node)) {
-            if (!isExportDeclaration(node)) {
-                return;
-            }
-
             if (node.exportClause) {
                 // export { Foo } from './lib' or export { Foo };
                 // export * as Foo from './lib' should not import all exports
@@ -320,12 +316,8 @@ export class SchemaGenerator implements Disposable {
                 return;
             }
 
-            if (!node.moduleSpecifier) {
-                return;
-            }
-
-            // export * from './lib'
-            const symbol = typeChecker.getSymbolAtLocation(node.moduleSpecifier);
+            // export * from './lib', the only export declaration without a clause
+            const symbol = typeChecker.getSymbolAtLocation(node.moduleSpecifier!);
 
             // should never hit this (maybe type error in user's code)
             if (!symbol) {

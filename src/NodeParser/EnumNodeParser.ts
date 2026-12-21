@@ -44,8 +44,6 @@ export class EnumNodeParser implements SubNodeParser {
         const initializer: Expression | undefined = member.initializer;
         if (!initializer) {
             return index;
-        } else if (initializer.kind === SyntaxKind.NoSubstitutionTemplateLiteral) {
-            return member.name.getText();
         } else {
             return this.parseInitializer(initializer);
         }
