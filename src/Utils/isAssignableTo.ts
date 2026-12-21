@@ -23,6 +23,7 @@ import { InferType } from "../Type/InferType.js";
 import { RestType } from "../Type/RestType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { FunctionType } from "../Type/FunctionType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 
 /**
  * Returns the combined types from the given intersection. Currently only object types are combined. Maybe more
@@ -57,7 +58,7 @@ function combineIntersectingTypes(intersection: IntersectionType): BaseType[] {
  * @return All object properties of the type. Empty if none.
  */
 function getObjectProperties(type: BaseType): ObjectProperty[] {
-    type = derefType(type);
+    type = deref(type);
     const properties = [];
     if (type instanceof ObjectType) {
         properties.push(...type.getProperties());
@@ -68,17 +69,41 @@ function getObjectProperties(type: BaseType): ObjectProperty[] {
     return properties;
 }
 
+// Shared so that checks against the primitive of a literal hit the result cache.
+const stringType = new StringType();
+const numberType = new NumberType();
+const booleanType = new BooleanType();
+
 function getPrimitiveType(value: LiteralValue) {
     switch (typeof value) {
         case "string":
-            return new StringType();
+            return stringType;
         case "number":
-            return new NumberType();
+            return numberType;
         case "boolean":
-            return new BooleanType();
+            return booleanType;
         default:
             throw new ExpectationFailedError(`Unexpected literal value of type "${typeof value}"`);
     }
+}
+
+/**
+ * Results of checks that started without outer types, by dereferenced target and source. Only checks that neither
+ * inferred a type nor met a reference that is still being created are stored: the result of such a check depends on
+ * nothing but the two type objects, which do not change. Checks that infer must run again to fill the infer map, and
+ * a reference can be resolved later, which can change the result.
+ */
+const results = new WeakMap<BaseType, WeakMap<BaseType, boolean>>();
+
+/** Counts the events that make a running check impossible to cache. */
+let uncacheableEvents = 0;
+
+function deref(type: BaseType): BaseType {
+    type = derefType(type);
+    if (type instanceof ReferenceType) {
+        uncacheableEvents++;
+    }
+    return type;
 }
 
 /**
@@ -100,9 +125,37 @@ export function isAssignableTo(
     insideTypes: Set<BaseType> = new Set(),
 ): boolean {
     // Dereference source and target
-    source = derefType(source);
-    target = derefType(target);
+    source = deref(source);
+    target = deref(target);
 
+    if (insideTypes.size > 0) {
+        return isDerefedAssignableTo(target, source, inferMap, insideTypes);
+    }
+
+    let resultsOfTarget = results.get(target);
+    const cached = resultsOfTarget?.get(source);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const eventsBefore = uncacheableEvents;
+    const result = isDerefedAssignableTo(target, source, inferMap, insideTypes);
+    if (uncacheableEvents === eventsBefore) {
+        if (resultsOfTarget === undefined) {
+            resultsOfTarget = new WeakMap();
+            results.set(target, resultsOfTarget);
+        }
+        resultsOfTarget.set(source, result);
+    }
+    return result;
+}
+
+function isDerefedAssignableTo(
+    target: BaseType,
+    source: BaseType,
+    inferMap: Map<string, BaseType>,
+    insideTypes: Set<BaseType>,
+): boolean {
     // Type "never" can be assigned to anything
     if (source instanceof NeverType) {
         return true;
@@ -115,6 +168,7 @@ export function isAssignableTo(
 
     // Infer type can become anything
     if (target instanceof InferType) {
+        uncacheableEvents++;
         const key = target.getName();
         const infer = inferMap.get(key);
 
@@ -141,7 +195,7 @@ export function isAssignableTo(
                 const targetProps = targetArgs ? getObjectProperties(targetArgs) : [];
                 // All-any params (e.g. (...args: any)) match any function signature
                 const targetParamsAcceptAny =
-                    targetProps.length === 0 || targetProps.every((p) => derefType(p.getType()) instanceof AnyType);
+                    targetProps.length === 0 || targetProps.every((p) => deref(p.getType()) instanceof AnyType);
 
                 // A target without arguments has no properties, so it accepts any arguments.
                 if (targetArgs && !targetParamsAcceptAny) {
