@@ -6,15 +6,25 @@ import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { StringType } from "../Type/StringType.js";
-import { getDeclarations } from "./symbolDeclarations.js";
 
 const invalidTypes: Record<number, boolean> = {
     [SyntaxKind.ModuleDeclaration]: true,
     [SyntaxKind.VariableDeclaration]: true,
 };
 
+/**
+ * Resolving a declaration can fetch the whole syntax tree of its file, so only the declaration that is used is
+ * resolved. The kind of a declaration is known without resolving it.
+ */
 export function getTypeDeclaration(symbol: TsSymbol): Declaration | undefined {
-    return getDeclarations(symbol).filter((declaration) => !invalidTypes[declaration.kind])[0];
+    for (const handle of symbol.declarations) {
+        const declaration = invalidTypes[handle.kind] ? undefined : handle.resolve();
+        if (declaration) {
+            return declaration;
+        }
+    }
+
+    return undefined;
 }
 
 /**

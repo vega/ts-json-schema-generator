@@ -12,6 +12,7 @@ import {
     isInterfaceDeclaration,
     isTypeAliasDeclaration,
     isVariableDeclaration,
+    InternalSymbolName,
     SyntaxKind,
     type ClassDeclaration,
     type Declaration,
@@ -21,7 +22,7 @@ import {
     type SourceFile,
     type TypeAliasDeclaration,
 } from "typescript/ast";
-import type { Checker, Program } from "typescript/sync";
+import { SymbolFlags, type Checker, type Program, type Symbol as TsSymbol } from "typescript/sync";
 import type { Config } from "./Config.js";
 import { MultipleDefinitionsError, RootlessError, UnhandledError } from "./Error/Errors.js";
 import { Context, type NodeParser } from "./NodeParser.js";
@@ -39,6 +40,11 @@ import { symbolAtNode } from "./Utils/symbolAtNode.js";
 import { getDeclarations } from "./Utils/symbolDeclarations.js";
 import { getFullyQualifiedName } from "./Utils/checkerCache.js";
 import { getLocalFullName } from "./Utils/getLocalFullName.js";
+
+// The fully qualified name of a named declaration ends with its name, for example `Namespace.Name`.
+function isOtherName(name: string, fullName: string): boolean {
+    return fullName !== name && !fullName.endsWith(`.${name}`);
+}
 
 export class SchemaGenerator implements Disposable {
     /**
@@ -276,7 +282,12 @@ export class SchemaGenerator implements Disposable {
         }
 
         if (isExportSpecifier(node)) {
-            const declarations = getDeclarations(typeChecker.getExportSpecifierLocalTargetSymbol(node));
+            const symbol = typeChecker.getExportSpecifierLocalTargetSymbol(node);
+            if (this.hasOtherSymbolName(symbol, fullName)) {
+                return;
+            }
+
+            const declarations = getDeclarations(symbol);
 
             if (declarations.length === 1) {
                 const declaration = declarations[0];
@@ -322,6 +333,10 @@ export class SchemaGenerator implements Disposable {
             }
 
             for (const moduleExport of typeChecker.getExportsOfModule(symbol)) {
+                if (this.hasOtherSymbolName(moduleExport, fullName)) {
+                    continue;
+                }
+
                 for (const declaration of getDeclarations(moduleExport)) {
                     this.inspectNode(declaration, typeChecker, allTypes, fullName);
                 }
@@ -357,13 +372,26 @@ export class SchemaGenerator implements Disposable {
             return localFullName !== fullName;
         }
 
-        // The fully qualified name of a named declaration ends with its name, for example `Namespace.Name`.
         const name = (node as Node & { name?: Node }).name;
-        if (name && isIdentifier(name)) {
-            return fullName !== name.text && !fullName.endsWith(`.${name.text}`);
+        return !!name && isIdentifier(name) && isOtherName(name.text, fullName);
+    }
+
+    /**
+     * Resolving the declarations of a symbol can fetch the syntax tree of their file. The declarations of a symbol
+     * that is only a type or a function carry its name, unless it is a default export, so `hasOtherName` would skip
+     * them all.
+     */
+    protected hasOtherSymbolName(symbol: TsSymbol | undefined, fullName: string | undefined): boolean {
+        if (
+            fullName === undefined ||
+            !symbol?.flags ||
+            symbol.flags & ~(SymbolFlags.Type | SymbolFlags.Function) ||
+            symbol.escapedName === InternalSymbolName.Default
+        ) {
+            return false;
         }
 
-        return false;
+        return isOtherName(symbol.name, fullName);
     }
 
     protected isGenericType(node: InterfaceDeclaration | ClassDeclaration | TypeAliasDeclaration): boolean {
