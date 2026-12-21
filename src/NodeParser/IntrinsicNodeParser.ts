@@ -1,17 +1,18 @@
 import { isTypeAliasDeclaration, SyntaxKind, type KeywordTypeNode } from "typescript/ast";
-import { LogicError } from "../Error/Errors.js";
+import { LogicError, UnknownTypeError } from "../Error/Errors.js";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { LiteralType } from "../Type/LiteralType.js";
+import { StringType } from "../Type/StringType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { extractLiterals } from "../Utils/extractLiterals.js";
 
 export const intrinsicMethods: Record<string, ((v: string) => string) | undefined> = {
     Uppercase: (v) => v.toUpperCase(),
     Lowercase: (v) => v.toLowerCase(),
-    Capitalize: (v) => v[0].toUpperCase() + v.slice(1),
-    Uncapitalize: (v) => v[0].toLowerCase() + v.slice(1),
+    Capitalize: (v) => v.charAt(0).toUpperCase() + v.slice(1),
+    Uncapitalize: (v) => v.charAt(0).toLowerCase() + v.slice(1),
 };
 
 export class IntrinsicNodeParser implements SubNodeParser {
@@ -20,15 +21,33 @@ export class IntrinsicNodeParser implements SubNodeParser {
     }
     public createType(node: KeywordTypeNode, context: Context): BaseType {
         const methodName = getParentName(node);
+        const argument = context.getArguments()[0];
+
+        // `NoInfer<T>` only blocks inference, which a schema does not have.
+        if (methodName === "NoInfer") {
+            return argument;
+        }
+
         const method = intrinsicMethods[methodName];
 
         if (!method) {
             throw new LogicError(node, `Unknown intrinsic method: ${methodName}`);
         }
 
-        const literals = extractLiterals(context.getArguments()[0])
-            .map(method)
-            .map((literal) => new LiteralType(literal));
+        let values: string[];
+        try {
+            values = extractLiterals(argument);
+        } catch (error) {
+            // Like a template literal type, a string that is not a literal, such as `Uppercase<string>`, becomes a
+            // string without a pattern.
+            if (error instanceof UnknownTypeError) {
+                return new StringType();
+            }
+
+            throw error;
+        }
+
+        const literals = values.map(method).map((literal) => new LiteralType(literal));
         if (literals.length === 1) {
             return literals[0];
         }
