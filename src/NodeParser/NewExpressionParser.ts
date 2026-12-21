@@ -20,18 +20,6 @@ export class NewExpressionParser implements SubNodeParser {
     public createType(node: NewExpression, context: Context): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
 
-        return this.typeParser.createType(type, node, this.createSubContext(node, context));
-    }
-
-    protected createSubContext(node: NewExpression, parentContext: Context): Context {
-        const subContext = new Context(node);
-
-        if (node.arguments) {
-            for (const arg of node.arguments) {
-                const type = this.childNodeParser.createType(arg, parentContext);
-                subContext.pushArgument(type);
-            }
-        }
-        return subContext;
+        return this.typeParser.createType(type, node, new Context(node));
     }
 }
