@@ -20,6 +20,12 @@ export class IntrinsicNodeParser implements SubNodeParser {
     }
     public createType(node: KeywordTypeNode, context: Context): BaseType {
         const methodName = getParentName(node);
+
+        // NoInfer is not a string manipulation: it only suppresses inference, so its type is the argument.
+        if (methodName === "NoInfer") {
+            return context.getArguments()[0];
+        }
+
         const method = intrinsicMethods[methodName];
 
         if (!method) {
