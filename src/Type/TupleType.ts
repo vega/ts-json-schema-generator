@@ -22,6 +22,7 @@ function normalize(types: readonly BaseType[]): BaseType[] {
 
 export class TupleType extends BaseType {
     private types: readonly BaseType[];
+    private id: string | undefined;
 
     public constructor(types: readonly BaseType[]) {
         super();
@@ -30,7 +31,7 @@ export class TupleType extends BaseType {
     }
 
     public getId(): string {
-        return `[${this.types.map((item) => item?.getId() ?? "never").join(",")}]`;
+        return (this.id ??= `[${this.types.map((item) => item?.getId() ?? "never").join(",")}]`);
     }
 
     public getTypes(): readonly BaseType[] {

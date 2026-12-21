@@ -1,6 +1,8 @@
 import { BaseType } from "./BaseType.js";
 
 export class RestType extends BaseType {
+    private id: string | undefined;
+
     /**
      * @param item An array, a tuple or an inferred type, or a type that resolves to one of them, like an alias.
      */
@@ -12,7 +14,7 @@ export class RestType extends BaseType {
     }
 
     public getId(): string {
-        return `...${this.item.getId()}${this.title || ""}`;
+        return (this.id ??= `...${this.item.getId()}${this.title || ""}`);
     }
 
     public getTitle(): string | null {
