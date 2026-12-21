@@ -3,6 +3,9 @@
 [![CI](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml/badge.svg)](https://github.com/vega/ts-json-schema-generator/actions/workflows/test.yml)
 [![codecov](https://codecov.io/gh/vega/ts-json-schema-generator/branch/next/graph/badge.svg)](https://codecov.io/gh/vega/ts-json-schema-generator)
 [![npm version](https://img.shields.io/npm/v/ts-json-schema-generator.svg)](https://www.npmjs.com/package/ts-json-schema-generator)
+[![Playground](https://img.shields.io/badge/playground-try%20it%20online-blue)](https://vega.github.io/ts-json-schema-generator/)
+
+### [Try it out in our playground](https://vega.github.io/ts-json-schema-generator/)
 
 Extended version of [https://github.com/xiag-ag/typescript-to-json-schema](https://github.com/xiag-ag/typescript-to-json-schema).
 
@@ -11,10 +14,6 @@ Inspired by [`YousefED/typescript-json-schema`](https://github.com/YousefED/type
 - this implementation avoids the use of `typeChecker.getTypeAtLocation()` (so probably it keeps correct type aliases)
 - processing AST and formatting JSON schema have been split into two independent steps
 - not exported types, interfaces, enums are not exposed in the `definitions` section in the JSON schema
-
-## Playground
-
-Try the generator in the [playground](https://vega.github.io/ts-json-schema-generator/). It runs in the browser: edit `main.ts` and `tsconfig.json`, set the generator options, choose the generator and TypeScript versions, and see the schema. **Share** copies a link to the current state, which helps in bug reports.
 
 ## Contributors
 
