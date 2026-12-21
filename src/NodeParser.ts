@@ -1,5 +1,5 @@
 import stringify from "safe-stable-stringify";
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { BaseType } from "./Type/BaseType.js";
 import type { ReferenceType } from "./Type/ReferenceType.js";
 import { getKey } from "./Utils/nodeKey.js";
@@ -8,10 +8,10 @@ export class Context {
     private cacheKey: string | null = null;
     private arguments: BaseType[] = [];
     private parameters: string[] = [];
-    private reference?: ts.Node;
+    private reference?: Node;
     private defaultArgument = new Map<string, BaseType>();
 
-    public constructor(reference?: ts.Node) {
+    public constructor(reference?: Node) {
         this.reference = reference;
     }
 
@@ -58,11 +58,11 @@ export class Context {
         return this.arguments;
     }
 
-    public getReference(): ts.Node | undefined {
+    public getReference(): Node | undefined {
         return this.reference;
     }
 }
 
 export interface NodeParser {
-    createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType;
+    createType(node: Node, context: Context, reference?: ReferenceType): BaseType;
 }

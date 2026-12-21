@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type SpreadElement } from "typescript/ast";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { RestType } from "../Type/RestType.js";
@@ -10,11 +10,11 @@ import { RestType } from "../Type/RestType.js";
 export class SpreadElementNodeParser implements SubNodeParser {
     constructor(private readonly childNodeParser: NodeParser) {}
 
-    supportsNode(node: ts.SpreadElement): boolean {
-        return node.kind === ts.SyntaxKind.SpreadElement;
+    supportsNode(node: SpreadElement): boolean {
+        return node.kind === SyntaxKind.SpreadElement;
     }
 
-    createType(node: ts.SpreadElement, context: Context) {
+    createType(node: SpreadElement, context: Context) {
         return new RestType(this.childNodeParser.createType(node.expression, context));
     }
 }

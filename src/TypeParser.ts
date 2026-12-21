@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { Type } from "typescript/sync";
 import type { Context } from "./NodeParser.js";
 import type { BaseType } from "./Type/BaseType.js";
@@ -8,5 +8,5 @@ import type { BaseType } from "./Type/BaseType.js";
  * property without a type annotation. All other types are created from their nodes by a {@link NodeParser}.
  */
 export interface TypeParser {
-    createType(type: Type, node: ts.Node, context: Context): BaseType;
+    createType(type: Type, node: Node, context: Context): BaseType;
 }

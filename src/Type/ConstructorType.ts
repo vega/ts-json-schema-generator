@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { ConstructorTypeNode } from "typescript/ast";
 import { BaseType } from "./BaseType.js";
 import type { InferType } from "./InferType.js";
 import type { ObjectType } from "./ObjectType.js";
@@ -10,7 +10,7 @@ export class ConstructorType extends BaseType {
      * @param namedArguments An inferred type for `new (...args: infer T)`, an object with the parameters otherwise.
      */
     constructor(
-        node?: ts.ConstructorTypeNode,
+        node?: ConstructorTypeNode,
         protected namedArguments?: ObjectType | InferType,
         comment?: string,
     ) {

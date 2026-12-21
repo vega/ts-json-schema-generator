@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import type { Type } from "typescript/sync";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import { ExtendedAnnotationsReader } from "../AnnotationsReader/ExtendedAnnotationsReader.js";
@@ -14,7 +14,7 @@ export class AnnotatedTypeParser implements TypeParser {
         protected annotationsReader: AnnotationsReader,
     ) {}
 
-    public createType(type: Type, node: ts.Node, context: Context): BaseType {
+    public createType(type: Type, node: Node, context: Context): BaseType {
         const annotations = this.annotationsReader.getAnnotations(node);
         const nullable =
             this.annotationsReader instanceof ExtendedAnnotationsReader

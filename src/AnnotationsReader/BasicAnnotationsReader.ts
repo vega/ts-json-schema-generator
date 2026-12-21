@@ -1,5 +1,5 @@
 import json5 from "json5";
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import { getJsDocTags, type JsDocTagInfo } from "../Utils/jsDocTags.js";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import type { Annotations } from "../Type/AnnotatedType.js";
@@ -65,7 +65,7 @@ export class BasicAnnotationsReader implements AnnotationsReader {
 
     public constructor(private extraTags?: Set<string>) {}
 
-    public getAnnotations(node: ts.Node): Annotations | undefined {
+    public getAnnotations(node: Node): Annotations | undefined {
         const jsDocTags = getJsDocTags(node);
         if (!jsDocTags.length) {
             return undefined;

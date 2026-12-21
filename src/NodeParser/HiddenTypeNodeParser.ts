@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { KeywordTypeNode } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -9,11 +9,11 @@ import { isNodeHidden } from "../Utils/isHidden.js";
 export class HiddenNodeParser implements SubNodeParser {
     public constructor(protected typeChecker: Checker) {}
 
-    public supportsNode(node: ts.KeywordTypeNode): boolean {
+    public supportsNode(node: KeywordTypeNode): boolean {
         return isNodeHidden(node);
     }
 
-    public createType(_node: ts.KeywordTypeNode, _context: Context): BaseType {
+    public createType(_node: KeywordTypeNode, _context: Context): BaseType {
         return new HiddenType();
     }
 }

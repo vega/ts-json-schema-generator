@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type CanHaveModifiers } from "typescript/ast";
 
 /**
  * Checks if given node has the given modifier.
@@ -7,7 +7,7 @@ import * as ts from "typescript/ast";
  * @param modifier - The modifier to look for.
  * @return True if node has the modifier, false if not.
  */
-export function hasModifier(node: ts.CanHaveModifiers, modifier: ts.SyntaxKind): boolean {
+export function hasModifier(node: CanHaveModifiers, modifier: SyntaxKind): boolean {
     const nodeModifiers = node.modifiers;
     if (!nodeModifiers) {
         return false;
@@ -22,8 +22,8 @@ export function hasModifier(node: ts.CanHaveModifiers, modifier: ts.SyntaxKind):
  * @param node - The node to check.
  * @return True if node is public, false if not.
  */
-export function isPublic(node: ts.CanHaveModifiers): boolean {
-    return !(hasModifier(node, ts.SyntaxKind.PrivateKeyword) || hasModifier(node, ts.SyntaxKind.ProtectedKeyword));
+export function isPublic(node: CanHaveModifiers): boolean {
+    return !(hasModifier(node, SyntaxKind.PrivateKeyword) || hasModifier(node, SyntaxKind.ProtectedKeyword));
 }
 
 /**
@@ -32,6 +32,6 @@ export function isPublic(node: ts.CanHaveModifiers): boolean {
  * @param node - The node to check.
  * @return True if node is static, false if not.
  */
-export function isStatic(node: ts.CanHaveModifiers): boolean {
-    return hasModifier(node, ts.SyntaxKind.StaticKeyword);
+export function isStatic(node: CanHaveModifiers): boolean {
+    return hasModifier(node, SyntaxKind.StaticKeyword);
 }

@@ -1,6 +1,6 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import { hasJsDocTag } from "./hasJsDocTag.js";
 
-export function isNodeHidden(node: ts.Node): boolean {
+export function isNodeHidden(node: Node): boolean {
     return hasJsDocTag(node, "hidden");
 }

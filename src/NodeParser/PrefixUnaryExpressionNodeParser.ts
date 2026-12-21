@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type PrefixUnaryExpression } from "typescript/ast";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -8,25 +8,25 @@ import { LiteralType } from "../Type/LiteralType.js";
 export class PrefixUnaryExpressionNodeParser implements SubNodeParser {
     public constructor(protected childNodeParser: NodeParser) {}
 
-    public supportsNode(node: ts.PrefixUnaryExpression): boolean {
-        return node.kind === ts.SyntaxKind.PrefixUnaryExpression;
+    public supportsNode(node: PrefixUnaryExpression): boolean {
+        return node.kind === SyntaxKind.PrefixUnaryExpression;
     }
 
-    public createType(node: ts.PrefixUnaryExpression, context: Context): BaseType {
+    public createType(node: PrefixUnaryExpression, context: Context): BaseType {
         const operand = this.childNodeParser.createType(node.operand, context);
 
         if (operand instanceof LiteralType) {
             switch (node.operator) {
-                case ts.SyntaxKind.PlusToken:
+                case SyntaxKind.PlusToken:
                     return new LiteralType(+operand.getValue());
-                case ts.SyntaxKind.MinusToken:
+                case SyntaxKind.MinusToken:
                     return new LiteralType(-Number(operand.getValue()));
-                case ts.SyntaxKind.TildeToken:
+                case SyntaxKind.TildeToken:
                     return new LiteralType(~operand.getValue());
-                case ts.SyntaxKind.ExclamationToken:
+                case SyntaxKind.ExclamationToken:
                     return new LiteralType(!operand.getValue());
-                case ts.SyntaxKind.PlusPlusToken:
-                case ts.SyntaxKind.MinusMinusToken:
+                case SyntaxKind.PlusPlusToken:
+                case SyntaxKind.MinusMinusToken:
                     break;
             }
 

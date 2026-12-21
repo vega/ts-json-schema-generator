@@ -1,4 +1,15 @@
-import * as ts from "typescript/ast";
+import {
+    isComputedPropertyName,
+    isIndexSignatureDeclaration,
+    isMethodSignatureDeclaration,
+    isPropertySignatureDeclaration,
+    SyntaxKind,
+    type MethodSignatureDeclaration,
+    type Node,
+    type PropertyName,
+    type PropertySignatureDeclaration,
+    type TypeLiteralNode,
+} from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -25,10 +36,10 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         protected readonly additionalProperties: boolean,
     ) {}
 
-    public supportsNode(node: ts.TypeLiteralNode): boolean {
-        return node.kind === ts.SyntaxKind.TypeLiteral;
+    public supportsNode(node: TypeLiteralNode): boolean {
+        return node.kind === SyntaxKind.TypeLiteral;
     }
-    public createType(node: ts.TypeLiteralNode, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: TypeLiteralNode, context: Context, reference?: ReferenceType): BaseType {
         const id = this.getTypeId(node, context);
         if (reference) {
             reference.setId(id);
@@ -61,17 +72,13 @@ export class TypeLiteralNodeParser implements SubNodeParser {
     /**
      * @param key - Creates only the property with this name, which works while the node is still being created.
      */
-    protected getProperties(
-        node: ts.TypeLiteralNode,
-        context: Context,
-        key?: LiteralType,
-    ): ObjectProperty[] | undefined {
+    protected getProperties(node: TypeLiteralNode, context: Context, key?: LiteralType): ObjectProperty[] | undefined {
         let hasRequiredNever = false;
 
         const properties = node.members
             .filter(
-                (element): element is ts.PropertySignatureDeclaration | ts.MethodSignatureDeclaration =>
-                    ts.isPropertySignatureDeclaration(element) || ts.isMethodSignatureDeclaration(element),
+                (element): element is PropertySignatureDeclaration | MethodSignatureDeclaration =>
+                    isPropertySignatureDeclaration(element) || isMethodSignatureDeclaration(element),
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
             .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
@@ -81,7 +88,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
                     new ObjectProperty(
                         this.getPropertyName(propertyNode.name),
                         this.childNodeParser.createType(propertyNode.type!, context),
-                        propertyNode.postfixToken?.kind !== ts.SyntaxKind.QuestionToken,
+                        propertyNode.postfixToken?.kind !== SyntaxKind.QuestionToken,
                     ),
             )
             .filter((prop) => {
@@ -99,8 +106,8 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         return properties;
     }
 
-    protected getAdditionalProperties(node: ts.TypeLiteralNode, context: Context): BaseType | boolean {
-        const indexSignature = node.members.find(ts.isIndexSignatureDeclaration);
+    protected getAdditionalProperties(node: TypeLiteralNode, context: Context): BaseType | boolean {
+        const indexSignature = node.members.find(isIndexSignatureDeclaration);
         if (!indexSignature) {
             return this.additionalProperties;
         }
@@ -113,12 +120,8 @@ export class TypeLiteralNodeParser implements SubNodeParser {
      * string type alias) become a `propertyNames` keyword on the object schema,
      * mirroring how annotated mapped type keys are handled.
      */
-    protected withPropertyNamesAnnotation(
-        node: ts.TypeLiteralNode,
-        context: Context,
-        objectType: ObjectType,
-    ): BaseType {
-        const indexSignature = node.members.find(ts.isIndexSignatureDeclaration);
+    protected withPropertyNamesAnnotation(node: TypeLiteralNode, context: Context, objectType: ObjectType): BaseType {
+        const indexSignature = node.members.find(isIndexSignatureDeclaration);
         const keyType = indexSignature?.parameters[0]?.type;
 
         if (keyType) {
@@ -138,12 +141,12 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         return objectType;
     }
 
-    protected getTypeId(node: ts.Node, context: Context): string {
+    protected getTypeId(node: Node, context: Context): string {
         return `structure-${getKey(node, context)}`;
     }
 
-    protected getPropertyName(propertyName: ts.PropertyName): string {
-        if (propertyName.kind === ts.SyntaxKind.ComputedPropertyName) {
+    protected getPropertyName(propertyName: PropertyName): string {
+        if (propertyName.kind === SyntaxKind.ComputedPropertyName) {
             const symbol = getSymbolAtLocation(this.typeChecker, propertyName);
 
             if (symbol) {
@@ -157,7 +160,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             // When propertyName was programmatically created, it doesn't have a source file.
             // Then, getText() will throw an error. But, for programmatically created nodes,
             // `text` is available.
-            if (ts.isComputedPropertyName(propertyName)) {
+            if (isComputedPropertyName(propertyName)) {
                 // Not reached: the symbol lookup above already throws for a programmatically created node.
                 throw error;
             }

@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { isTypeAliasDeclaration, SyntaxKind, type Node } from "typescript/ast";
 import type { Program } from "typescript/sync";
 import type { AnnotationsReader } from "../AnnotationsReader.js";
 import { ExtendedAnnotationsReader } from "../AnnotationsReader/ExtendedAnnotationsReader.js";
@@ -22,7 +22,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
         protected program?: Program,
     ) {}
 
-    protected isDefaultLibraryFile(node: ts.Node): boolean {
+    protected isDefaultLibraryFile(node: Node): boolean {
         const sourceFile = node.getSourceFile();
 
         // Only declaration files can be part of the default library, so other files do not need a request.
@@ -37,11 +37,11 @@ export class AnnotatedNodeParser implements SubNodeParser {
         return /[/\\]typescript(-[^/\\]+)?[/\\]lib[/\\]lib\.[^/\\]+\.d\.ts$/i.test(sourceFile.fileName);
     }
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         return this.childNodeParser.supportsNode(node);
     }
 
-    public createType(node: ts.Node, context: Context, reference?: ReferenceType): BaseType {
+    public createType(node: Node, context: Context, reference?: ReferenceType): BaseType {
         const annotatedNode = this.getAnnotatedNode(node);
         let annotations = this.annotationsReader.getAnnotations(annotatedNode);
         const nullable = this.getNullable(annotatedNode);
@@ -59,7 +59,7 @@ export class AnnotatedNodeParser implements SubNodeParser {
             let specialCase = false;
 
             // Special case for Exclude<T, U>: use the annotation of T.
-            if (ts.isTypeAliasDeclaration(node) && node.name.text === "Exclude") {
+            if (isTypeAliasDeclaration(node) && node.name.text === "Exclude") {
                 let t = context.getArgument("T");
 
                 // Handle optional properties.
@@ -85,22 +85,22 @@ export class AnnotatedNodeParser implements SubNodeParser {
         return !annotations && !nullable ? baseType : new AnnotatedType(baseType, annotations || {}, nullable);
     }
 
-    protected getNullable(annotatedNode: ts.Node) {
+    protected getNullable(annotatedNode: Node) {
         return this.annotationsReader instanceof ExtendedAnnotationsReader
             ? this.annotationsReader.isNullable(annotatedNode)
             : false;
     }
 
-    protected getAnnotatedNode(node: ts.Node): ts.Node {
+    protected getAnnotatedNode(node: Node): Node {
         if (!node.parent) {
             return node;
-        } else if (node.parent.kind === ts.SyntaxKind.PropertySignature) {
+        } else if (node.parent.kind === SyntaxKind.PropertySignature) {
             return node.parent;
-        } else if (node.parent.kind === ts.SyntaxKind.PropertyDeclaration) {
+        } else if (node.parent.kind === SyntaxKind.PropertyDeclaration) {
             return node.parent;
-        } else if (node.parent.kind === ts.SyntaxKind.IndexSignature) {
+        } else if (node.parent.kind === SyntaxKind.IndexSignature) {
             return node.parent;
-        } else if (node.parent.kind === ts.SyntaxKind.Parameter) {
+        } else if (node.parent.kind === SyntaxKind.Parameter) {
             return node.parent;
         } else {
             return node;

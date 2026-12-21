@@ -1,4 +1,20 @@
-import * as ts from "typescript/ast";
+import {
+    isArrowFunction,
+    isFunctionDeclaration,
+    isFunctionExpression,
+    isFunctionTypeNode,
+    isTypePredicateNode,
+    isVariableDeclaration,
+    SyntaxKind,
+    type ArrowFunction,
+    type ConstructorTypeNode,
+    type FunctionDeclaration,
+    type FunctionExpression,
+    type FunctionTypeNode,
+    type MethodDeclaration,
+    type MethodSignatureDeclaration,
+    type Node,
+} from "typescript/ast";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { FunctionType } from "../Type/FunctionType.js";
@@ -18,17 +34,17 @@ export class FunctionNodeParser implements SubNodeParser {
         protected functions: FunctionOptions,
     ) {}
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         return (
-            node.kind === ts.SyntaxKind.FunctionType ||
-            node.kind === ts.SyntaxKind.FunctionExpression ||
-            node.kind === ts.SyntaxKind.ArrowFunction ||
-            node.kind === ts.SyntaxKind.FunctionDeclaration
+            node.kind === SyntaxKind.FunctionType ||
+            node.kind === SyntaxKind.FunctionExpression ||
+            node.kind === SyntaxKind.ArrowFunction ||
+            node.kind === SyntaxKind.FunctionDeclaration
         );
     }
 
     public createType(
-        node: ts.FunctionTypeNode | ts.FunctionExpression | ts.FunctionDeclaration | ts.ArrowFunction,
+        node: FunctionTypeNode | FunctionExpression | FunctionDeclaration | ArrowFunction,
         context: Context,
     ): BaseType {
         if (this.functions === "hide") {
@@ -47,13 +63,13 @@ export class FunctionNodeParser implements SubNodeParser {
 export function getNamedArguments(
     childNodeParser: NodeParser,
     node:
-        | ts.FunctionTypeNode
-        | ts.FunctionExpression
-        | ts.FunctionDeclaration
-        | ts.ArrowFunction
-        | ts.ConstructorTypeNode
-        | ts.MethodSignatureDeclaration
-        | ts.MethodDeclaration,
+        | FunctionTypeNode
+        | FunctionExpression
+        | FunctionDeclaration
+        | ArrowFunction
+        | ConstructorTypeNode
+        | MethodSignatureDeclaration
+        | MethodDeclaration,
     context: Context,
 ) {
     if (node.parameters.length === 0) {
@@ -88,13 +104,13 @@ export function getNamedArguments(
 export function getReturnType(
     childNodeParser: NodeParser,
     node:
-        | ts.FunctionTypeNode
-        | ts.FunctionExpression
-        | ts.FunctionDeclaration
-        | ts.ArrowFunction
-        | ts.ConstructorTypeNode
-        | ts.MethodSignatureDeclaration
-        | ts.MethodDeclaration,
+        | FunctionTypeNode
+        | FunctionExpression
+        | FunctionDeclaration
+        | ArrowFunction
+        | ConstructorTypeNode
+        | MethodSignatureDeclaration
+        | MethodDeclaration,
     context: Context,
 ): BaseType | undefined {
     if (!node.type) {
@@ -103,27 +119,22 @@ export function getReturnType(
     // Type predicates (`value is T` / `asserts value is T` / `asserts value`)
     // are compile-time-only constructs. At runtime, type guards return boolean
     // and assertion functions return void.
-    if (ts.isTypePredicateNode(node.type)) {
+    if (isTypePredicateNode(node.type)) {
         return node.type.assertsModifier ? new VoidType() : new BooleanType();
     }
     return childNodeParser.createType(node.type, context);
 }
 
 export function getTypeName(
-    node:
-        | ts.FunctionTypeNode
-        | ts.FunctionExpression
-        | ts.FunctionDeclaration
-        | ts.ArrowFunction
-        | ts.ConstructorTypeNode,
+    node: FunctionTypeNode | FunctionExpression | FunctionDeclaration | ArrowFunction | ConstructorTypeNode,
 ): string | undefined {
-    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionTypeNode(node)) {
+    if (isArrowFunction(node) || isFunctionExpression(node) || isFunctionTypeNode(node)) {
         const parent = node.parent;
-        if (ts.isVariableDeclaration(parent)) {
+        if (isVariableDeclaration(parent)) {
             return parent.name.getText();
         }
     }
-    if (ts.isFunctionDeclaration(node)) {
+    if (isFunctionDeclaration(node)) {
         return node.name?.getText();
     }
     return undefined;

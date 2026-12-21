@@ -1,5 +1,5 @@
 import path from "node:path";
-import * as ts from "typescript/ast";
+import { isFunctionDeclaration } from "typescript/ast";
 import { createParser, createProgram, createTypeParser } from "../../../factory";
 import { Context } from "../../../src/NodeParser.js";
 import { ObjectType } from "../../../src/Type/ObjectType.js";
@@ -19,7 +19,7 @@ describe("multiple sourceless types shouldn't conflict", () => {
         // Finds the Typescript function declaration node
         const source = program.getSourceFile(SOURCE);
         const fn = source!.statements[2];
-        assert.ok(ts.isFunctionDeclaration(fn));
+        assert.ok(isFunctionDeclaration(fn));
 
         // Infers the function return type. There is no node for this type.
         const signature = typeChecker.getSignatureFromDeclaration(fn);

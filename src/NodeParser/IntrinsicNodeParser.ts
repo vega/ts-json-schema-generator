@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { isTypeAliasDeclaration, SyntaxKind, type KeywordTypeNode } from "typescript/ast";
 import { LogicError } from "../Error/Errors.js";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -15,10 +15,10 @@ export const intrinsicMethods: Record<string, ((v: string) => string) | undefine
 };
 
 export class IntrinsicNodeParser implements SubNodeParser {
-    public supportsNode(node: ts.KeywordTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.IntrinsicKeyword;
+    public supportsNode(node: KeywordTypeNode): boolean {
+        return node.kind === SyntaxKind.IntrinsicKeyword;
     }
-    public createType(node: ts.KeywordTypeNode, context: Context): BaseType {
+    public createType(node: KeywordTypeNode, context: Context): BaseType {
         const methodName = getParentName(node);
         const method = intrinsicMethods[methodName];
 
@@ -36,10 +36,10 @@ export class IntrinsicNodeParser implements SubNodeParser {
     }
 }
 
-function getParentName(node: ts.KeywordTypeNode): string {
+function getParentName(node: KeywordTypeNode): string {
     const parent = node.parent;
 
-    if (!ts.isTypeAliasDeclaration(parent)) {
+    if (!isTypeAliasDeclaration(parent)) {
         throw new LogicError(node, "Only intrinsics part of a TypeAliasDeclaration are supported.");
     }
 

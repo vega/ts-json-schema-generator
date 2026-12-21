@@ -1,4 +1,18 @@
-import * as ts from "typescript/ast";
+import {
+    isClassDeclaration,
+    isClassExpression,
+    isExpressionWithTypeArguments,
+    isHeritageClause,
+    isInterfaceDeclaration,
+    isTypeAliasDeclaration,
+    isTypeReferenceNode,
+    type ClassDeclaration,
+    type HeritageClause,
+    type HeritageClauseElement,
+    type InterfaceDeclaration,
+    type Node,
+    type TypeAliasDeclaration,
+} from "typescript/ast";
 import type { Checker, Type } from "typescript/sync";
 import type { TypeParser } from "../TypeParser.js";
 import { ExpectationFailedError } from "../Error/Errors.js";
@@ -23,18 +37,18 @@ export class PromiseNodeParser implements SubNodeParser {
      * Checking for a promise takes several requests to the type checker, and the same nodes are checked for every
      * instantiation of a generic type.
      */
-    protected awaitedTypes = new WeakMap<ts.Node, Type | undefined>();
+    protected awaitedTypes = new WeakMap<Node, Type | undefined>();
 
-    public supportsNode(node: ts.Node): boolean {
+    public supportsNode(node: Node): boolean {
         if (
             // 261  interface PromiseInterface extends Promise<T>
-            !ts.isInterfaceDeclaration(node) &&
+            !isInterfaceDeclaration(node) &&
             // 260  class PromiseClass implements Promise<T>
-            !ts.isClassDeclaration(node) &&
+            !isClassDeclaration(node) &&
             // 230  Promise<T>
             !isHeritageClauseElement(node) &&
             // 262  type PromiseAlias = Promise<T>;
-            !ts.isTypeAliasDeclaration(node)
+            !isTypeAliasDeclaration(node)
         ) {
             return false;
         }
@@ -42,7 +56,7 @@ export class PromiseNodeParser implements SubNodeParser {
         return !!this.getAwaitedType(node);
     }
 
-    protected getAwaitedType(node: ts.Node): Type | undefined {
+    protected getAwaitedType(node: Node): Type | undefined {
         if (!this.awaitedTypes.has(node)) {
             this.awaitedTypes.set(node, this.readAwaitedType(node));
         }
@@ -50,7 +64,7 @@ export class PromiseNodeParser implements SubNodeParser {
         return this.awaitedTypes.get(node);
     }
 
-    protected readAwaitedType(node: ts.Node): Type | undefined {
+    protected readAwaitedType(node: Node): Type | undefined {
         const type = getTypeAtLocation(this.typeChecker, node);
 
         const awaitedType = this.typeChecker.getAwaitedType(type);
@@ -78,7 +92,7 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 
     public createType(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
+        node: InterfaceDeclaration | ClassDeclaration | HeritageClauseElement | TypeAliasDeclaration,
         context: Context,
     ): BaseType {
         const awaitedType = this.getAwaitedType(node);
@@ -101,16 +115,14 @@ export class PromiseNodeParser implements SubNodeParser {
         return new DefinitionType(name, new AliasType(`promise-${getKey(node, context)}`, baseNode));
     }
 
-    private getNodeName(
-        node: ts.InterfaceDeclaration | ts.ClassDeclaration | ts.HeritageClauseElement | ts.TypeAliasDeclaration,
-    ) {
+    private getNodeName(node: InterfaceDeclaration | ClassDeclaration | HeritageClauseElement | TypeAliasDeclaration) {
         const declaration = isHeritageClauseElement(node) ? node.parent.parent : node;
 
         if (
-            ts.isInterfaceDeclaration(declaration) ||
-            ts.isClassDeclaration(declaration) ||
-            ts.isClassExpression(declaration) ||
-            ts.isTypeAliasDeclaration(declaration)
+            isInterfaceDeclaration(declaration) ||
+            isClassDeclaration(declaration) ||
+            isClassExpression(declaration) ||
+            isTypeAliasDeclaration(declaration)
         ) {
             return declaration.name?.getText();
         }
@@ -119,10 +131,10 @@ export class PromiseNodeParser implements SubNodeParser {
     }
 }
 
-function isHeritageClauseElement(node: ts.Node): node is ts.HeritageClauseElement & { parent: ts.HeritageClause } {
+function isHeritageClauseElement(node: Node): node is HeritageClauseElement & { parent: HeritageClause } {
     return (
-        (ts.isExpressionWithTypeArguments(node) || ts.isTypeReferenceNode(node)) &&
+        (isExpressionWithTypeArguments(node) || isTypeReferenceNode(node)) &&
         !!node.parent &&
-        ts.isHeritageClause(node.parent)
+        isHeritageClause(node.parent)
     );
 }

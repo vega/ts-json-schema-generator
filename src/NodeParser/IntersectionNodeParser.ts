@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type IntersectionTypeNode } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -21,11 +21,11 @@ export class IntersectionNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.IntersectionTypeNode): boolean {
-        return node.kind === ts.SyntaxKind.IntersectionType;
+    public supportsNode(node: IntersectionTypeNode): boolean {
+        return node.kind === SyntaxKind.IntersectionType;
     }
 
-    public createType(node: ts.IntersectionTypeNode, context: Context): BaseType {
+    public createType(node: IntersectionTypeNode, context: Context): BaseType {
         return createIntersectionType(node.types.map((subnode) => this.childNodeParser.createType(subnode, context)));
     }
 }

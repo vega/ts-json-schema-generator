@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type TypeReferenceNode } from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import { Context, type NodeParser } from "../NodeParser.js";
@@ -15,11 +15,11 @@ export class TypeReferenceNodeParser implements SubNodeParser {
         protected childNodeParser: NodeParser,
     ) {}
 
-    public supportsNode(node: ts.TypeReferenceNode): boolean {
-        return node.kind === ts.SyntaxKind.TypeReference;
+    public supportsNode(node: TypeReferenceNode): boolean {
+        return node.kind === SyntaxKind.TypeReference;
     }
 
-    public createType(node: ts.TypeReferenceNode, context: Context): BaseType {
+    public createType(node: TypeReferenceNode, context: Context): BaseType {
         const typeSymbol = getSymbolAtLocation(this.typeChecker, node.typeName);
 
         if (!typeSymbol) {
@@ -53,7 +53,7 @@ export class TypeReferenceNodeParser implements SubNodeParser {
         return type;
     }
 
-    protected createSubContext(node: ts.TypeReferenceNode, parentContext: Context): Context {
+    protected createSubContext(node: TypeReferenceNode, parentContext: Context): Context {
         const subContext = new Context(node);
 
         if (node.typeArguments?.length) {

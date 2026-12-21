@@ -1,5 +1,13 @@
 import type { NodeParser } from "../NodeParser.js";
-import * as ts from "typescript/ast";
+import {
+    isPropertyAssignment,
+    isShorthandPropertyAssignment,
+    isSpreadAssignment,
+    SyntaxKind,
+    type ObjectLiteralElementLike,
+    type ObjectLiteralExpression,
+    type SpreadAssignment,
+} from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -17,16 +25,16 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
         protected typeParser: TypeParser,
     ) {}
 
-    public supportsNode(node: ts.ObjectLiteralExpression): boolean {
-        return node.kind === ts.SyntaxKind.ObjectLiteralExpression;
+    public supportsNode(node: ObjectLiteralExpression): boolean {
+        return node.kind === SyntaxKind.ObjectLiteralExpression;
     }
 
-    public createType(node: ts.ObjectLiteralExpression, context: Context): BaseType {
-        const spreadAssignments: ts.SpreadAssignment[] = [];
-        const properties: ts.ObjectLiteralElementLike[] = [];
+    public createType(node: ObjectLiteralExpression, context: Context): BaseType {
+        const spreadAssignments: SpreadAssignment[] = [];
+        const properties: ObjectLiteralElementLike[] = [];
 
         for (const prop of node.properties) {
-            if (ts.isSpreadAssignment(prop)) {
+            if (isSpreadAssignment(prop)) {
                 spreadAssignments.push(prop);
             } else {
                 properties.push(prop);
@@ -49,10 +57,10 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
         return new IntersectionType(types);
     }
 
-    private parseProperties(properties: ts.ObjectLiteralElementLike[], context: Context): ObjectProperty[] {
+    private parseProperties(properties: ObjectLiteralElementLike[], context: Context): ObjectProperty[] {
         return properties.flatMap((t): ObjectProperty[] | ObjectProperty => {
             // parsed previously
-            if (ts.isSpreadAssignment(t)) {
+            if (isSpreadAssignment(t)) {
                 return [];
             }
 
@@ -62,15 +70,15 @@ export class ObjectLiteralExpressionNodeParser implements SubNodeParser {
 
             let type: BaseType;
 
-            if (ts.isShorthandPropertyAssignment(t)) {
+            if (isShorthandPropertyAssignment(t)) {
                 type = this.typeParser.createType(this.checker.getTypeAtLocation(t), t, context);
-            } else if (ts.isPropertyAssignment(t)) {
+            } else if (isPropertyAssignment(t)) {
                 type = this.childNodeParser.createType(t.initializer, context);
             } else {
                 type = this.childNodeParser.createType(t, context);
             }
 
-            return new ObjectProperty(t.name.getText(), type, t.postfixToken?.kind !== ts.SyntaxKind.QuestionToken);
+            return new ObjectProperty(t.name.getText(), type, t.postfixToken?.kind !== SyntaxKind.QuestionToken);
         });
     }
 }

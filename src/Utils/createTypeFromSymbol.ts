@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type Declaration, type Node } from "typescript/ast";
 import type { Symbol as TsSymbol } from "typescript/sync";
 import { Context, type NodeParser } from "../NodeParser.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
@@ -9,11 +9,11 @@ import { StringType } from "../Type/StringType.js";
 import { getDeclarations } from "./symbolDeclarations.js";
 
 const invalidTypes: Record<number, boolean> = {
-    [ts.SyntaxKind.ModuleDeclaration]: true,
-    [ts.SyntaxKind.VariableDeclaration]: true,
+    [SyntaxKind.ModuleDeclaration]: true,
+    [SyntaxKind.VariableDeclaration]: true,
 };
 
-export function getTypeDeclaration(symbol: TsSymbol): ts.Declaration | undefined {
+export function getTypeDeclaration(symbol: TsSymbol): Declaration | undefined {
     return getDeclarations(symbol).filter((declaration) => !invalidTypes[declaration.kind])[0];
 }
 
@@ -23,7 +23,7 @@ export function getTypeDeclaration(symbol: TsSymbol): ts.Declaration | undefined
 export function createTypeFromSymbol(
     childNodeParser: NodeParser,
     symbol: TsSymbol,
-    node: ts.Node,
+    node: Node,
     getArguments: () => BaseType[],
 ): BaseType | undefined {
     // Wraps promise type to avoid resolving to a empty Object type.

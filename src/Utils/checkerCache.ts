@@ -1,4 +1,11 @@
-import * as ts from "typescript/ast";
+import {
+    findAncestor,
+    isExpressionWithTypeArguments,
+    isInterfaceDeclaration,
+    isTypeAliasDeclaration,
+    isTypeReferenceNode,
+    type Node,
+} from "typescript/ast";
 import type { Checker, Symbol as TsSymbol, Type } from "typescript/sync";
 
 /**
@@ -6,8 +13,8 @@ import type { Checker, Symbol as TsSymbol, Type } from "typescript/sync";
  * up many times, for example once for every instantiation of a generic type, so the results are cached per checker.
  */
 interface CheckerCache {
-    symbolsAtLocation: WeakMap<ts.Node, TsSymbol | undefined>;
-    typesAtLocation: WeakMap<ts.Node, Type>;
+    symbolsAtLocation: WeakMap<Node, TsSymbol | undefined>;
+    typesAtLocation: WeakMap<Node, Type>;
     aliasedSymbols: WeakMap<TsSymbol, TsSymbol>;
     fullyQualifiedNames: WeakMap<TsSymbol, string>;
 }
@@ -30,13 +37,13 @@ function getCache(checker: Checker): CheckerCache {
     return cache;
 }
 
-function getReferencedTypeNames(declaration: ts.Node): ts.Node[] {
-    const names: ts.Node[] = [];
+function getReferencedTypeNames(declaration: Node): Node[] {
+    const names: Node[] = [];
 
-    const visit = (node: ts.Node): void => {
-        if (ts.isTypeReferenceNode(node)) {
+    const visit = (node: Node): void => {
+        if (isTypeReferenceNode(node)) {
             names.push(node.typeName);
-        } else if (ts.isExpressionWithTypeArguments(node)) {
+        } else if (isExpressionWithTypeArguments(node)) {
             names.push(node.expression);
         }
 
@@ -51,20 +58,20 @@ function getReferencedTypeNames(declaration: ts.Node): ts.Node[] {
  * Most lookups are for the names of type references. The types that a declaration refers to are usually all needed,
  * so the names of all type references of an interface or type alias are looked up with a single request.
  */
-export function getSymbolAtLocation(checker: Checker, node: ts.Node): TsSymbol | undefined {
+export function getSymbolAtLocation(checker: Checker, node: Node): TsSymbol | undefined {
     const { symbolsAtLocation } = getCache(checker);
 
     if (symbolsAtLocation.has(node)) {
         return symbolsAtLocation.get(node);
     }
 
-    const parent = node.parent as ts.Node | undefined;
+    const parent = node.parent as Node | undefined;
     let nodes = [node];
 
-    if (parent && (ts.isTypeReferenceNode(parent) || ts.isExpressionWithTypeArguments(parent))) {
-        const declaration = ts.findAncestor(
+    if (parent && (isTypeReferenceNode(parent) || isExpressionWithTypeArguments(parent))) {
+        const declaration = findAncestor(
             parent,
-            (ancestor) => ts.isInterfaceDeclaration(ancestor) || ts.isTypeAliasDeclaration(ancestor),
+            (ancestor) => isInterfaceDeclaration(ancestor) || isTypeAliasDeclaration(ancestor),
         );
 
         if (declaration) {
@@ -81,7 +88,7 @@ export function getSymbolAtLocation(checker: Checker, node: ts.Node): TsSymbol |
     return symbols[0];
 }
 
-export function getTypeAtLocation(checker: Checker, node: ts.Node): Type {
+export function getTypeAtLocation(checker: Checker, node: Node): Type {
     const { typesAtLocation } = getCache(checker);
     let type = typesAtLocation.get(node);
 

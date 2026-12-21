@@ -1,4 +1,4 @@
-import type * as ts from "typescript/ast";
+import type { Node } from "typescript/ast";
 import {
     DiagnosticCategory,
     flattenDiagnosticMessage,
@@ -12,7 +12,7 @@ export type PartialDiagnostic = Omit<Partial<Diagnostic>, "text" | "category"> &
     messageText: string;
 
     /** If we should populate `fileName`, `pos`, `end` and the source positions with this node information */
-    node?: ts.Node;
+    node?: Node;
 
     /** @default Error */
     category?: DiagnosticCategory;
@@ -47,7 +47,7 @@ export abstract class BaseError extends Error {
     }
 
     private static getNodeLocation(
-        node: ts.Node,
+        node: Node,
     ): Pick<Diagnostic, "fileName" | "pos" | "end" | "startPosition" | "endPosition" | "sourceLines"> | undefined {
         if (node.pos === -1) {
             return undefined;

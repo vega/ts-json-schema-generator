@@ -1,4 +1,4 @@
-import * as ts from "typescript/ast";
+import { SyntaxKind, type CallExpression } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
@@ -17,10 +17,10 @@ export class CallExpressionParser implements SubNodeParser {
         protected typeParser: TypeParser,
     ) {}
 
-    public supportsNode(node: ts.CallExpression): boolean {
-        return node.kind === ts.SyntaxKind.CallExpression;
+    public supportsNode(node: CallExpression): boolean {
+        return node.kind === SyntaxKind.CallExpression;
     }
-    public createType(node: ts.CallExpression, context: Context): BaseType {
+    public createType(node: CallExpression, context: Context): BaseType {
         const type = this.typeChecker.getTypeAtLocation(node);
 
         // FIXME: remove special case
@@ -50,7 +50,7 @@ export class CallExpressionParser implements SubNodeParser {
         return this.typeParser.createType(type, node, this.createSubContext(node, context));
     }
 
-    protected createSubContext(node: ts.CallExpression, parentContext: Context): Context {
+    protected createSubContext(node: CallExpression, parentContext: Context): Context {
         const subContext = new Context(node);
 
         for (const arg of node.arguments) {

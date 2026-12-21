@@ -1,14 +1,14 @@
 import type { JSONSchema7 } from "json-schema";
-import * as ts from "typescript/ast";
+import { SyntaxKind, type Node } from "typescript/ast";
 import type { BaseType } from "../Type/BaseType.js";
 import { BaseError, type PartialDiagnostic } from "./BaseError.js";
 
 export class UnknownNodeError extends BaseError {
-    constructor(readonly node: ts.Node) {
+    constructor(readonly node: Node) {
         super({
             code: 100,
             node,
-            messageText: `Unknown node of kind "${ts.SyntaxKind[node.kind]}"`,
+            messageText: `Unknown node of kind "${SyntaxKind[node.kind]}"`,
         });
     }
 }
@@ -46,7 +46,7 @@ export class MultipleDefinitionsError extends BaseError {
 
 export class LogicError extends BaseError {
     constructor(
-        readonly node: ts.Node,
+        readonly node: Node,
         messageText: string,
     ) {
         super({
@@ -60,7 +60,7 @@ export class LogicError extends BaseError {
 export class ExpectationFailedError extends BaseError {
     constructor(
         messageText: string,
-        readonly node?: ts.Node,
+        readonly node?: Node,
     ) {
         super({
             code: 105,
@@ -106,7 +106,7 @@ export class BuildError extends BaseError {
 export class UnhandledError extends BaseError {
     private constructor(
         messageText: string,
-        node?: ts.Node,
+        node?: Node,
         readonly cause?: unknown,
     ) {
         super({ code: 109, messageText, node });
@@ -115,7 +115,7 @@ export class UnhandledError extends BaseError {
     /**
      * Creates a new error with a cause and optional node information and ensures it is not wrapped in another UnhandledError
      */
-    static from(message: string, node?: ts.Node, cause?: unknown) {
+    static from(message: string, node?: Node, cause?: unknown) {
         // This might be called deeply inside the parser chain
         // this ensures it doesn't end up with error.cause.cause.cause...
         return cause instanceof BaseError ? cause : new UnhandledError(message, node, cause);
