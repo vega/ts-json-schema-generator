@@ -1,7 +1,8 @@
 import assert from "node:assert";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { it } from "node:test";
 import { transformSync } from "esbuild";
 import { rollup } from "rollup";
@@ -122,6 +123,35 @@ it("uses the project that a tsconfig.json refers to, like the one of create-vite
     // The type is imported through the `paths` of the project.
     assert.ok(result?.code.includes('"city"'), result?.code);
     assert.ok(result?.dependencies.includes(resolve(fixture, "references/tsconfig.app.json")));
+});
+
+it("remembers the schemas of a file until a file that their types come from changes", (t) => {
+    const directory = realpathSync.native(mkdtempSync(join(tmpdir(), "tsjsg-")));
+    t.after(() => rmSync(directory, { force: true, recursive: true }));
+
+    // A change is seen by the time of the file, and a file that is as new as the transform is not remembered.
+    function write(file: string, content: string, secondsAgo: number): void {
+        const time = new Date(Date.now() - secondsAgo * 1000);
+        writeFileSync(join(directory, file), content);
+        utimesSync(join(directory, file), time, time);
+    }
+
+    write("tsconfig.json", "{}", 60);
+    for (const file of ["main.ts", "types.ts", "address.ts"]) {
+        write(file, readFileSync(resolve(fixture, file), "utf8"), 60);
+    }
+
+    const fileName = join(directory, "main.ts");
+    const code = readFileSync(fileName, "utf8");
+    const first = transformMacros(code, fileName);
+
+    assert.ok(first && !first.code.includes('"zip"'), first?.code);
+    assert.strictEqual(transformMacros(code, fileName), first);
+
+    // main.ts imports types.ts, which imports address.ts.
+    write("address.ts", "export interface Address {\n    city: string;\n    zip: string;\n}\n", 30);
+
+    assert.ok(transformMacros(code, fileName)?.code.includes('"zip"'));
 });
 
 const rejected = {

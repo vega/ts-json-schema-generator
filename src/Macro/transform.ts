@@ -1,8 +1,9 @@
+import { statSync } from "node:fs";
 import { dirname, join, normalize, resolve } from "node:path";
 import normalizePath from "normalize-path";
 import stableStringify from "safe-stable-stringify";
 import * as ts from "typescript/ast";
-import { SymbolFlags, type API, type Checker } from "typescript/sync";
+import { SymbolFlags, type API, type Checker, type Program } from "typescript/sync";
 import { createFormatter } from "../../factory/formatter.js";
 import { createParser } from "../../factory/parser.js";
 import { createProgram, getDefaultApi } from "../../factory/program.js";
@@ -40,6 +41,72 @@ export interface MacroResult {
 interface TypeProblem {
     node: ts.Node;
     messageText: string;
+}
+
+interface RememberedResult {
+    code: string;
+    options: string;
+    result: MacroResult | undefined;
+    /** The time and the size of each dependency when the result was created. */
+    stamps: string[];
+}
+
+/**
+ * The results by file name. A bundler can transform a file again although nothing that its schemas come from has
+ * changed: Rolldown transforms every file on each build of its watch mode, and Vite once for each environment.
+ */
+const remembered = new Map<string, RememberedResult>();
+
+/**
+ * The compiler only keeps the files it has read while a program has them, so the program of a transform lives until
+ * the next transform has its own. That program reads the files that have changed, and not all of them.
+ */
+let previousProgram: Program | undefined;
+
+function createFileProgram(config: CompletedConfig, api: API): Program {
+    const program = createProgram(config, api);
+
+    try {
+        previousProgram?.dispose();
+    } catch {
+        // Its session is closed.
+    }
+
+    previousProgram = program;
+
+    return program;
+}
+
+function getStamp(fileName: string, before = Infinity): string | undefined {
+    const stats = statSync(fileName, { throwIfNoEntry: false });
+
+    return stats && stats.mtimeMs < before ? `${stats.mtimeMs}:${stats.size}` : undefined;
+}
+
+function getRemembered(code: string, fileName: string, options: string): RememberedResult | undefined {
+    const entry = remembered.get(fileName);
+
+    if (
+        entry?.code !== code ||
+        entry.options !== options ||
+        entry.result?.dependencies.some((dependency, index) => getStamp(dependency) !== entry.stamps[index])
+    ) {
+        return undefined;
+    }
+
+    return entry;
+}
+
+function remember(entry: Omit<RememberedResult, "stamps">, fileName: string, started: number): void {
+    // A dependency that changed after the transform started may have been read before the change, and its time would
+    // say that the result is up to date.
+    const stamps = (entry.result?.dependencies ?? []).map((dependency) => getStamp(dependency, started));
+
+    if (stamps.every((stamp) => stamp !== undefined)) {
+        remembered.set(fileName, { ...entry, stamps });
+    } else {
+        remembered.delete(fileName);
+    }
 }
 
 /**
@@ -248,8 +315,21 @@ export function transformMacros(code: string, fileName: string, options: MacroOp
         return undefined;
     }
 
+    fileName = resolve(fileName);
+
+    const optionsKey = JSON.stringify(options);
+    const entry = getRemembered(code, fileName, optionsKey);
+
+    if (entry) {
+        return entry.result;
+    }
+
     try {
-        return replaceMacros(code, fileName, options);
+        const started = Date.now();
+        const result = replaceMacros(code, fileName, options);
+        remember({ code, options: optionsKey, result }, fileName, started);
+
+        return result;
     } catch (error) {
         // A bundler and Node.js print the message of an error and not its diagnostic, which has the position.
         if (error instanceof BaseError && error.diagnostic.fileName && error.diagnostic.startPosition) {
@@ -265,8 +345,6 @@ function replaceMacros(code: string, fileName: string, options: MacroOptions): M
     // The session of the process, which is left open: starting the compiler takes longer than a transform, and it
     // ends with the process.
     const api = getDefaultApi();
-    fileName = resolve(fileName);
-
     const config: CompletedConfig = {
         ...DEFAULT_CONFIG,
         skipTypeCheck: true,
@@ -275,7 +353,7 @@ function replaceMacros(code: string, fileName: string, options: MacroOptions): M
         tsconfig: options.tsconfig ?? findProjectConfig(fileName, api),
         path: fileName,
     };
-    using program = createProgram(config, api);
+    const program = createFileProgram(config, api);
     // The name of the file as the compiler writes it.
     const rootFileName = normalizePath(fileName);
     const sourceFile = program.getSourceFile(rootFileName);
