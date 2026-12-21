@@ -121,7 +121,7 @@ export class PromiseNodeParser implements SubNodeParser {
             !this.typeChecker.isTypeAssignableTo(type, awaitedType) &&
             !this.typeChecker.isTypeAssignableTo(awaitedType, type);
 
-        return isPromise ? awaitedType : undefined;
+        return isPromise && !isDeferred(type, awaitedType) ? awaitedType : undefined;
     }
 
     public createType(
@@ -173,6 +173,25 @@ function isPromiseCandidate(node: Node): boolean {
         isHeritageClauseElement(node) ||
         // 262  type PromiseAlias = Promise<T>;
         isTypeAliasDeclaration(node)
+    );
+}
+
+/**
+ * The checker cannot await a generic type before it is instantiated, and answers with `Awaited<type>`, or with
+ * `Awaited<member>` for such members of a union. For some of them, like `T[("a" | "b") & keyof T]`, it cannot relate
+ * the answer to the type in either direction. Such a type is not known to be a promise, so its declaration is parsed as
+ * it is. Its awaited type would lose the type arguments, and `Awaited<type>` would parse the same declaration again
+ * without end.
+ */
+function isDeferred(type: Type, awaitedType: Type): boolean {
+    const awaitedMembers = awaitedType.isUnionType() ? awaitedType.getTypes() : [awaitedType];
+    let members: readonly Type[] | undefined;
+
+    return awaitedMembers.some((awaitedMember) =>
+        awaitedMember.getAliasTypeArguments().some((argument) => {
+            members ??= type.isUnionType() ? type.getTypes() : [type];
+            return members.includes(argument);
+        }),
     );
 }
 
