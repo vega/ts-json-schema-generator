@@ -3,13 +3,94 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "MyObject": {
-      "items": {
-        "type": [
-          "string",
-          "number"
-        ]
+      "additionalProperties": false,
+      "properties": {
+        "partialRestTuple": {
+          "additionalItems": {
+            "type": "number"
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 0,
+          "type": "array"
+        },
+        "partialTuple": {
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 0,
+          "type": "array"
+        },
+        "readonlyArray": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "readonlyTuple": {
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 1,
+          "type": "array"
+        },
+        "requiredTuple": {
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "withNumbers": {
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        },
+        "withNumbersInline": {
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        }
       },
-      "type": "array"
+      "required": [
+        "withNumbers",
+        "withNumbersInline",
+        "readonlyArray",
+        "partialTuple",
+        "requiredTuple",
+        "readonlyTuple",
+        "partialRestTuple"
+      ],
+      "type": "object"
     }
   }
 }

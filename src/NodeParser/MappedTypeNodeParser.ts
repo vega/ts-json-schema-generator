@@ -15,6 +15,8 @@ import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
+import { OptionalType } from "../Type/OptionalType.js";
+import { RestType } from "../Type/RestType.js";
 import { StringType } from "../Type/StringType.js";
 import { SymbolType } from "../Type/SymbolType.js";
 import { TupleType } from "../Type/TupleType.js";
@@ -49,6 +51,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         const distributedType = this.distributeOverUnion(node, context);
         if (distributedType) {
             return distributedType;
+        }
+
+        const arrayType = this.mapArray(node, context);
+        if (arrayType) {
+            return arrayType;
         }
 
         const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
@@ -152,6 +159,67 @@ export class MappedTypeNodeParser implements SubNodeParser {
                         ? this.createType(node, this.createMemberContext(context, parameterName, member))
                         : member,
                 ),
+        );
+    }
+
+    /**
+     * A homomorphic mapped type maps the elements of an array or a tuple, the same as in TypeScript:
+     * `Readonly<string[]>` is `readonly string[]` and `Partial<[string, number]>` is `[string?, number?]`. With an
+     * `as` clause, the result is an object.
+     */
+    protected mapArray(node: MappedTypeNode, context: Context): BaseType | undefined {
+        if (node.nameType) {
+            return undefined;
+        }
+
+        const parameterName = this.getHomomorphicParameterName(node, context);
+        if (parameterName === undefined) {
+            return undefined;
+        }
+
+        const argument = derefType(context.getArgument(parameterName));
+        if (argument instanceof ArrayType) {
+            return new ArrayType(this.mapItem(node, context));
+        } else if (argument instanceof TupleType) {
+            return this.mapTuple(node, parameterName, argument, context);
+        }
+
+        return undefined;
+    }
+
+    /**
+     * The type of the items of an array, which are mapped with the key `number`.
+     */
+    protected mapItem(node: MappedTypeNode, context: Context): BaseType {
+        return this.childNodeParser.createType(node.type!, this.createSubContext(node, new NumberType(), context));
+    }
+
+    /**
+     * The modifier of the mapped type decides which elements are optional, like for properties, so the elements are
+     * mapped without being optional.
+     */
+    protected mapTuple(node: MappedTypeNode, parameterName: string, tuple: TupleType, context: Context): TupleType {
+        const elements = tuple.getTypes();
+        const elementTypes = elements.map((element) => (element instanceof OptionalType ? element.getType() : element));
+        const tupleContext = this.createMemberContext(context, parameterName, new TupleType(elementTypes));
+
+        return new TupleType(
+            elements.map((element, index) => {
+                // A rest element has no index of its own. It is an array, whose items are mapped like in an array.
+                if (element instanceof RestType) {
+                    const restContext = this.createMemberContext(context, parameterName, element.getType());
+                    return new RestType(new ArrayType(this.mapItem(node, restContext)), element.getTitle());
+                }
+
+                const type = this.childNodeParser.createType(
+                    node.type!,
+                    this.createSubContext(node, new LiteralType(index), tupleContext),
+                );
+
+                return this.isMappedPropertyRequired(node, element instanceof OptionalType)
+                    ? type
+                    : new OptionalType(type);
+            }),
         );
     }
 
