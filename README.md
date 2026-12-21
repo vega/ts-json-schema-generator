@@ -7,7 +7,7 @@
 
 <p align="center">
     <a href="https://vega.github.io/ts-json-schema-generator/">
-        <img src="https://img.shields.io/badge/Try%20it%20out%20in%20our%20playground-blue?style=for-the-badge&logo=typescript&logoColor=white" alt="Try it out in our playground" height="40" />
+        <img src="https://img.shields.io/badge/Try%20it%20out%20in%20our%20playground-blue?style=for-the-badge&logo=typescript&logoColor=white" alt="Try it out in our playground" width="360" />
     </a>
 </p>
 
