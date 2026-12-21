@@ -11,4 +11,8 @@ export interface MyObject {
     resultLower: ResultLower;
     resultCapitalize: ResultCapitalize;
     resultUncapitalize: ResultUncapitalize;
+    resultNoInfer: NoInfer<Result>;
+    upperString: Uppercase<string>;
+    capitalizeTemplate: Capitalize<`on${string}`>;
+    capitalizeEmpty: Capitalize<"">;
 }

@@ -5,6 +5,13 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "capitalizeEmpty": {
+          "const": "",
+          "type": "string"
+        },
+        "capitalizeTemplate": {
+          "type": "string"
+        },
         "result": {
           "enum": [
             "ok",
@@ -32,6 +39,15 @@
           ],
           "type": "string"
         },
+        "resultNoInfer": {
+          "enum": [
+            "ok",
+            "fail",
+            "ABORT",
+            "Success"
+          ],
+          "type": "string"
+        },
         "resultUncapitalize": {
           "enum": [
             "ok",
@@ -49,6 +65,9 @@
             "SUCCESS"
           ],
           "type": "string"
+        },
+        "upperString": {
+          "type": "string"
         }
       },
       "required": [
@@ -56,7 +75,11 @@
         "resultUpper",
         "resultLower",
         "resultCapitalize",
-        "resultUncapitalize"
+        "resultUncapitalize",
+        "resultNoInfer",
+        "upperString",
+        "capitalizeTemplate",
+        "capitalizeEmpty"
       ],
       "type": "object"
     }
