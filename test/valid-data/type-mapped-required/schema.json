@@ -5,11 +5,11 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
-        "foo": {
-          "type": "number"
-        },
         "bar": {
           "type": "string"
+        },
+        "foo": {
+          "type": "number"
         }
       },
       "required": [
