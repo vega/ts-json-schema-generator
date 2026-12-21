@@ -9,6 +9,7 @@ import { rollup } from "rollup";
 import { build } from "vite";
 import { createGenerator } from "../../factory/generator.js";
 import jsonSchemaLoader from "../../src/Macro/loader.js";
+import { jsonSchema } from "../../src/Macro/macro.js";
 import { jsonSchemaPlugin } from "../../src/Macro/plugin.js";
 import { transformMacros } from "../../src/Macro/transform.js";
 import type { Schema } from "../../src/Schema/Schema.js";
@@ -193,20 +194,32 @@ it("remembers the schemas of a file until a file that their types come from chan
     assert.ok(transformMacros(code, fileName)?.code.includes('"zip"'));
 });
 
-const rejected = {
-    // A type that is declared in a generic function and uses its type parameter.
-    "generic.ts": /depends on a type parameter/,
-    "missing.ts": /module of this type was not found/,
+const rejected: Record<string, [reason: string, message: RegExp]> = {
+    "generic.ts": [
+        "a type that uses a type parameter, whose schema would accept everything",
+        /depends on a type parameter/,
+    ],
+    "missing.ts": ["a type of a module that was not found, whose schema would accept everything", /was not found/],
+    "passed.ts": [
+        "jsonSchema that is passed on, whose calls would only fail when the code runs",
+        /cannot be passed on/,
+    ],
+    "arguments.ts": ["a call without a type argument", /takes one type argument/],
+    "short.ts": ["a call that is shorter than its replacement, which would move the code after it", /too short/],
 };
 
-for (const [file, message] of Object.entries(rejected)) {
-    it(`rejects the type of ${file}, whose schema would accept everything`, () => {
+for (const [file, [reason, message]] of Object.entries(rejected)) {
+    it(`rejects ${reason}`, () => {
         assert.throws(() => transformFixture(file), message);
     });
 }
 
-it("rejects jsonSchema that is passed on, whose calls would only fail when the code runs", () => {
-    assert.throws(() => transformFixture("passed.ts"), /cannot be passed on/);
+it("leaves a file that only uses the types of the macro as it is", () => {
+    assert.strictEqual(transformFixture("types-only.ts"), undefined);
+});
+
+it("throws from a call that was not replaced, instead of giving a validator no schema", () => {
+    assert.throws(() => jsonSchema<string>(), /was not replaced with a schema/);
 });
 
 it("rejects code that another plugin has changed, whose positions are not the ones of the file", () => {
