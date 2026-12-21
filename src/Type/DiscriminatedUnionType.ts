@@ -5,6 +5,8 @@ import type { UnionType } from "./UnionType.js";
  * A union together with the property that its `@discriminator` tag names.
  */
 export class DiscriminatedUnionType extends BaseType {
+    private id: string | undefined;
+
     public constructor(
         private union: UnionType,
         private discriminator: string,
@@ -13,7 +15,7 @@ export class DiscriminatedUnionType extends BaseType {
     }
 
     public getId(): string {
-        return `discriminator-${this.discriminator}-${this.union.getId()}`;
+        return (this.id ??= `discriminator-${this.discriminator}-${this.union.getId()}`);
     }
 
     public getName(): string {

@@ -1,6 +1,8 @@
 import { BaseType } from "./BaseType.js";
 
 export class DefinitionType extends BaseType {
+    private id: string | undefined;
+
     public constructor(
         private name: string | undefined,
         private type: BaseType,
@@ -9,7 +11,7 @@ export class DefinitionType extends BaseType {
     }
 
     public getId(): string {
-        return `def-${this.type.getId()}`;
+        return (this.id ??= `def-${this.type.getId()}`);
     }
 
     public getName(): string {

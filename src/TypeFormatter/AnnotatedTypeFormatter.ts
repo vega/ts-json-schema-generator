@@ -15,11 +15,12 @@ export function makeNullable(def: Definition): Definition {
     // A sibling `type: "object"` rejects `null` whatever the union lists, so that definition is wrapped instead.
     const union = def.type === "object" ? undefined : def.oneOf || def.anyOf;
     if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
-        union.push({ type: "null" });
+        // The arrays can belong to the annotations or to the definition of the child, so new ones are built.
+        def[def.oneOf ? "oneOf" : "anyOf"] = [...union, { type: "null" }];
     } else if (def.type && def.type !== "object") {
         if (Array.isArray(def.type)) {
             if (def.type.indexOf("null") === -1) {
-                def.type.push("null");
+                def.type = [...def.type, "null"];
             }
         } else if (def.type !== "null") {
             def.type = [def.type, "null"];
@@ -27,7 +28,7 @@ export function makeNullable(def: Definition): Definition {
 
         // enums need null as an option
         if (def.enum && def.enum.indexOf(null) === -1) {
-            def.enum.push(null);
+            def.enum = [...def.enum, null];
         }
     } else {
         if (def.anyOf) {

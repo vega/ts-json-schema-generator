@@ -5,6 +5,8 @@ import { hash } from "../Utils/nodeKey.js";
 export type Annotations = Record<string, unknown>;
 
 export class AnnotatedType extends BaseType {
+    private id: string | undefined;
+
     public constructor(
         private type: BaseType,
         private annotations: Annotations,
@@ -14,7 +16,7 @@ export class AnnotatedType extends BaseType {
     }
 
     public getId(): string {
-        return this.type.getId() + hash([this.isNullable(), this.annotations]);
+        return (this.id ??= this.type.getId() + hash([this.isNullable(), this.annotations]));
     }
 
     public getType(): BaseType {

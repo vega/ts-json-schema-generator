@@ -3,7 +3,7 @@ import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import { BaseType } from "../Type/BaseType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
-import { LiteralType } from "../Type/LiteralType.js";
+import { LiteralType, type LiteralValue } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
@@ -64,6 +64,34 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     }
 
     return [];
+}
+
+/**
+ * Returns whether `getTypeKeys(type)` has a key with the given value, without creating the keys.
+ */
+export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
+    type = derefType(type);
+
+    if (type instanceof IntersectionType) {
+        return type.getTypes().some((subType) => hasTypeKey(subType, value));
+    }
+
+    if (type instanceof UnionType) {
+        const types = type.getTypes();
+        return types.length > 0 && types.every((subType) => hasTypeKey(subType, value));
+    }
+
+    if (type instanceof TupleType) {
+        return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < type.getTypes().length;
+    }
+    if (type instanceof ObjectType) {
+        return (
+            type.getProperties().some((property) => property.getName() === value) ||
+            type.getBaseTypes().some((parentType) => hasTypeKey(parentType, value))
+        );
+    }
+
+    return false;
 }
 
 export function getTypeByKey(type: BaseType, index: LiteralType | StringType | NumberType): BaseType | undefined {

@@ -25,7 +25,7 @@ import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
-import { getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
+import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
 import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
 import type { TypeParser } from "../TypeParser.js";
 
@@ -93,7 +93,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
             return undefined;
         }
 
-        if (getTypeKeys(objectType).some((key) => key.getValue() === indexType.getValue())) {
+        if (hasTypeKey(objectType, indexType.getValue())) {
             return undefined;
         }
 

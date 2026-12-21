@@ -23,6 +23,7 @@ import { InferType } from "../Type/InferType.js";
 import { RestType } from "../Type/RestType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { FunctionType } from "../Type/FunctionType.js";
+import { ReferenceType } from "../Type/ReferenceType.js";
 
 /**
  * Returns the combined types from the given intersection. Currently only object types are combined. Maybe more
@@ -57,7 +58,7 @@ function combineIntersectingTypes(intersection: IntersectionType): BaseType[] {
  * @return All object properties of the type. Empty if none.
  */
 function getObjectProperties(type: BaseType): ObjectProperty[] {
-    type = derefType(type);
+    type = deref(type);
     const properties = [];
     if (type instanceof ObjectType) {
         properties.push(...type.getProperties());
@@ -68,17 +69,66 @@ function getObjectProperties(type: BaseType): ObjectProperty[] {
     return properties;
 }
 
+// Shared so that checks against the primitive of a literal hit the result cache.
+const stringType = new StringType();
+const numberType = new NumberType();
+const booleanType = new BooleanType();
+
+const nullOrUndefinedType = new UnionType([new UndefinedType(), new NullType()]);
+
+/**
+ * Returns whether the given type or one of its base types has a property, like `getObjectProperties(type).length > 0`.
+ */
+function hasObjectProperties(type: BaseType): boolean {
+    type = deref(type);
+    return (
+        type instanceof ObjectType &&
+        (type.getProperties().length > 0 || type.getBaseTypes().some((baseType) => hasObjectProperties(baseType)))
+    );
+}
+
+/** Maps the names of the given properties to the first property with that name. */
+function getMembersByName(properties: readonly ObjectProperty[]): Map<string, ObjectProperty> {
+    const byName = new Map<string, ObjectProperty>();
+    for (const property of properties) {
+        const name = property.getName();
+        if (!byName.has(name)) {
+            byName.set(name, property);
+        }
+    }
+    return byName;
+}
+
 function getPrimitiveType(value: LiteralValue) {
     switch (typeof value) {
         case "string":
-            return new StringType();
+            return stringType;
         case "number":
-            return new NumberType();
+            return numberType;
         case "boolean":
-            return new BooleanType();
+            return booleanType;
         default:
             throw new ExpectationFailedError(`Unexpected literal value of type "${typeof value}"`);
     }
+}
+
+/**
+ * Results of checks that started without outer types, by dereferenced target and source. Only checks that neither
+ * inferred a type nor met a reference that is still being created are stored: the result of such a check depends on
+ * nothing but the two type objects, which do not change. Checks that infer must run again to fill the infer map, and
+ * a reference can be resolved later, which can change the result.
+ */
+const results = new WeakMap<BaseType, WeakMap<BaseType, boolean>>();
+
+/** Counts the events that make a running check impossible to cache. */
+let uncacheableEvents = 0;
+
+function deref(type: BaseType): BaseType {
+    type = derefType(type);
+    if (type instanceof ReferenceType) {
+        uncacheableEvents++;
+    }
+    return type;
 }
 
 /**
@@ -100,9 +150,37 @@ export function isAssignableTo(
     insideTypes: Set<BaseType> = new Set(),
 ): boolean {
     // Dereference source and target
-    source = derefType(source);
-    target = derefType(target);
+    source = deref(source);
+    target = deref(target);
 
+    if (insideTypes.size > 0) {
+        return isDerefedAssignableTo(target, source, inferMap, insideTypes);
+    }
+
+    let resultsOfTarget = results.get(target);
+    const cached = resultsOfTarget?.get(source);
+    if (cached !== undefined) {
+        return cached;
+    }
+
+    const eventsBefore = uncacheableEvents;
+    const result = isDerefedAssignableTo(target, source, inferMap, insideTypes);
+    if (uncacheableEvents === eventsBefore) {
+        if (resultsOfTarget === undefined) {
+            resultsOfTarget = new WeakMap();
+            results.set(target, resultsOfTarget);
+        }
+        resultsOfTarget.set(source, result);
+    }
+    return result;
+}
+
+function isDerefedAssignableTo(
+    target: BaseType,
+    source: BaseType,
+    inferMap: Map<string, BaseType>,
+    insideTypes: Set<BaseType>,
+): boolean {
     // Type "never" can be assigned to anything
     if (source instanceof NeverType) {
         return true;
@@ -115,6 +193,7 @@ export function isAssignableTo(
 
     // Infer type can become anything
     if (target instanceof InferType) {
+        uncacheableEvents++;
         const key = target.getName();
         const infer = inferMap.get(key);
 
@@ -141,7 +220,7 @@ export function isAssignableTo(
                 const targetProps = targetArgs ? getObjectProperties(targetArgs) : [];
                 // All-any params (e.g. (...args: any)) match any function signature
                 const targetParamsAcceptAny =
-                    targetProps.length === 0 || targetProps.every((p) => derefType(p.getType()) instanceof AnyType);
+                    targetProps.length === 0 || targetProps.every((p) => deref(p.getType()) instanceof AnyType);
 
                 // A target without arguments has no properties, so it accepts any arguments.
                 if (targetArgs && !targetParamsAcceptAny) {
@@ -169,8 +248,9 @@ export function isAssignableTo(
         return false;
     }
 
-    // Check for simple type equality
-    if (source.getId() === target.getId()) {
+    // Check for simple type equality. The same object has the same ID, except a reference without one, whose getId
+    // throws.
+    if ((source === target && !(source instanceof ReferenceType)) || source.getId() === target.getId()) {
         return true;
     }
 
@@ -242,26 +322,33 @@ export function isAssignableTo(
             return false;
         }
 
+        // Other sources only need to know whether the target has properties, which avoids collecting them.
+        if (!(source instanceof ObjectType || source instanceof ArrayType || source instanceof TupleType)) {
+            return hasObjectProperties(target)
+                ? false
+                : !isAssignableTo(nullOrUndefinedType, source, inferMap, insideTypes);
+        }
+
         const targetMembers = getObjectProperties(target);
         if (targetMembers.length === 0) {
             // When target object is empty then anything except null and undefined can be assigned to it
-            return !isAssignableTo(new UnionType([new UndefinedType(), new NullType()]), source, inferMap, insideTypes);
+            return !isAssignableTo(nullOrUndefinedType, source, inferMap, insideTypes);
         } else if (source instanceof ObjectType) {
             const sourceMembers = getObjectProperties(source);
+            const sourceMembersByName = getMembersByName(sourceMembers);
+            const targetMembersByName = getMembersByName(targetMembers);
 
             // Check if target has properties in common with source
-            const inCommon = targetMembers.some((targetMember) =>
-                sourceMembers.some((sourceMember) => targetMember.getName() === sourceMember.getName()),
-            );
+            const inCommon = [...targetMembersByName.keys()].some((name) => sourceMembersByName.has(name));
 
             return (
                 targetMembers.every((targetMember) => {
                     // Make sure that every required property in target type is present
-                    const sourceMember = sourceMembers.find((member) => targetMember.getName() === member.getName());
+                    const sourceMember = sourceMembersByName.get(targetMember.getName());
                     return sourceMember === undefined ? inCommon && !targetMember.isRequired() : true;
                 }) &&
                 sourceMembers.every((sourceMember) => {
-                    const targetMember = targetMembers.find((member) => member.getName() === sourceMember.getName());
+                    const targetMember = targetMembersByName.get(sourceMember.getName());
                     if (targetMember === undefined) {
                         return true;
                     }

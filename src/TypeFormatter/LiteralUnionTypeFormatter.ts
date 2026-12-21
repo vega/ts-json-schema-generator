@@ -8,6 +8,7 @@ import { NullType } from "../Type/NullType.js";
 import { StringType } from "../Type/StringType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { typeName } from "../Utils/typeName.js";
+import { derefAliasedType, isHiddenType } from "../Utils/derefType.js";
 import { toEnumType } from "./EnumTypeFormatter.js";
 
 export class LiteralUnionTypeFormatter implements SubTypeFormatter {
@@ -75,15 +76,24 @@ export class LiteralUnionTypeFormatter implements SubTypeFormatter {
 }
 
 export function isLiteralUnion(type: UnionType): boolean {
-    return type
-        .getFlattenedTypes()
-        .every(
-            (item) =>
-                item instanceof LiteralType ||
-                item instanceof NullType ||
-                item instanceof StringType ||
-                item instanceof EnumType,
+    // Walks the members like `getFlattenedTypes` without building the flat list, since most unions are not literal.
+    return type.getTypes().every((member) => {
+        if (isHiddenType(member)) {
+            return true;
+        }
+
+        const item = derefAliasedType(member);
+        if (item instanceof UnionType) {
+            return isLiteralUnion(item);
+        }
+
+        return (
+            item instanceof LiteralType ||
+            item instanceof NullType ||
+            item instanceof StringType ||
+            item instanceof EnumType
         );
+    });
 }
 
 /**

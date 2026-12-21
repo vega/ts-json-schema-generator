@@ -5,6 +5,7 @@ import { derefAliasedType, derefType, isHiddenType } from "../Utils/derefType.js
 
 export class UnionType extends BaseType {
     private readonly types: BaseType[];
+    private id: string | undefined;
 
     public constructor(types: readonly BaseType[]) {
         super();
@@ -21,7 +22,7 @@ export class UnionType extends BaseType {
     }
 
     public getId(): string {
-        return `(${this.types.map((type) => type.getId()).join("|")})`;
+        return (this.id ??= `(${this.types.map((type) => type.getId()).join("|")})`);
     }
 
     public getName(): string {
