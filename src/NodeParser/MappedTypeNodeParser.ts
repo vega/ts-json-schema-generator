@@ -179,9 +179,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         const argument = derefType(context.getArgument(parameterName));
         if (argument instanceof ArrayType) {
-            return new ArrayType(
-                this.childNodeParser.createType(node.type!, this.createSubContext(node, new NumberType(), context)),
-            );
+            return new ArrayType(this.mapItem(node, context));
         } else if (argument instanceof TupleType) {
             return this.mapTuple(node, parameterName, argument, context);
         }
@@ -190,25 +188,29 @@ export class MappedTypeNodeParser implements SubNodeParser {
     }
 
     /**
-     * The modifier of the mapped type decides which elements are optional, like for properties, so the elements are
-     * mapped without being optional. Rest elements have no index of their own and are mapped like an object.
+     * The type of the items of an array, which are mapped with the key `number`.
      */
-    protected mapTuple(
-        node: MappedTypeNode,
-        parameterName: string,
-        tuple: TupleType,
-        context: Context,
-    ): TupleType | undefined {
-        const elements = tuple.getTypes();
-        if (elements.some((element) => element instanceof RestType)) {
-            return undefined;
-        }
+    protected mapItem(node: MappedTypeNode, context: Context): BaseType {
+        return this.childNodeParser.createType(node.type!, this.createSubContext(node, new NumberType(), context));
+    }
 
+    /**
+     * The modifier of the mapped type decides which elements are optional, like for properties, so the elements are
+     * mapped without being optional.
+     */
+    protected mapTuple(node: MappedTypeNode, parameterName: string, tuple: TupleType, context: Context): TupleType {
+        const elements = tuple.getTypes();
         const elementTypes = elements.map((element) => (element instanceof OptionalType ? element.getType() : element));
         const tupleContext = this.createMemberContext(context, parameterName, new TupleType(elementTypes));
 
         return new TupleType(
             elements.map((element, index) => {
+                // A rest element has no index of its own. It is an array, whose items are mapped like in an array.
+                if (element instanceof RestType) {
+                    const restContext = this.createMemberContext(context, parameterName, element.getType());
+                    return new RestType(new ArrayType(this.mapItem(node, restContext)), element.getTitle());
+                }
+
                 const type = this.childNodeParser.createType(
                     node.type!,
                     this.createSubContext(node, new LiteralType(index), tupleContext),

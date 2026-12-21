@@ -5,6 +5,18 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "partialRestTuple": {
+          "additionalItems": {
+            "type": "number"
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 0,
+          "type": "array"
+        },
         "partialTuple": {
           "items": [
             {
@@ -75,7 +87,8 @@
         "readonlyArray",
         "partialTuple",
         "requiredTuple",
-        "readonlyTuple"
+        "readonlyTuple",
+        "partialRestTuple"
       ],
       "type": "object"
     }

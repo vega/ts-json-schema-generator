@@ -11,4 +11,5 @@ export interface MyObject {
     partialTuple: Partial<[string, number]>;
     requiredTuple: Required<[string?, number?]>;
     readonlyTuple: Readonly<[string, number?]>;
+    partialRestTuple: Partial<[string, ...number[]]>;
 }
