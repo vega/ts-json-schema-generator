@@ -121,7 +121,7 @@ export function assertConfigSchema(
     };
 }
 
-export function assertInvalidSchema(name: string, type: string | string[], message: string) {
+export function assertInvalidSchema(name: string, type: string | string[], message: string | RegExp) {
     return () => {
         const config: CompletedConfig = {
             ...DEFAULT_CONFIG,

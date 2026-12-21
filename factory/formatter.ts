@@ -10,6 +10,7 @@ import { ArrayTypeFormatter } from "../src/TypeFormatter/ArrayTypeFormatter.js";
 import { BooleanTypeFormatter } from "../src/TypeFormatter/BooleanTypeFormatter.js";
 import { ConstructorTypeFormatter } from "../src/TypeFormatter/ConstructorTypeFormatter.js";
 import { DefinitionTypeFormatter } from "../src/TypeFormatter/DefinitionTypeFormatter.js";
+import { DiscriminatedUnionTypeFormatter } from "../src/TypeFormatter/DiscriminatedUnionTypeFormatter.js";
 import { EnumTypeFormatter } from "../src/TypeFormatter/EnumTypeFormatter.js";
 import { FunctionTypeFormatter } from "../src/TypeFormatter/FunctionTypeFormatter.js";
 import { HiddenTypeFormatter } from "../src/TypeFormatter/HiddenTypeFormatter.js";
@@ -80,7 +81,8 @@ export function createFormatter(config: CompletedConfig, augmentor?: FormatterAu
 
         .addTypeFormatter(new ArrayTypeFormatter(circularReferenceTypeFormatter))
         .addTypeFormatter(new TupleTypeFormatter(circularReferenceTypeFormatter))
-        .addTypeFormatter(new UnionTypeFormatter(circularReferenceTypeFormatter, config.discriminatorType))
+        .addTypeFormatter(new UnionTypeFormatter(circularReferenceTypeFormatter))
+        .addTypeFormatter(new DiscriminatedUnionTypeFormatter(circularReferenceTypeFormatter, config.discriminatorType))
         .addTypeFormatter(new IntersectionTypeFormatter(circularReferenceTypeFormatter));
 
     return circularReferenceTypeFormatter;

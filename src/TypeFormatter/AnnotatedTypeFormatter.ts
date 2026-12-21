@@ -3,6 +3,7 @@ import type { Definition } from "../Schema/Definition.js";
 import type { SubTypeFormatter } from "../SubTypeFormatter.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { DiscriminatedUnionType } from "../Type/DiscriminatedUnionType.js";
 import { UnionType } from "../Type/UnionType.js";
 import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
@@ -53,27 +54,13 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         return type instanceof AnnotatedType;
     }
     public getDefinition(type: AnnotatedType): Definition {
-        const annotations = type.getAnnotations();
-
-        if ("discriminator" in annotations) {
-            const deref = derefType(type.getType());
-            if (deref instanceof UnionType) {
-                if (typeof annotations.discriminator !== "string") {
-                    throw new JsonTypeError("The discriminator tag must name a property.", deref);
-                }
-                deref.setDiscriminator(annotations.discriminator);
-                delete annotations.discriminator;
-            } else {
-                throw new JsonTypeError(
-                    `Cannot assign discriminator tag to type: ${deref.getName()}. This tag can only be assigned to union types.`,
-                    deref,
-                );
-            }
-        }
+        // The annotations belong to the type and are part of its id, so they are not changed here.
+        const annotations = { ...type.getAnnotations() };
+        delete annotations.discriminator;
 
         const def: Definition = {
-            ...this.childTypeFormatter.getDefinition(type.getType()),
-            ...type.getAnnotations(),
+            ...this.childTypeFormatter.getDefinition(this.getAnnotatedType(type)),
+            ...annotations,
         };
 
         if ("$ref" in def && "type" in def) {
@@ -87,6 +74,30 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
         return def;
     }
     public getChildren(type: AnnotatedType): BaseType[] {
-        return this.childTypeFormatter.getChildren(type.getType());
+        return this.childTypeFormatter.getChildren(this.getAnnotatedType(type));
+    }
+
+    /**
+     * The `@discriminator` tag only changes how the union under this annotation is formatted. The same union stays
+     * a plain union everywhere else, so the result does not depend on which type is formatted first.
+     */
+    protected getAnnotatedType(type: AnnotatedType): BaseType {
+        const { discriminator } = type.getAnnotations();
+        if (discriminator === undefined) {
+            return type.getType();
+        }
+
+        const union = derefType(type.getType());
+        if (!(union instanceof UnionType)) {
+            throw new JsonTypeError(
+                `Cannot assign discriminator tag to type: ${union.getName()}. This tag can only be assigned to union types.`,
+                union,
+            );
+        }
+        if (typeof discriminator !== "string" || discriminator === "") {
+            throw new JsonTypeError("The discriminator tag must name a property.", union);
+        }
+
+        return new DiscriminatedUnionType(union, discriminator);
     }
 }
