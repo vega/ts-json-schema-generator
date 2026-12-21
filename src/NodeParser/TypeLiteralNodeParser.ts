@@ -6,6 +6,7 @@ import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
+import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -14,6 +15,8 @@ import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { strip } from "../Utils/String.js";
+import { getTypeByKey } from "../Utils/typeKeys.js";
 
 export class TypeLiteralNodeParser implements SubNodeParser {
     public constructor(
@@ -30,6 +33,9 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         if (reference) {
             reference.setId(id);
             reference.setName(id);
+            reference.setPropertyResolver((key) =>
+                getTypeByKey(new ObjectType(id, [], this.getProperties(node, context, key) ?? [], false), key),
+            );
         }
 
         const properties = this.getProperties(node, context);
@@ -52,7 +58,14 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         );
     }
 
-    protected getProperties(node: ts.TypeLiteralNode, context: Context): ObjectProperty[] | undefined {
+    /**
+     * @param key - Creates only the property with this name, which works while the node is still being created.
+     */
+    protected getProperties(
+        node: ts.TypeLiteralNode,
+        context: Context,
+        key?: LiteralType,
+    ): ObjectProperty[] | undefined {
         let hasRequiredNever = false;
 
         const properties = node.members
@@ -62,6 +75,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
             .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
+            .filter((propertyNode) => !key || strip(this.getPropertyName(propertyNode.name)) === key.getValue())
             .map(
                 (propertyNode) =>
                     new ObjectProperty(
@@ -139,11 +153,15 @@ export class TypeLiteralNodeParser implements SubNodeParser {
 
         try {
             return propertyName.getText();
-        } catch {
+        } catch (error) {
             // When propertyName was programmatically created, it doesn't have a source file.
             // Then, getText() will throw an error. But, for programmatically created nodes,
             // `text` is available.
-            return (propertyName as ts.Identifier | ts.StringLiteral).text;
+            if (ts.isComputedPropertyName(propertyName)) {
+                // Not reached: the symbol lookup above already throws for a programmatically created node.
+                throw error;
+            }
+            return propertyName.text;
         }
     }
 }

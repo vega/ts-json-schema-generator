@@ -1,11 +1,10 @@
-/* eslint-disable @typescript-eslint/no-unnecessary-type-assertion */
 import stringify from "safe-stable-stringify";
 
 export function intersectionOfArrays<T>(a: T[], b: T[]): T[] {
     const output: T[] = [];
-    const inA: Set<string> = new Set(a.map((item: T) => stringify(item!)));
+    const inA = new Set<string | undefined>(a.map((item: T) => stringify(item)));
     for (const value of b) {
-        if (inA.has(stringify(value!))) {
+        if (inA.has(stringify(value))) {
             output.push(value);
         }
     }

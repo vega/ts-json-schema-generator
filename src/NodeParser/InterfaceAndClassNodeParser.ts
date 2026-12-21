@@ -7,6 +7,7 @@ import { AliasType } from "../Type/AliasType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
+import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -17,6 +18,8 @@ import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
+import { strip } from "../Utils/String.js";
+import { getTypeByKey } from "../Utils/typeKeys.js";
 
 function isOptional(
     member: ts.PropertyDeclaration | ts.PropertySignatureDeclaration | ts.ParameterPropertyDeclaration,
@@ -58,6 +61,13 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         if (reference) {
             reference.setId(id);
             reference.setName(id);
+            reference.setPropertyResolver((key) => {
+                const properties = this.getProperties(node, context, key) ?? [];
+                // Inherited members only matter when the member is not declared here.
+                const baseTypes = properties.length ? [] : this.getBaseTypes(node, context);
+
+                return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
+            });
         }
 
         const properties = this.getProperties(node, context);
@@ -122,18 +132,18 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             return [];
         }
 
-        return node.heritageClauses.reduce(
-            (result: BaseType[], baseType) => [
-                ...result,
-                ...baseType.types.map((expression) => this.childNodeParser.createType(expression, context)),
-            ],
-            [],
+        return node.heritageClauses.flatMap((baseType) =>
+            baseType.types.map((expression) => this.childNodeParser.createType(expression, context)),
         );
     }
 
+    /**
+     * @param key - Creates only the property with this name, which works while the node is still being created.
+     */
     protected getProperties(
         node: ts.InterfaceDeclaration | ts.ClassDeclaration,
         context: Context,
+        key?: LiteralType,
     ): ObjectProperty[] | undefined {
         let hasRequiredNever = false;
 
@@ -153,13 +163,14 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             }, [] as Member[])
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
             .filter((member) => !ts.isPrivateIdentifier(member.name))
-            .filter((member) => !isSymbolKey(this.getPropertyName(member.name as ts.PropertyName)))
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
+            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue())
             .reduce<ObjectProperty[]>((entries, member) => {
                 let memberType: BaseType | undefined;
 
                 if (member.type !== undefined) {
                     memberType = this.childNodeParser.createType(member.type, context);
-                } else if ((member as ts.PropertyDeclaration)?.initializer !== undefined) {
+                } else if (member.initializer !== undefined) {
                     // Use the type checker if the member has no explicit type
                     // Ignore members without an initializer. They have no useful type.
                     memberType = this.typeParser.createType(
@@ -171,11 +182,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
 
                 if (memberType !== undefined) {
                     entries.push(
-                        new ObjectProperty(
-                            this.getPropertyName(member.name as ts.PropertyName),
-                            memberType,
-                            !isOptional(member),
-                        ),
+                        new ObjectProperty(this.getPropertyName(member.name), memberType, !isOptional(member)),
                     );
                 }
 
@@ -243,7 +250,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return `${nodeType}-${getKey(node, context)}`;
     }
 
-    protected getPropertyName(propertyName: ts.PropertyName): string {
+    protected getPropertyName(propertyName: ts.PropertyName | ts.BindingName): string {
         if (propertyName.kind === ts.SyntaxKind.ComputedPropertyName) {
             const symbol = getSymbolAtLocation(this.typeChecker, propertyName);
             if (symbol) {

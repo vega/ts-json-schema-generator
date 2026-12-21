@@ -14,9 +14,10 @@ export function generate(config: Config, out: string | undefined): void {
         using generator = createGenerator(config);
         const schema = generator.createSchema(config.type);
 
-        const stringify = config.sortProps ? stableStringify : JSON.stringify;
-        // need as string since TS can't figure out that the string | undefined case doesn't happen
-        const schemaString = (config.minify ? stringify(schema) : stringify(schema, null, 2)) as string;
+        const space = config.minify ? undefined : 2;
+        const schemaString = config.sortProps
+            ? stableStringify(schema, null, space)
+            : JSON.stringify(schema, null, space);
 
         if (out) {
             mkdirSync(dirname(out), { recursive: true });

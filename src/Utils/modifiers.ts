@@ -9,7 +9,7 @@ import * as ts from "typescript/ast";
  */
 export function hasModifier(node: ts.CanHaveModifiers, modifier: ts.SyntaxKind): boolean {
     const nodeModifiers = node.modifiers;
-    if (nodeModifiers == null) {
+    if (!nodeModifiers) {
         return false;
     } else {
         return nodeModifiers.some((nodeModifier) => nodeModifier.kind === modifier);

@@ -3,7 +3,9 @@ coverage/
 dist/
 cjs/
 node_modules/
+bench/.cache/
 !auto.config.ts
+!index.ts
 /.idea/
 
 # local config for auto

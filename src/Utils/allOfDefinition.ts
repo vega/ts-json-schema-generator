@@ -1,3 +1,4 @@
+import type { JSONSchema7Definition } from "json-schema";
 import type { Definition } from "../Schema/Definition.js";
 import type { RawTypeName } from "../Schema/RawType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -5,6 +6,10 @@ import type { TypeFormatter } from "../TypeFormatter.js";
 import { uniqueArray } from "./uniqueArray.js";
 import { deepMerge } from "./deepMerge.js";
 import { derefType } from "./derefType.js";
+
+function additionalPropsDefinition(props?: boolean | Definition): props is Definition {
+    return props !== undefined && props !== true;
+}
 
 // TODO: Can we do this at parse time? See heritage clause in interfaces.
 // TODO: We really only need this if the children use additionalProperties: false.
@@ -19,23 +24,19 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
             definition.patternProperties = { ...other.patternProperties, ...definition.patternProperties };
         }
 
-        function additionalPropsDefinition(props?: boolean | Definition): props is Definition {
-            return props !== undefined && props !== true;
-        }
-
         if (
             additionalPropsDefinition(definition.additionalProperties) &&
             additionalPropsDefinition(other.additionalProperties)
         ) {
             // additional properties is false only if all children also set additional properties to false
             // collect additional properties and merge into a single definition
-            let additionalProps: Definition[] = [];
+            let additionalProps: JSONSchema7Definition[] = [];
             let additionalTypes: RawTypeName[] = [];
             const addAdditionalProps: (addProps: Definition) => void = (addProps: Definition) => {
                 if (addProps) {
                     if (addProps.anyOf) {
-                        for (const prop of addProps.anyOf as Definition[]) {
-                            if (prop.type) {
+                        for (const prop of addProps.anyOf) {
+                            if (typeof prop === "object" && prop.type) {
                                 additionalTypes = additionalTypes.concat(
                                     Array.isArray(prop.type) ? prop.type : [prop.type],
                                 );
@@ -90,7 +91,7 @@ export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
 
         if (
             (other.additionalProperties || other.additionalProperties === undefined) &&
-            definition.additionalProperties == false
+            definition.additionalProperties === false
         ) {
             delete definition.additionalProperties;
         }

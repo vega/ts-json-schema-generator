@@ -44,9 +44,9 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
         const annotations: { description?: string; markdownDescription?: string; fullDescription?: string } = {};
 
         if (comment) {
-            const markdownDescription = comment.replace(/\r/g, "").trim();
+            const markdownDescription = comment.replaceAll("\r", "").trim();
 
-            annotations.description = markdownDescription.replace(/(?<=[^\n])\n(?=[^\n*-])/g, " ").trim();
+            annotations.description = markdownDescription.replaceAll(/(?<=[^\n])\n(?=[^\n*-])/g, " ").trim();
 
             if (this.markdownDescription) {
                 annotations.markdownDescription = markdownDescription;
