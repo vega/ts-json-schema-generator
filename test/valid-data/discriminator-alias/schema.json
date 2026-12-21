@@ -5,6 +5,10 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "described": {
+          "$ref": "#/definitions/Tagged",
+          "description": "Has the tag of `Tagged`"
+        },
         "intersection": {
           "anyOf": [
             {
@@ -162,6 +166,7 @@
         "plain",
         "tagged",
         "taggedTwice",
+        "described",
         "partial",
         "intersection"
       ],

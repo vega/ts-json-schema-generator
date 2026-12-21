@@ -8,6 +8,11 @@ export type Plain = A | B;
  */
 export type Tagged = Plain;
 
+/**
+ * Has the tag of `Tagged`
+ */
+type Described = Tagged;
+
 export interface MyObject {
     // The tag of `Tagged` and of `tagged` does not change `Plain`
     plain: Plain;
@@ -15,11 +20,15 @@ export interface MyObject {
      * @discriminator kind
      */
     tagged: Plain;
-    // Already has the tag, so it stays a reference
+    // Already has the tag, so both stay a reference
     /**
      * @discriminator kind
      */
     taggedTwice: Tagged;
+    /**
+     * @discriminator kind
+     */
+    described: Described;
     // Types that are made from a tagged union are plain unions
     partial: Partial<Tagged>;
     intersection: Tagged & { more: string };
