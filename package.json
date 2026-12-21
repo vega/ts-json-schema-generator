@@ -31,6 +31,20 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./macro": "./dist/src/Macro/macro.js",
+    "./plugin": "./dist/src/Macro/plugin.js",
+    "./loader": "./dist/src/Macro/loader.js",
+    "./register": "./dist/src/Macro/register.js",
+    "./package.json": "./package.json",
+    "./dist": "./dist/index.js",
+    "./dist/factory": "./dist/factory/index.js",
+    "./dist/*.js": "./dist/*.js",
+    "./dist/*.d.ts": "./dist/*.d.ts",
+    "./dist/*": "./dist/*.js",
+    "./*": "./*"
+  },
   "bin": {
     "ts-json-schema-generator": "bin/ts-json-schema-generator.js"
   },
@@ -80,11 +94,13 @@
     "esbuild": "^0.28.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
+    "rollup": "^5.1.0",
     "try": "^1.0.3",
     "tsrs": "^7.1.0-rc.5",
     "tsx": "^4.21.0",
     "vega": "^6.2.0",
-    "vega-lite": "^6.4.2"
+    "vega-lite": "^6.4.2",
+    "vite": "^8.4.4"
   },
   "packageManager": "npm@11.12.1",
   "publishConfig": {

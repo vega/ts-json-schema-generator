@@ -9,6 +9,7 @@ export default defineConfig({
         "dist",
         // Everything under test/ that is not a test or its helper is a fixture, which holds unusual code on purpose.
         "test/**/*.ts",
+        "test/**/*.mts",
         "!test/**/*.test.ts",
         "!test/utils.ts",
     ],
@@ -73,9 +74,10 @@ export default defineConfig({
         },
         {
             // The library also runs in a browser, so it only reaches Node.js through `src/Utils/node.ts`. The CLI is
-            // not part of the library.
+            // not part of the library, and the macro is replaced in a bundler or in Node.js. `src/Macro/macro.ts` can
+            // end up in a bundle for a browser.
             files: ["index.ts", "src/**/*.ts", "factory/**/*.ts"],
-            excludeFiles: ["src/Cli/**"],
+            excludeFiles: ["src/Cli/**", "src/Macro/{transform,plugin,loader,register}.ts"],
             rules: {
                 "no-restricted-globals": [
                     "error",

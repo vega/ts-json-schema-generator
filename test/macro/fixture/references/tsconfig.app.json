@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "paths": { "#address": ["../address.ts"] }
+  },
+  "include": ["*.ts"]
+}
