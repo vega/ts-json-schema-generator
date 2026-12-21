@@ -3,6 +3,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "FuncParams": {
+      "additionalProperties": false,
       "properties": {
         "a": {
           "type": "string"
@@ -15,8 +16,7 @@
         "a",
         "b"
       ],
-      "type": "object",
-      "additionalProperties": false
+      "type": "object"
     }
   }
 }

@@ -1,14 +1,32 @@
-# Testing
+# Tests
 
-## Schema Generation
+`npm test` runs every test and `npm run test:fast` skips the type checks. Run one file with `npx tsx --test <file>`.
 
-To add/update a test case for generating a valid schema from a Typescript file:
+| Folder         | Tests                                                            |
+| -------------- | ---------------------------------------------------------------- |
+| `valid-data`   | Fixtures that generate a schema                                  |
+| `config`       | Fixtures that generate a schema with config options              |
+| `invalid-data` | Fixtures that throw an error                                     |
+| `unit`         | Single functions and the programmatic API                        |
+| `cli`          | The command line, and the options in the README against `--help` |
+| `vega-lite`    | The vega-lite schema and its number of compiler requests         |
 
-- Look in `test/valid-data` for a sample related to your change. If you don't find one, create your own following the naming convention. For example, when adding the new sample `annotation-default`:
-    - Create folder `test/valid-data/annotation-default`
-    - Add `main.ts` to that folder with the type sample
-- Update the corresponding `main.ts` file with your changes.
-- The fixtures are compiled with the options of `test/tsconfig.fixtures.json`, which do not load `@types/node` or the DOM library. A fixture that needs them passes `tsconfig: undefined` in its `index.test.ts` and says why in a comment.
-- Run `npm run test:update` to compile the JSON schema
-- Add a test to `test/valid-data-annotations.test.ts`, matching a similar pattern to the existing tests.
-- Run tests via `npx jest test/valid-data-annotations.test.ts` (this only runs the subset of tests related to schema validation)
+## Fixtures
+
+A fixture is a folder with these files:
+
+- `main.ts` holds the types. Every `.ts` file in the folder except `*.test.ts` is compiled.
+- `index.test.ts` calls `assertValidSchema`, `assertConfigSchema` or `assertInvalidSchema` from `test/utils.ts` with the folder name and the type to generate. The type `"*"` creates every exported type. `assertValidSchema` can also check samples against the schema with `validSamples` and `invalidSamples`.
+- `schema.json` is the expected schema. Invalid fixtures have the expected error message in `index.test.ts` instead.
+
+Extend the closest fixture when the case fits there, and add a folder only when no fixture has the same subject.
+
+To add or change a fixture:
+
+1. Edit `main.ts` and `index.test.ts`.
+2. Run `npm run test:update`, which writes `schema.json` for every fixture and the options in the README. Check `git diff` for changes in other fixtures.
+3. Run the fixture with `npx tsx --test test/valid-data/<name>/index.test.ts`.
+
+Do not edit `schema.json` by hand.
+
+The fixtures compile with `test/tsconfig.fixtures.json`, which does not load `@types/node` or the DOM library. A fixture that needs them passes `tsconfig: undefined` in `index.test.ts` and says why in a comment.
