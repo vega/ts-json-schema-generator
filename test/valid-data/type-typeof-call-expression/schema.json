@@ -1,0 +1,61 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyType": {
+      "additionalProperties": false,
+      "properties": {
+        "call": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        "literals": {
+          "items": {
+            "enum": [
+              "a",
+              "b"
+            ],
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "new": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        "primitives": {
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "literals",
+        "primitives",
+        "call",
+        "new"
+      ],
+      "type": "object"
+    }
+  }
+}
