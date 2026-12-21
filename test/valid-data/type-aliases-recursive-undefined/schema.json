@@ -1,0 +1,98 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Chain": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "$ref": "#/definitions/Chain"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "List<Node>": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "head": {
+              "$ref": "#/definitions/Node"
+            },
+            "tail": {
+              "$ref": "#/definitions/List%3CNode%3E"
+            }
+          },
+          "required": [
+            "head"
+          ],
+          "type": "object"
+        },
+        {
+          "not": {}
+        }
+      ]
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "chain": {
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "$ref": "#/definitions/Chain"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        },
+        "list": {
+          "additionalProperties": false,
+          "properties": {
+            "head": {
+              "$ref": "#/definitions/Node"
+            },
+            "tail": {
+              "$ref": "#/definitions/List%3CNode%3E"
+            }
+          },
+          "required": [
+            "head"
+          ],
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    }
+  }
+}
