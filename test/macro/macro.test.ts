@@ -4,11 +4,9 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileS
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { it } from "node:test";
-import { transformSync } from "esbuild";
-import { rollup } from "rollup";
+import { rspack, type Stats } from "@rspack/core";
 import { build } from "vite";
 import { createGenerator } from "../../factory/generator.js";
-import jsonSchemaLoader from "../../src/Macro/loader.js";
 import { jsonSchema } from "../../src/Macro/macro.js";
 import { jsonSchemaPlugin } from "../../src/Macro/plugin.js";
 import { transformMacros } from "../../src/Macro/transform.js";
@@ -54,24 +52,70 @@ async function importCode(code: string): Promise<object> {
     return { ...module };
 }
 
-const bundlers: Record<string, () => Promise<string>> = {
-    async rollup() {
-        const bundle = await rollup({
-            input: entry,
-            plugins: [
-                // Rollup does not read TypeScript. The macro is replaced before the types are gone, although this
-                // plugin comes first.
-                { name: "types", transform: (code: string) => transformSync(code, { loader: "ts" }).code },
-                jsonSchemaPlugin(),
+interface RspackBundle {
+    code: string;
+    watched: string[];
+}
+
+/**
+ * The loader is the entry point of the package, so this needs `npm run build`.
+ */
+async function createRspackBundle(): Promise<RspackBundle> {
+    const directory = mkdtempSync(join(tmpdir(), "tsjsg-"));
+    const test = /\.ts$/;
+    const compiler = rspack({
+        mode: "production",
+        context: fixture,
+        entry,
+        output: { path: directory, filename: "main.mjs", module: true, library: { type: "module" } },
+        optimization: { minimize: false },
+        resolve: { extensions: [".ts", ".js"] },
+        module: {
+            rules: [
+                { test, enforce: "pre", loader: require.resolve("ts-json-schema-generator/loader") },
+                { test, loader: "builtin:swc-loader", options: { jsc: { parser: { syntax: "typescript" } } } },
             ],
+        },
+    });
+
+    try {
+        const stats = await new Promise<Stats>((done, fail) => {
+            compiler.run((error, result) => {
+                if (result) {
+                    done(result);
+                } else {
+                    fail(error ?? new Error("Rspack gave no result"));
+                }
+            });
         });
-        const { output } = await bundle.generate({ format: "es" });
-        await bundle.close();
+        assert.ok(!stats.hasErrors(), stats.toString("errors-only"));
 
-        return output[0].code;
-    },
+        return {
+            code: readFileSync(join(directory, "main.mjs"), "utf8"),
+            watched: [...stats.compilation.fileDependencies],
+        };
+    } finally {
+        await new Promise((done) => {
+            compiler.close(done);
+        });
+        rmSync(directory, { force: true, recursive: true });
+    }
+}
 
+let rspackBundle: Promise<RspackBundle> | undefined;
+
+/**
+ * One build for all tests of the loader.
+ */
+function bundleWithRspack(): Promise<RspackBundle> {
+    rspackBundle ??= createRspackBundle();
+
+    return rspackBundle;
+}
+
+const bundlers: Record<string, () => Promise<string>> = {
     vite: () => bundleWithVite(entry),
+    rspack: async () => (await bundleWithRspack()).code,
 };
 
 for (const [name, bundle] of Object.entries(bundlers)) {
@@ -107,33 +151,14 @@ it("leaves the text of a file that Vite imports with ?raw as it is", async () =>
     assert.deepStrictEqual(bundled, { default: readFileSync(entry, "utf8") });
 });
 
-// webpack and Rspack are not installed, so this is their contract for a loader and not a build with them.
-it("gives webpack and Rspack the schemas, the files to watch and the source map of the loader before", () => {
-    const sourceMap = { version: 3 };
-    const dependencies: string[] = [];
-    let output: unknown[] = [];
+it("tells Rspack to watch the files that the schemas came from", async () => {
+    const { watched } = await bundleWithRspack();
 
-    jsonSchemaLoader.call(
-        {
-            resourcePath: entry,
-            getOptions: () => ({}),
-            addDependency: (file) => dependencies.push(file),
-            callback: (...result) => {
-                output = result;
-            },
-        },
-        readFileSync(entry, "utf8"),
-        sourceMap,
-    );
-
-    const [error, code, map] = output;
-    assert.strictEqual(error, null);
-    assert.ok(
-        typeof code === "string" && code.includes('"city"') && !code.includes("schemaOf<string[]>()"),
-        String(code),
-    );
-    assert.strictEqual(map, sourceMap);
-    assert.ok(dependencies.includes(resolve(fixture, "address.ts")), dependencies.join());
+    // main.ts only imports the type of types.ts, which imports address.ts, so Rspack would not watch them by itself.
+    // It only watches a path that is written like the operating system writes it.
+    for (const file of ["types.ts", "address.ts"]) {
+        assert.ok(watched.includes(resolve(fixture, file)), `${file} is not in ${watched.join()}`);
+    }
 });
 
 it("keeps every line as long as it was, so that the result needs no source map", () => {
