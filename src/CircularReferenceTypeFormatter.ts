@@ -29,9 +29,10 @@ export class CircularReferenceTypeFormatter implements SubTypeFormatter {
             return cached;
         }
 
-        const children: BaseType[] = [];
+        // A circular reference to the type while its children are collected gets no children.
+        this.children.set(type, []);
+        const children = uniqueArray(this.childTypeFormatter.getChildren(type));
         this.children.set(type, children);
-        children.push(...this.childTypeFormatter.getChildren(type));
-        return uniqueArray(children);
+        return children;
     }
 }
