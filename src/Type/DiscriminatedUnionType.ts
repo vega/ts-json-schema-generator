@@ -13,7 +13,7 @@ export class DiscriminatedUnionType extends BaseType {
     }
 
     public getId(): string {
-        return `${this.union.getId()}@${JSON.stringify(this.discriminator)}`;
+        return `discriminator-${this.discriminator}-${this.union.getId()}`;
     }
 
     public getName(): string {
