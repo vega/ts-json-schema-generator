@@ -45,14 +45,16 @@ function* _extractLiterals(type: BaseType): Iterable<string | BaseType> {
 }
 
 export function extractLiterals(type: BaseType): string[] {
-    const values = [..._extractLiterals(type)];
-    const other = values.find((value) => typeof value !== "string");
+    const literals: string[] = [];
 
-    if (other) {
-        throw new UnknownTypeError(other);
+    for (const value of _extractLiterals(type)) {
+        if (typeof value !== "string") {
+            throw new UnknownTypeError(value);
+        }
+        literals.push(value);
     }
 
-    return values as string[];
+    return literals;
 }
 
 /**
@@ -60,6 +62,7 @@ export function extractLiterals(type: BaseType): string[] {
  */
 export function tryExtractLiterals(type: BaseType): string[] | undefined {
     const values = [..._extractLiterals(type)];
+    const literals = values.filter((value) => typeof value === "string");
 
-    return values.every((value) => typeof value === "string") ? values : undefined;
+    return literals.length === values.length ? literals : undefined;
 }
