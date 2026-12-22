@@ -26,7 +26,7 @@ export class ConstructorType extends BaseType {
     }
 
     public getId(): string {
-        return "constructor";
+        return this.comment ? `constructor-${this.comment}` : "constructor";
     }
 
     public getComment(): string | undefined {

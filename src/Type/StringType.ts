@@ -6,7 +6,9 @@ export class StringType extends PrimitiveType {
     }
 
     public getId(): string {
-        return "string";
+        // `string & {}` keeps literal members, a plain `string` does not. They need different ids or a generic alias
+        // caches the first one for both.
+        return this.preserveLiterals ? "string-with-literals" : "string";
     }
 
     public getPreserveLiterals(): boolean {
