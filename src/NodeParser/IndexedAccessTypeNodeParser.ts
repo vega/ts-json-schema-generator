@@ -10,7 +10,7 @@ import {
     type PropertySignatureDeclaration,
     type TypeNode,
 } from "typescript/ast";
-import { TypeFlags, type Checker } from "typescript/sync";
+import type { Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
@@ -101,15 +101,17 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
 
         const type = getTypeAtLocation(this.typeChecker, node);
 
-        // A narrower type argument can omit an optional key constrained to unknown.
-        // In an intersection unknown keeps the other members, whereas never drops them.
-        const target = derefType(objectType);
-        if (
-            type.isIndexedAccessType() &&
-            (target instanceof ObjectType || target instanceof IntersectionType) &&
-            this.typeChecker.getBaseConstraintOfType(type)?.flags === TypeFlags.Unknown
-        ) {
-            return getTypeByKey(target, indexType) ?? new UnknownType();
+        // An optional key on the constraint need not exist on the type argument.
+        // Missing keys yield unknown, even when the constraint is more specific.
+        if (type.isIndexedAccessType()) {
+            const target = derefType(objectType);
+            if (target instanceof ObjectType || target instanceof IntersectionType) {
+                return getTypeByKey(target, indexType) ?? new UnknownType();
+            }
+            // getTypeByKey skips missing union members, but unknown absorbs a union.
+            if (target instanceof UnionType && target.getTypes().some((member) => !getTypeByKey(member, indexType))) {
+                return new UnknownType();
+            }
         }
 
         // An overloaded method has no single signature to create a function type from.

@@ -2,7 +2,10 @@ import { SyntaxKind, type IntersectionTypeNode } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
+import { AliasType } from "../Type/AliasType.js";
+import { AnnotatedType } from "../Type/AnnotatedType.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { DefinitionType } from "../Type/DefinitionType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
@@ -13,7 +16,7 @@ import { StringType } from "../Type/StringType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { UnknownType } from "../Type/UnknownType.js";
-import { derefAliasedType, derefType } from "../Utils/derefType.js";
+import { derefType } from "../Utils/derefType.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
 
 export class IntersectionNodeParser implements SubNodeParser {
@@ -38,12 +41,9 @@ export function createIntersectionType(types: BaseType[]): BaseType {
     }
 
     // unknown & T is T. Keeping unknown would allow extra properties on closed objects.
-    const members = types.filter((type) => {
-        const member = derefAliasedType(type);
-        return !(member instanceof UnknownType) || member.erroredSource;
-    });
-    if (members.length) {
-        types = members;
+    types = types.filter((type) => !isNeutralUnknown(type));
+    if (!types.length) {
+        return new UnknownType();
     }
 
     // handle autocomplete hacks like `string & {}`
@@ -54,6 +54,20 @@ export function createIntersectionType(types: BaseType[]): BaseType {
     }
 
     return translate(types);
+}
+
+function isNeutralUnknown(type: BaseType): boolean {
+    if (type instanceof AliasType || type instanceof DefinitionType) {
+        return isNeutralUnknown(type.getType());
+    }
+    if (type instanceof AnnotatedType) {
+        // A description alone doesn't constrain values, but e.g. @pattern does.
+        return (
+            Object.keys(type.getAnnotations()).every((key) => key === "description" || key === "title") &&
+            isNeutralUnknown(type.getType())
+        );
+    }
+    return type instanceof UnknownType && !type.erroredSource;
 }
 
 function isEmptyObject(x: BaseType) {
