@@ -3,6 +3,7 @@ import type { SubTypeFormatter } from "../SubTypeFormatter.js";
 import { AnyType } from "../Type/AnyType.js";
 import { SymbolType } from "../Type/SymbolType.js";
 import { BaseType } from "../Type/BaseType.js";
+import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
@@ -31,11 +32,26 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
 
     public getDefinition(type: ObjectType): Definition {
         const types = type.getBaseTypes();
-        if (types.length === 0) {
-            return this.getObjectDefinition(type);
+        const definition =
+            types.length === 0
+                ? this.getObjectDefinition(type)
+                : types.reduce(getAllOfDefinitionReducer(this.childTypeFormatter), this.getObjectDefinition(type));
+
+        const itemType = this.getArrayLikeItemType(type);
+        if (!itemType) {
+            return definition;
         }
 
-        return types.reduce(getAllOfDefinitionReducer(this.childTypeFormatter), this.getObjectDefinition(type));
+        // Arrays are ArrayLike values, and JSON writes them as arrays rather than as `{ length, 0, 1 }`.
+        return {
+            anyOf: [
+                {
+                    type: "array",
+                    items: this.childTypeFormatter.getDefinition(itemType),
+                },
+                definition,
+            ],
+        };
     }
 
     public getChildren(type: ObjectType): BaseType[] {
@@ -104,6 +120,51 @@ export class ObjectTypeFormatter implements SubTypeFormatter {
                                 : additionalProperties,
                     }),
         };
+    }
+
+    /**
+     * A required `length: number` plus a numeric index is the ArrayLike shape. Extra required properties mean a
+     * plain array is not assignable, so those stay object-only. Inherited members count, because an interface can
+     * extend ArrayLike without redeclaring them.
+     */
+    private getArrayLikeItemType(type: ObjectType): BaseType | undefined {
+        const seen = new Set<BaseType>();
+        let length: ObjectProperty | undefined;
+        let itemType: BaseType | undefined;
+        let extraRequired = false;
+
+        const visit = (current: BaseType): void => {
+            const objectType = derefType(current);
+            if (!(objectType instanceof ObjectType) || seen.has(objectType)) {
+                return;
+            }
+            seen.add(objectType);
+
+            for (const property of objectType.getProperties()) {
+                if (property.getName() === "length") {
+                    length ??= property;
+                } else if (property.isRequired()) {
+                    extraRequired = true;
+                }
+            }
+
+            const additionalProperties = objectType.getAdditionalProperties();
+            if (itemType === undefined && objectType.hasNumericIndex() && additionalProperties instanceof BaseType) {
+                itemType = additionalProperties;
+            }
+
+            for (const baseType of objectType.getBaseTypes()) {
+                visit(baseType);
+            }
+        };
+
+        visit(type);
+
+        if (extraRequired || itemType === undefined || length === undefined || !length.isRequired()) {
+            return undefined;
+        }
+
+        return derefType(length.getType()) instanceof NumberType ? itemType : undefined;
     }
 
     protected prepareObjectProperty(property: ObjectProperty): ObjectProperty {

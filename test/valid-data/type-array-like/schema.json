@@ -1,0 +1,63 @@
+{
+  "$ref": "#/definitions/DataOption",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "DataOption": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            {
+              "additionalProperties": false,
+              "patternProperties": {
+                "^-?[0-9]+(\\.[0-9]+)?$": {
+                  "type": "number"
+                }
+              },
+              "properties": {
+                "length": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "length"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "named": {
+          "$ref": "#/definitions/NamedList"
+        }
+      },
+      "type": "object"
+    },
+    "NamedList": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^-?[0-9]+(\\.[0-9]+)?$": {
+          "type": "number"
+        }
+      },
+      "properties": {
+        "length": {
+          "type": "number"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "length",
+        "name"
+      ],
+      "type": "object"
+    }
+  }
+}

@@ -11,12 +11,30 @@ function additionalPropsDefinition(props?: boolean | Definition): props is Defin
     return props !== undefined && props !== true;
 }
 
+/**
+ * Array-like object types are emitted as `anyOf` so that JSON arrays match. Inheritance and intersections still
+ * merge the object branch, which carries the properties and the numeric index.
+ */
+function objectDefinition(definition: Definition): Definition {
+    if (!definition.anyOf || definition.type !== undefined || definition.properties !== undefined) {
+        return definition;
+    }
+
+    const members = definition.anyOf.filter((item): item is Definition => typeof item === "object" && item !== null);
+    const objectMembers = members.filter((item) => item.type === "object");
+    if (objectMembers.length === 1 && members.some((item) => item.type === "array")) {
+        return objectMembers[0];
+    }
+
+    return definition;
+}
+
 // TODO: Can we do this at parse time? See heritage clause in interfaces.
 // TODO: We really only need this if the children use additionalProperties: false.
 export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
     // combine object instead of using allOf because allOf does not work well with additional properties
     return (definition: Definition, baseType: BaseType): Definition => {
-        const other = childTypeFormatter.getDefinition(derefType(baseType));
+        const other = objectDefinition(childTypeFormatter.getDefinition(derefType(baseType)));
 
         definition.properties = deepMerge(other.properties || {}, definition.properties || {});
 
