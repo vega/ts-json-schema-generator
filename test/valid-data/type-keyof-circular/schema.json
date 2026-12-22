@@ -1,0 +1,262 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "A": {
+      "additionalProperties": false,
+      "properties": {
+        "m": {
+          "const": "f",
+          "type": "string"
+        },
+        "x": {
+          "type": "string"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "m",
+        "x"
+      ],
+      "type": "object"
+    },
+    "Dictionary": {
+      "additionalProperties": {},
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "patch": {
+          "additionalProperties": {},
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "patch": {
+              "$ref": "#/definitions/alias-833043205-73604-73700-833043205-0-218854%3Cinterface-328437383-501-621-328437383-0-806%3E"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "required": [
+        "key",
+        "patch"
+      ],
+      "type": "object"
+    },
+    "Drawing": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "point",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "circle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Inline": {
+      "additionalProperties": false,
+      "properties": {
+        "patch": {
+          "additionalProperties": false,
+          "properties": {
+            "patch": {
+              "$ref": "#/definitions/indexed-type-328437383-442-478-328437383-431-479-328437383-429-500-328437383-407-501-328437383-0-806"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "patch",
+        "value"
+      ],
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "all": {
+                "enum": [
+                  "children",
+                  "name",
+                  "extra"
+                ],
+                "type": "string"
+              },
+              "keys": {
+                "enum": [
+                  "children",
+                  "name"
+                ],
+                "type": "string"
+              },
+              "patch": {
+                "additionalProperties": false,
+                "properties": {
+                  "children": {
+                    "items": {
+                      "$ref": "#/definitions/interface-328437383-98-254-328437383-0-806"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "shared": {
+                "const": "name",
+                "type": "string"
+              }
+            },
+            "required": [
+              "patch",
+              "keys",
+              "all",
+              "shared"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "children",
+        "name"
+      ],
+      "type": "object"
+    },
+    "Root": {
+      "additionalProperties": false,
+      "properties": {
+        "b": {
+          "additionalProperties": false,
+          "properties": {
+            "f": {
+              "enum": [
+                "x",
+                "y"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "f"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "b"
+      ],
+      "type": "object"
+    },
+    "alias-833043205-73604-73700-833043205-0-218854<interface-328437383-501-621-328437383-0-806>": {
+      "additionalProperties": {},
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "patch": {
+          "$ref": "#/definitions/alias-833043205-73604-73700-833043205-0-218854%3Cinterface-328437383-501-621-328437383-0-806%3E"
+        }
+      },
+      "type": "object"
+    },
+    "indexed-type-328437383-442-478-328437383-431-479-328437383-429-500-328437383-407-501-328437383-0-806": {
+      "additionalProperties": false,
+      "properties": {
+        "patch": {
+          "$ref": "#/definitions/indexed-type-328437383-442-478-328437383-431-479-328437383-429-500-328437383-407-501-328437383-0-806"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "interface-328437383-98-254-328437383-0-806": {
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "enum": [
+            "children",
+            "name",
+            "extra"
+          ],
+          "type": "string"
+        },
+        "keys": {
+          "enum": [
+            "children",
+            "name"
+          ],
+          "type": "string"
+        },
+        "patch": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "items": {
+                "$ref": "#/definitions/interface-328437383-98-254-328437383-0-806"
+              },
+              "type": "array"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "shared": {
+          "const": "name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "patch",
+        "keys",
+        "all",
+        "shared"
+      ],
+      "type": "object"
+    }
+  }
+}

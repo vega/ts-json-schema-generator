@@ -16,6 +16,7 @@ import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
+import type { ReferenceType } from "../Type/ReferenceType.js";
 import { RestType } from "../Type/RestType.js";
 import { StringType } from "../Type/StringType.js";
 import { SymbolType } from "../Type/SymbolType.js";
@@ -47,7 +48,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
         return node.kind === SyntaxKind.MappedType;
     }
 
-    public createType(node: MappedTypeNode, context: Context): BaseType {
+    public createType(node: MappedTypeNode, context: Context, reference?: ReferenceType): BaseType {
+        const id = `indexed-type-${getKey(node, context)}`;
+        reference?.setId(id);
+        reference?.setName(id);
+
         const distributedType = this.distributeOverUnion(node, context);
         if (distributedType) {
             return distributedType;
@@ -60,7 +65,6 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
         const constraintType = this.childNodeParser.createType(node.typeParameter.constraint!, context);
         const keyListType = derefType(constraintType);
-        const id = `indexed-type-${getKey(node, context)}`;
 
         if (keyListType instanceof UnionType) {
             // Key type resolves to a set of known properties
