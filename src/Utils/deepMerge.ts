@@ -89,6 +89,10 @@ function cloneValue<T>(value: T): T {
 }
 
 function mergeConstsAndEnums(a: Definition, b: Definition): RawType[] | undefined {
+    if (typeof a !== "object" || typeof b !== "object") {
+        return undefined;
+    }
+
     // NOTE: const is basically a syntactic sugar for an enum with a single element.
     const enumA = a.const !== undefined ? [a.const] : a.enum;
     const enumB = b.const !== undefined ? [b.const] : b.enum;

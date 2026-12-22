@@ -1,15 +1,10 @@
-import type { JSONSchema7Definition } from "json-schema";
 import { DefinitionError } from "../Error/Errors.js";
 import type { Definition } from "../Schema/Definition.js";
 import type { StringMap } from "./StringMap.js";
 
 const DEFINITION_OFFSET = "#/definitions/".length;
 
-function addReachable(
-    definition: Definition | JSONSchema7Definition,
-    definitions: StringMap<Definition>,
-    reachable: Set<string>,
-) {
+function addReachable(definition: Definition, definitions: StringMap<Definition>, reachable: Set<string>) {
     if (typeof definition === "boolean") {
         return;
     }
@@ -23,7 +18,7 @@ function addReachable(
         reachable.add(typeName);
         const refDefinition = definitions[typeName];
 
-        if (!refDefinition) {
+        if (refDefinition === undefined) {
             throw new DefinitionError("Encountered a reference to a missing definition, this is a bug.", definition);
         }
 
