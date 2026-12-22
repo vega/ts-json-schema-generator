@@ -5,7 +5,7 @@ import { BaseType } from "../Type/BaseType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType, type LiteralValue } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
-import { ObjectType } from "../Type/ObjectType.js";
+import { type ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
 import { RestType } from "../Type/RestType.js";
@@ -23,6 +23,37 @@ function uniqueLiterals(types: LiteralType[]): LiteralType[] {
     return uniqueArray(values).map((value) => new LiteralType(value));
 }
 
+/** A mapped type can ask for every property of the declaration being created. Index its members only on demand. */
+export function setObjectResolvers<M>(
+    reference: ReferenceType,
+    members: M[],
+    name: (member: M) => string,
+    properties: (selected: M[]) => ObjectProperty[] | undefined,
+    bases: () => BaseType[],
+    indexType?: () => BaseType | boolean,
+): void {
+    let index: Map<LiteralValue, M[]> | undefined;
+    function byName() {
+        return (index ??= members.reduce((groups, member) => {
+            const key = name(member);
+            return groups.set(key, [...(groups.get(key) ?? []), member]);
+        }, new Map<LiteralValue, M[]>()));
+    }
+
+    reference.setKeyResolver(() => {
+        const baseTypes = bases();
+        return {
+            keys: objectKeys([...byName().keys()], baseTypes),
+            indexType: indexType ?? inheritedIndex(baseTypes),
+        };
+    });
+    reference.setPropertyResolver((key) => {
+        const props = properties(byName().get(key.getValue()) ?? []) ?? [];
+        // Inherited members only matter when the member is not declared here.
+        return getTypeByKey(new ObjectType(reference.getId(), props.length ? [] : bases(), props, false), key);
+    });
+}
+
 function getTupleLength(type: TupleType): BaseType {
     const types = type.getTypes();
     if (types.some((it) => it instanceof RestType)) {
@@ -36,6 +67,27 @@ function getTupleLength(type: TupleType): BaseType {
     }
 
     return lengths.length === 1 ? lengths[0] : new UnionType(lengths);
+}
+
+function inheritedIndex(bases: readonly BaseType[]) {
+    return bases.reduce<ReturnType<typeof getIndexType>>((found, base) => found ?? getIndexType(base), undefined);
+}
+
+/** The existence of an index signature is enough for keyof. Only T[K] needs its value. */
+export function getIndexType(type: BaseType): (() => BaseType | boolean) | undefined {
+    type = derefType(type);
+    if (type instanceof ReferenceType) {
+        return type.getPropertyKeys()?.indexType;
+    }
+    if (type instanceof ObjectType) {
+        const index = type.getAdditionalProperties();
+        return index instanceof BaseType ? () => index : inheritedIndex(type.getBaseTypes());
+    }
+    return undefined;
+}
+
+function objectKeys(names: LiteralValue[], bases: readonly BaseType[]): LiteralType[] {
+    return uniqueLiterals([...names.map((name) => new LiteralType(name)), ...bases.flatMap(getTypeKeys)]);
 }
 
 export function getTypeKeys(type: BaseType): LiteralType[] {
@@ -55,12 +107,14 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     if (type instanceof TupleType) {
         return type.getTypes().map((_it, idx) => new LiteralType(idx));
     }
+    if (type instanceof ReferenceType) {
+        return type.getPropertyKeys()?.keys ?? [];
+    }
     if (type instanceof ObjectType) {
-        const objectProperties = type.getProperties().map((it) => new LiteralType(it.getName()));
-        return uniqueLiterals([
-            ...objectProperties,
-            ...type.getBaseTypes().flatMap((parentType) => getTypeKeys(parentType)),
-        ]);
+        return objectKeys(
+            type.getProperties().map((it) => it.getName()),
+            type.getBaseTypes(),
+        );
     }
 
     return [];
@@ -84,6 +138,9 @@ export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
     if (type instanceof TupleType) {
         return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < type.getTypes().length;
     }
+    if (type instanceof ReferenceType) {
+        return getTypeKeys(type).some((key) => key.getValue() === value);
+    }
     if (type instanceof ObjectType) {
         return (
             type.getProperties().some((property) => property.getName() === value) ||
@@ -99,7 +156,11 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
 
     // Still a reference after dereferencing, so the type is being created.
     if (type instanceof ReferenceType) {
-        return index instanceof LiteralType ? type.getPropertyType(index) : undefined;
+        if (index instanceof LiteralType) {
+            return type.getPropertyType(index);
+        }
+        const additional = getIndexType(type)?.();
+        return additional instanceof BaseType ? additional : undefined;
     }
 
     if (type instanceof IntersectionType || type instanceof UnionType) {

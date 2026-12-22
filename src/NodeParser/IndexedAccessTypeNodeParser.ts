@@ -1,5 +1,7 @@
 import {
+    findAncestor,
     isIdentifier,
+    isMappedTypeNode,
     isPropertySignatureDeclaration,
     isTypeAliasDeclaration,
     isTypeLiteralNode,
@@ -12,7 +14,7 @@ import {
 } from "typescript/ast";
 import type { Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
-import type { Context, NodeParser } from "../NodeParser.js";
+import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { LiteralType } from "../Type/LiteralType.js";
@@ -25,6 +27,7 @@ import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import { getKey } from "../Utils/nodeKey.js";
 import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
 import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
 import type { TypeParser } from "../TypeParser.js";
@@ -48,6 +51,15 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
                 return undefined;
             }
 
+            // A member belongs to the alias. Carrying the mapped key into it grows the circular key on every visit.
+            const source = context.getReference();
+            if (source && isMappedTypeNode(source)) {
+                if (findAncestor(source, (parent) => parent === declaration)) {
+                    return undefined;
+                }
+                context = new Context(objectType);
+            }
+
             const member = declaration.type.members.find(
                 (m): m is PropertySignatureDeclaration & { type: TypeNode } =>
                     isPropertySignatureDeclaration(m) &&
@@ -62,7 +74,12 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         return undefined;
     }
 
-    public createType(node: IndexedAccessTypeNode, context: Context): BaseType {
+    public createType(node: IndexedAccessTypeNode, context: Context, reference?: ReferenceType): BaseType {
+        if (reference) {
+            const id = `indexed-access-${getKey(node, context)}`;
+            reference.setId(id);
+            reference.setName(id);
+        }
         const indexType = derefType(this.childNodeParser.createType(node.indexType, context));
         const indexedType = this.createIndexedType(node.objectType, context, indexType);
 
