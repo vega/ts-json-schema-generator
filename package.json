@@ -31,6 +31,14 @@
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js",
+    "./macro": "./dist/src/Macro/macro.js",
+    "./plugin": "./dist/src/Macro/plugin.js",
+    "./loader": "./dist/src/Macro/loader.js",
+    "./register": "./dist/src/Macro/register.js",
+    "./*": "./*"
+  },
   "bin": {
     "ts-json-schema-generator": "bin/ts-json-schema-generator.js"
   },
@@ -69,6 +77,7 @@
     "@auto-it/first-time-contributor": "^11.3.6",
     "@cloudflare/oxlint-config": "^0.3.0",
     "@codspeed/core": "^6.1.1",
+    "@rspack/core": "^2.3.7",
     "@types/node": "^26.0.1",
     "@types/normalize-path": "^3.0.2",
     "@typescript/typescript-wasip1-wasm": "7.1.2",
@@ -84,7 +93,8 @@
     "tsrs": "^7.1.0-rc.5",
     "tsx": "^4.21.0",
     "vega": "^6.2.0",
-    "vega-lite": "^6.4.2"
+    "vega-lite": "^6.4.2",
+    "vite": "^8.4.4"
   },
   "packageManager": "npm@11.12.1",
   "publishConfig": {
