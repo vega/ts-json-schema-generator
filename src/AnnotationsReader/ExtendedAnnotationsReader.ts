@@ -74,8 +74,12 @@ export class ExtendedAnnotationsReader extends BasicAnnotationsReader {
             return undefined;
         }
 
-        const text = jsDocTag.text;
-        return { type: text };
+        // Several types, like `number | string`, become a JSON Schema type array.
+        const types = jsDocTag.text
+            .split(/[|,]/)
+            .map((type) => type.trim())
+            .filter(Boolean);
+        return { type: types.length > 1 ? types : jsDocTag.text };
     }
     /**
      * Attempts to gather examples from the @-example jsdoc tag.
