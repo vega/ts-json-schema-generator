@@ -10,19 +10,21 @@ import {
     type PropertySignatureDeclaration,
     type TypeNode,
 } from "typescript/ast";
-import type { Checker } from "typescript/sync";
+import { TypeFlags, type Checker } from "typescript/sync";
 import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
+import { ObjectType } from "../Type/ObjectType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
 import { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
 import { UnionType } from "../Type/UnionType.js";
-import { isErroredUnknownType } from "../Type/UnknownType.js";
+import { isErroredUnknownType, UnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
 import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
@@ -73,17 +75,17 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         const objectType = this.childNodeParser.createType(node.objectType, context);
 
         return (
-            this.createMethodType(node, objectType, indexType, context) ??
+            this.createCheckerType(node, objectType, indexType, context) ??
             createIndexedAccessType(objectType, indexType, node)
         );
     }
 
     /**
-     * Methods of interfaces and classes are left out of the object types, because they are not part of the schema.
-     * The type checker still knows them, so that `ReturnType<Foo["method"]>` can be resolved. It is only asked when
-     * the key is not a property, which keeps the requests to the compiler low.
+     * The checker can resolve missing keys on constrained type parameters and methods omitted from object schemas.
+     * This also handles `ReturnType<Foo["method"]>`. Only query the checker when
+     * the key is missing to limit compiler requests.
      */
-    private createMethodType(
+    private createCheckerType(
         node: IndexedAccessTypeNode,
         objectType: BaseType,
         indexType: BaseType,
@@ -98,6 +100,17 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         }
 
         const type = getTypeAtLocation(this.typeChecker, node);
+
+        // A narrower type argument can omit an optional key constrained to unknown.
+        // In an intersection unknown keeps the other members, whereas never drops them.
+        const target = derefType(objectType);
+        if (
+            type.isIndexedAccessType() &&
+            (target instanceof ObjectType || target instanceof IntersectionType) &&
+            this.typeChecker.getBaseConstraintOfType(type)?.flags === TypeFlags.Unknown
+        ) {
+            return getTypeByKey(target, indexType) ?? new UnknownType();
+        }
 
         // An overloaded method has no single signature to create a function type from.
         return type.isObjectType() && type.getCallSignatures().length === 1

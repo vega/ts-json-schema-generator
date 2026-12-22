@@ -1,0 +1,69 @@
+{
+  "$ref": "#/definitions/Series",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Series": {
+      "additionalProperties": false,
+      "properties": {
+        "aliased": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "indexed": {
+          "type": "string"
+        },
+        "intersection": {
+          "additionalProperties": false,
+          "properties": {
+            "aliased": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            },
+            "select": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "select": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  }
+}

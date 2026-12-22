@@ -12,7 +12,8 @@ import { PrimitiveType } from "../Type/PrimitiveType.js";
 import { StringType } from "../Type/StringType.js";
 import { UndefinedType } from "../Type/UndefinedType.js";
 import { UnionType } from "../Type/UnionType.js";
-import { derefType } from "../Utils/derefType.js";
+import { UnknownType } from "../Type/UnknownType.js";
+import { derefAliasedType, derefType } from "../Utils/derefType.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
 
 export class IntersectionNodeParser implements SubNodeParser {
@@ -34,6 +35,15 @@ export function createIntersectionType(types: BaseType[]): BaseType {
     // if any type is never, the intersection type resolves to never
     if (types.filter((t) => t instanceof NeverType).length) {
         return new NeverType();
+    }
+
+    // unknown & T is T. Keeping unknown would allow extra properties on closed objects.
+    const members = types.filter((type) => {
+        const member = derefAliasedType(type);
+        return !(member instanceof UnknownType) || member.erroredSource;
+    });
+    if (members.length) {
+        types = members;
     }
 
     // handle autocomplete hacks like `string & {}`
