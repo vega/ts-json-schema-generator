@@ -51,7 +51,9 @@ export class FunctionType extends BaseType {
     }
 
     public getId(): string {
-        return "function";
+        // The cache and definition names key generic arguments by id. Every function used to share `function`, so
+        // `Wrap<Client["connect"]>` and `Wrap<Client["port"]>` reused the first result.
+        return this.comment ? `function-${this.comment}` : "function";
     }
 
     public getComment(): string | undefined {
