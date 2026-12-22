@@ -7,7 +7,7 @@ import type { BaseType } from "../Type/BaseType.js";
 import { NeverType } from "../Type/NeverType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import { getKey } from "../Utils/nodeKey.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
 
 export class TypeAliasNodeParser implements SubNodeParser {
     public constructor(
@@ -44,6 +44,7 @@ export class TypeAliasNodeParser implements SubNodeParser {
                 reference.setPropertyResolver((key) =>
                     getTypeByKey(this.childNodeParser.createType(node.type, context), key),
                 );
+                reference.setKeyResolver(() => getTypeKeys(this.childNodeParser.createType(node.type, context)));
             }
         }
 

@@ -11,6 +11,8 @@ export class ReferenceType extends BaseType {
 
     private propertyResolver: ((key: LiteralType) => BaseType | undefined) | null = null;
 
+    private keyResolver: (() => readonly LiteralType[]) | null = null;
+
     public getId(): string {
         if (this.id === null || this.id === undefined) {
             throw new JsonTypeError("Reference type ID not set yet", this);
@@ -63,5 +65,17 @@ export class ReferenceType extends BaseType {
 
     public getPropertyType(key: LiteralType): BaseType | undefined {
         return this.propertyResolver?.(key);
+    }
+
+    /**
+     * `keyof` and mapped types such as `Omit` need every key while the declaration is still being created.
+     * The resolver lists those keys without finishing the type.
+     */
+    public setKeyResolver(resolver: () => readonly LiteralType[]): void {
+        this.keyResolver = resolver;
+    }
+
+    public getKeys(): readonly LiteralType[] | undefined {
+        return this.keyResolver?.();
     }
 }
