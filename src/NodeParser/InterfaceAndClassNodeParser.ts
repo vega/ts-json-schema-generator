@@ -1,7 +1,11 @@
 import {
+    getJSDocCommentsAndTags,
+    getJSDocTags,
     isConstructorDeclaration,
+    isIdentifier,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
+    isJSDoc,
     isMethodDeclaration,
     isMethodSignatureDeclaration,
     isParameterDeclaration,
@@ -46,9 +50,22 @@ import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../Utils/checkerCache.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
+import { getJsDocText } from "../Utils/jsDocTags.js";
 import { strip } from "../Utils/String.js";
-import { getReturnType } from "./FunctionNodeParser.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getReturnType } from "./FunctionNodeParser.js";
+
+/**
+ * `@hidden` on the method declaration itself. Looking the tag up through the symbol asks the compiler once per
+ * method, and a library interface declares many methods that a schema never prints.
+ */
+function isMethodHidden(member: MethodDeclaration | MethodSignatureDeclaration): boolean {
+    if (getJSDocTags(member).some((tag) => tag.tagName.text === "hidden")) {
+        return true;
+    }
+
+    return getJSDocCommentsAndTags(member).some((doc) => isJSDoc(doc) && /(^|\s)@@hidden\b/.test(getJsDocText(doc)));
+}
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -258,24 +275,26 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 (member): member is MethodDeclaration | MethodSignatureDeclaration =>
                     isMethodDeclaration(member) || isMethodSignatureDeclaration(member),
             )
-            .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => isPublic(member) && !isStatic(member) && !isMethodHidden(member))
             .filter((member) => !isPrivateIdentifier(member.name))
-            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
-            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue());
+            .filter((member) => !isSymbolKey(this.getMethodName(member.name)))
+            .filter((member) => !key || strip(this.getMethodName(member.name)) === key.getValue());
 
         const seen = new Set<string>();
         const result: ObjectProperty[] = [];
 
         for (const member of methods) {
-            const name = this.getPropertyName(member.name);
+            const name = this.getMethodName(member.name);
             if (seen.has(strip(name))) {
                 continue;
             }
             seen.add(strip(name));
+            // The return type is created only when `ReturnType` asks for it. The method node is
+            // not stored: reading its text is a compiler request, and the schema omits methods.
             result.push(
                 new ObjectProperty(
                     name,
-                    new FunctionType(member, undefined, () => getReturnType(this.childNodeParser, member, context)),
+                    new FunctionType(undefined, undefined, () => getReturnType(this.childNodeParser, member, context)),
                     member.postfixToken?.kind !== SyntaxKind.QuestionToken,
                 ),
             );
@@ -329,6 +348,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
     protected getTypeId(node: Node, context: Context): string {
         const nodeType = isInterfaceDeclaration(node) ? "interface" : "class";
         return `${nodeType}-${getKey(node, context)}`;
+    }
+
+    protected getMethodName(propertyName: PropertyName): string {
+        return isIdentifier(propertyName) ? propertyName.text : this.getPropertyName(propertyName);
     }
 
     protected getPropertyName(propertyName: PropertyName | BindingName): string {
