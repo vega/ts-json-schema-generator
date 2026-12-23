@@ -4695,7 +4695,7 @@
         },
         "type": {
           "$ref": "#/definitions/BoxPlot",
-          "description": "The mark type. This could a primitive mark type (one of `\"bar\"`, `\"circle\"`, `\"square\"`, `\"tick\"`, `\"line\"`, `\"area\"`, `\"point\"`, `\"geoshape\"`, `\"rule\"`, and `\"text\"`) or a composite mark type (`\"boxplot\"`, `\"errorband\"`, `\"errorbar\"`)."
+          "description": "Type of the mark. For box plots, this should always be `\"boxplot\"`. [boxplot](https://vega.github.io/vega-lite/docs/boxplot.html)"
         }
       },
       "required": [
@@ -14039,7 +14039,8 @@
             {
               "$ref": "#/definitions/ExprRef"
             }
-          ]
+          ],
+          "description": "The length in pixels of the primary axis of a color gradient. This value corresponds to the height of a vertical gradient or the width of a horizontal gradient.\n\n__Default value:__ `undefined`. If `undefined`, the default gradient will be determined based on the following rules:\n- For vertical gradients, `clamp(plot_height, gradientVerticalMinLength, gradientVerticalMaxLength)`\n- For top-`orient`ed or bottom-`orient`ed horizontal gradients, `clamp(plot_width, gradientHorizontalMinLength, gradientHorizontalMaxLength)`\n- For other horizontal gradients, `gradientHorizontalMinLength`\n\nwhere `clamp(value, min, max)` restricts _value_ to be between the specified _min_ and _max_."
         },
         "gradientOpacity": {
           "anyOf": [
@@ -32562,7 +32563,7 @@
               "type": "null"
             }
           ],
-          "description": "An object describing the data source. Set to `null` to ignore the parent's data source. If no data is set, it is derived from the parent."
+          "description": "An object describing the data source."
         },
         "datasets": {
           "$ref": "#/definitions/Datasets",
@@ -32843,7 +32844,7 @@
               "type": "null"
             }
           ],
-          "description": "An object describing the data source. Set to `null` to ignore the parent's data source. If no data is set, it is derived from the parent."
+          "description": "An object describing the data source."
         },
         "datasets": {
           "$ref": "#/definitions/Datasets",
@@ -32892,7 +32893,7 @@
           "description": "The default visualization padding, in pixels, from the edge of the visualization canvas to the data rectangle. If a number, specifies padding for all sides. If an object, the value should have the format `{\"left\": 5, \"top\": 5, \"right\": 5, \"bottom\": 5}` to specify padding for each side of the visualization.\n\n__Default value__: `5`"
         },
         "params": {
-          "description": "An array of parameters that may either be simple variables, or more complex selections that map user input to data queries.",
+          "description": "Dynamic variables or selections that parameterize a visualization.",
           "items": {
             "$ref": "#/definitions/TopLevelParameter"
           },
