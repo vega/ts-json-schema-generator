@@ -11,14 +11,72 @@ function additionalPropsDefinition(props?: boolean | Definition): props is Defin
     return props !== undefined && props !== true;
 }
 
+/**
+ * The merged property keeps the earlier schema, including an intersected enum. A later declaration can still
+ * replace the documentation and the pattern written on that property.
+ */
+function overrideAnnotations(
+    merged: { [key: string]: JSONSchema7Definition },
+    later: { [key: string]: JSONSchema7Definition },
+): void {
+    for (const key of Object.keys(later)) {
+        const source = later[key];
+        const target = merged[key];
+        if (typeof source !== "object" || source === null || typeof target !== "object" || target === null) {
+            continue;
+        }
+
+        if (Object.hasOwn(source, "title")) {
+            target.title = source.title;
+        }
+        if (Object.hasOwn(source, "description")) {
+            target.description = source.description;
+        }
+        if (Object.hasOwn(source, "pattern")) {
+            target.pattern = source.pattern;
+        }
+        if (Object.hasOwn(source, "format")) {
+            target.format = source.format;
+        }
+        if (Object.hasOwn(source, "$comment")) {
+            target.$comment = source.$comment;
+        }
+        if (Object.hasOwn(source, "$id")) {
+            target.$id = source.$id;
+        }
+        if (Object.hasOwn(source, "examples")) {
+            target.examples = source.examples;
+        }
+        if (Object.hasOwn(source, "default")) {
+            target.default = source.default;
+        }
+        if (Object.hasOwn(source, "readOnly")) {
+            target.readOnly = source.readOnly;
+        }
+        if (Object.hasOwn(source, "writeOnly")) {
+            target.writeOnly = source.writeOnly;
+        }
+        if (Object.hasOwn(source, "contentMediaType")) {
+            target.contentMediaType = source.contentMediaType;
+        }
+        if (Object.hasOwn(source, "contentEncoding")) {
+            target.contentEncoding = source.contentEncoding;
+        }
+    }
+}
+
 // TODO: Can we do this at parse time? See heritage clause in interfaces.
 // TODO: We really only need this if the children use additionalProperties: false.
-export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter) {
+export function getAllOfDefinitionReducer(childTypeFormatter: TypeFormatter, laterOverrides = false) {
     // combine object instead of using allOf because allOf does not work well with additional properties
     return (definition: Definition, baseType: BaseType): Definition => {
         const other = childTypeFormatter.getDefinition(derefType(baseType));
+        const earlierProperties = definition.properties || {};
 
-        definition.properties = deepMerge(other.properties || {}, definition.properties || {});
+        definition.properties = deepMerge(other.properties || {}, earlierProperties);
+        if (laterOverrides) {
+            overrideAnnotations(definition.properties, other.properties || {});
+        }
 
         if (other.patternProperties) {
             definition.patternProperties = { ...other.patternProperties, ...definition.patternProperties };
