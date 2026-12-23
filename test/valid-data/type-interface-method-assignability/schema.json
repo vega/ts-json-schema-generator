@@ -91,6 +91,14 @@
           "const": "yes",
           "type": "string"
         },
+        "seesAlsoHidden": {
+          "const": "no",
+          "type": "string"
+        },
+        "seesHidden": {
+          "const": "no",
+          "type": "string"
+        },
         "self": {
           "const": "yes",
           "type": "string"
@@ -107,7 +115,9 @@
         "date",
         "named",
         "iterator",
-        "iteratorNext"
+        "iteratorNext",
+        "seesHidden",
+        "seesAlsoHidden"
       ],
       "type": "object"
     }

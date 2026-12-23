@@ -1,7 +1,10 @@
 import {
+    getJSDocCommentsAndTags,
+    getJSDocTags,
     isConstructorDeclaration,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
+    isJSDoc,
     isMethodDeclaration,
     isMethodSignatureDeclaration,
     isParameterDeclaration,
@@ -49,6 +52,16 @@ import { strip } from "../Utils/String.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 import { FunctionType } from "../Type/FunctionType.js";
 import { getNamedArguments, getReturnType } from "./FunctionNodeParser.js";
+import { getJsDocText } from "../Utils/jsDocTags.js";
+
+/** Method lookup runs for every lib member, so hidden tags are read from the declaration instead of its symbol. */
+function methodHidden(member: MethodDeclaration | MethodSignatureDeclaration): boolean {
+    if (getJSDocTags(member).some((tag) => tag.tagName.text === "hidden")) {
+        return true;
+    }
+
+    return getJSDocCommentsAndTags(member).some((node) => isJSDoc(node) && /(^|\s)@@hidden\b/.test(getJsDocText(node)));
+}
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -251,7 +264,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 (member): member is MethodDeclaration | MethodSignatureDeclaration =>
                     isMethodDeclaration(member) || isMethodSignatureDeclaration(member),
             )
-            .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => isPublic(member) && !isStatic(member) && !methodHidden(member))
             .filter((member) => member.name !== undefined && !isPrivateIdentifier(member.name))
             .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
             .map((member) => {

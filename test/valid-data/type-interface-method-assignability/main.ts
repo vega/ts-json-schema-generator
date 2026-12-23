@@ -11,6 +11,8 @@ interface Named {
     later?(value: string): void;
     /** @hidden */
     hidden(): void;
+    /** @@hidden */
+    alsoHidden(): void;
 }
 
 type AliasPromise = Promise<string>;
@@ -31,4 +33,6 @@ export interface MyType {
     named: Named["run"];
     iterator: IterableIterator<string>;
     iteratorNext: RegExpStringIterator<string> extends { next(): infer Result } ? Result : never;
+    seesHidden: Named extends { hidden(): void } ? "yes" : "no";
+    seesAlsoHidden: Named extends { alsoHidden(): void } ? "yes" : "no";
 }
