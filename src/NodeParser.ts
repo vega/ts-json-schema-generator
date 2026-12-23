@@ -16,8 +16,8 @@ export class Context {
     }
 
     /**
-     * Conditionals need the structure of types that schemas unwrap: `Promise`, `PromiseLike`, `Date`, `RegExp`,
-     * and `URL`. Otherwise a mapped type such as `ReadonlyDate` becomes an empty object and every object matches it.
+     * Conditionals need the structure of `Promise`, `PromiseLike`, and `Date`. Schemas unwrap those types, and a
+     * mapped type such as `ReadonlyDate` would otherwise become an empty object that every object matches.
      */
     public withPreservedPromises(): Context {
         const next = this.copy(this.reference);

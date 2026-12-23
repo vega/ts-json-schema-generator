@@ -5,20 +5,110 @@
     "MyType": {
       "additionalProperties": false,
       "properties": {
+        "badInfer": {
+          "const": "no",
+          "type": "string"
+        },
+        "constrained": {
+          "const": "ab",
+          "type": "string"
+        },
+        "different": {
+          "const": "no",
+          "type": "string"
+        },
+        "digitMiss": {
+          "const": "no",
+          "type": "string"
+        },
+        "digits": {
+          "const": "yes",
+          "type": "string"
+        },
+        "direct": {
+          "const": "yes",
+          "type": "string"
+        },
+        "emptyDigits": {
+          "const": "no",
+          "type": "string"
+        },
+        "emptyPair": {
+          "const": "no",
+          "type": "string"
+        },
+        "extra": {
+          "const": "no",
+          "type": "string"
+        },
         "first": {
           "const": "c",
+          "type": "string"
+        },
+        "mismatch": {
+          "const": "no",
+          "type": "string"
+        },
+        "nestedNever": {
+          "const": "no",
+          "type": "string"
+        },
+        "neverInfer": {
+          "const": "no",
+          "type": "string"
+        },
+        "notText": {
+          "const": "no",
+          "type": "string"
+        },
+        "numberPair": {
+          "const": "no",
           "type": "string"
         },
         "numeric": {
           "const": 12,
           "type": "number"
         },
+        "padded": {
+          "type": "number"
+        },
+        "pair": {
+          "items": [
+            {
+              "const": "a",
+              "type": "string"
+            },
+            {
+              "const": "b",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
         "plain": {
           "const": "name",
           "type": "string"
         },
+        "prefixed": {
+          "const": "yes",
+          "type": "string"
+        },
         "rest": {
           "const": "c1",
+          "type": "string"
+        },
+        "retry": {
+          "const": "no",
+          "type": "string"
+        },
+        "same": {
+          "const": "a",
+          "type": "string"
+        },
+        "shortPair": {
+          "const": "yes",
           "type": "string"
         },
         "split": {
@@ -42,6 +132,22 @@
             "a"
           ],
           "type": "string"
+        },
+        "unionMatch": {
+          "const": "yes",
+          "type": "string"
+        },
+        "unionMiss": {
+          "const": "no",
+          "type": "string"
+        },
+        "unsupported": {
+          "const": "yes",
+          "type": "string"
+        },
+        "unsupportedMiss": {
+          "const": "no",
+          "type": "string"
         }
       },
       "required": [
@@ -50,7 +156,31 @@
         "rest",
         "split",
         "numeric",
-        "union"
+        "union",
+        "direct",
+        "mismatch",
+        "extra",
+        "prefixed",
+        "digits",
+        "digitMiss",
+        "emptyDigits",
+        "padded",
+        "pair",
+        "shortPair",
+        "same",
+        "different",
+        "constrained",
+        "unionMatch",
+        "unionMiss",
+        "notText",
+        "neverInfer",
+        "nestedNever",
+        "unsupported",
+        "unsupportedMiss",
+        "emptyPair",
+        "numberPair",
+        "badInfer",
+        "retry"
       ],
       "type": "object"
     }

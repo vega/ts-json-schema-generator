@@ -360,6 +360,18 @@ function isDerefedAssignableTo(
                     if (targetMemberType instanceof FunctionType && !(sourceMemberType instanceof FunctionType)) {
                         return true;
                     }
+                    // The other direction still has to match the return type stored by the type literal.
+                    if (sourceMemberType instanceof FunctionType && !(targetMemberType instanceof FunctionType)) {
+                        const returned = sourceMemberType.getReturnType();
+                        return returned
+                            ? isAssignableTo(
+                                  targetMemberType,
+                                  returned,
+                                  inferMap,
+                                  new Set(insideTypes).add(source).add(target),
+                              )
+                            : true;
+                    }
                     return isAssignableTo(
                         targetMemberType,
                         sourceMemberType,

@@ -12,8 +12,10 @@ import type { ObjectType } from "./ObjectType.js";
 
 export class FunctionType extends BaseType {
     private comment: string | undefined;
+    protected namedArguments?: ObjectType | InferType;
     protected returnType: BaseType | undefined;
     private resolveReturnType: (() => BaseType | undefined) | undefined;
+    private resolveNamedArguments: (() => ObjectType | InferType | undefined) | undefined;
 
     /**
      * @param namedArguments An inferred type for `(...args: infer T)`, an object with the parameters otherwise.
@@ -31,13 +33,19 @@ export class FunctionType extends BaseType {
             | ArrowFunction
             | MethodSignatureDeclaration
             | MethodDeclaration,
-        protected namedArguments?: ObjectType | InferType,
+        namedArguments?: ObjectType | InferType | (() => ObjectType | InferType | undefined),
         returnType?: BaseType | (() => BaseType | undefined),
         comment?: string,
     ) {
         super();
 
         this.comment = comment;
+
+        if (typeof namedArguments === "function") {
+            this.resolveNamedArguments = namedArguments;
+        } else {
+            this.namedArguments = namedArguments;
+        }
 
         if (typeof returnType === "function") {
             this.resolveReturnType = returnType;
@@ -61,6 +69,11 @@ export class FunctionType extends BaseType {
     }
 
     public getNamedArguments(): ObjectType | InferType | undefined {
+        if (this.resolveNamedArguments) {
+            const resolve = this.resolveNamedArguments;
+            this.resolveNamedArguments = undefined;
+            this.namedArguments = resolve();
+        }
         return this.namedArguments;
     }
 

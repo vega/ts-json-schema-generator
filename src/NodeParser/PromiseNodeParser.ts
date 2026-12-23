@@ -33,6 +33,7 @@ export class PromiseNodeParser implements SubNodeParser {
         protected typeParser: TypeParser,
         protected structureParser: NodeParser,
         protected interfaceParser: NodeParser,
+        protected heritageParser: NodeParser,
     ) {}
 
     /**
@@ -137,7 +138,8 @@ export class PromiseNodeParser implements SubNodeParser {
             if (isInterfaceDeclaration(node) || isClassDeclaration(node)) {
                 return this.interfaceParser.createType(node, context);
             }
-            return this.structureParser.createType(node, context);
+            // The chain would select this parser again for the same heritage node.
+            return this.heritageParser.createType(node, context);
         }
 
         const awaitedType = this.getAwaitedType(node);

@@ -107,6 +107,10 @@ export function createParser(program: Program, config: CompletedConfig, augmento
     function withJsDocTypes(parser: TypeParser): TypeParser {
         return annotationsReader ? new AnnotatedTypeParser(parser, annotationsReader) : parser;
     }
+    const typeReferenceParser = new TypeReferenceNodeParser(typeChecker, chainNodeParser);
+    const expressionWithTypeArgumentsParser = new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser);
+    const heritageParser = new ChainNodeParser(typeChecker, [expressionWithTypeArgumentsParser, typeReferenceParser]);
+
     const interfaceParser = withCircular(
         withExpose(
             withJsDoc(
@@ -155,10 +159,10 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new LiteralNodeParser(chainNodeParser))
         .addNodeParser(new ParenthesizedNodeParser(chainNodeParser))
 
-        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser, chainNodeParser, interfaceParser))
-        .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
+        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser, chainNodeParser, interfaceParser, heritageParser))
+        .addNodeParser(typeReferenceParser)
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
-        .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
+        .addNodeParser(expressionWithTypeArgumentsParser)
         .addNodeParser(new IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser), typeParser))
         .addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new TypeofNodeParser(typeChecker, chainNodeParser, typeParser))

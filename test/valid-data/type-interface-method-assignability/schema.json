@@ -5,18 +5,109 @@
     "MyType": {
       "additionalProperties": false,
       "properties": {
+        "aliasPromise": {
+          "const": "yes",
+          "type": "string"
+        },
+        "date": {
+          "const": "yes",
+          "type": "string"
+        },
+        "iterator": {
+          "additionalProperties": false,
+          "properties": {},
+          "type": "object"
+        },
+        "iteratorNext": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "done": {
+                  "const": false,
+                  "type": "boolean"
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "done": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "value": {}
+              },
+              "required": [
+                "done",
+                "value"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "keptClass": {
+          "const": "yes",
+          "type": "string"
+        },
+        "keptPromise": {
+          "const": "yes",
+          "type": "string"
+        },
         "matched": {
           "const": "yes",
           "type": "string"
         },
+        "named": {
+          "$comment": "(value: string) => void",
+          "properties": {
+            "namedArgs": {
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "value"
+              ],
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
         "plain": {
           "const": "no",
+          "type": "string"
+        },
+        "promise": {
+          "const": "yes",
+          "type": "string"
+        },
+        "self": {
+          "const": "yes",
           "type": "string"
         }
       },
       "required": [
         "plain",
-        "matched"
+        "matched",
+        "self",
+        "promise",
+        "aliasPromise",
+        "keptPromise",
+        "keptClass",
+        "date",
+        "named",
+        "iterator",
+        "iteratorNext"
       ],
       "type": "object"
     }

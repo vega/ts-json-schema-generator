@@ -3,7 +3,6 @@ import type { Context, NodeParser } from "../NodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NumberType } from "../Type/NumberType.js";
-import { UnionType } from "../Type/UnionType.js";
 import { derefType } from "./derefType.js";
 import { isAssignableTo } from "./isAssignableTo.js";
 
@@ -12,10 +11,6 @@ type TemplatePart =
     | { kind: "string" }
     | { kind: "number" }
     | { kind: "infer"; name: string; constraint?: TypeNode };
-
-export function templateHasInfer(node: TemplateLiteralTypeNode): boolean {
-    return node.templateSpans.some((span) => isInferTypeNode(span.type));
-}
 
 /**
  * Reads a template literal that infers from a string. Undefined means a span is not a literal, `string`,
@@ -53,12 +48,6 @@ function readSpan(node: TypeNode, parser: NodeParser, context: Context): Templat
     const type = derefType(parser.createType(node, context));
     if (type instanceof LiteralType) {
         return { kind: "text", value: String(type.getValue()) };
-    }
-    if (type instanceof UnionType) {
-        const values = type.getTypes().map((member) => derefType(member));
-        if (values.every((member) => member instanceof LiteralType)) {
-            return undefined;
-        }
     }
 
     return undefined;
@@ -105,8 +94,17 @@ function matchFrom(
         return accept(part, text.slice(pos), bindings, parser, context);
     }
 
-    const next = parts[partIndex + 1];
-    if (next.kind !== "text") {
+    // Empty text between placeholders does not separate them. TypeScript then gives the first placeholder one character.
+    let nextIndex = partIndex + 1;
+    while (nextIndex < parts.length) {
+        const candidate = parts[nextIndex];
+        if (candidate.kind !== "text" || candidate.value !== "") {
+            break;
+        }
+        nextIndex++;
+    }
+    const next = parts[nextIndex];
+    if (!next || next.kind !== "text") {
         if (pos >= text.length) {
             return false;
         }

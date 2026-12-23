@@ -259,8 +259,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 const optional = "postfixToken" in member && member.postfixToken?.kind === SyntaxKind.QuestionToken;
                 return new ObjectProperty(
                     name,
-                    new FunctionType(member, getNamedArguments(this.childNodeParser, member, context), () =>
-                        getReturnType(this.childNodeParser, member, context),
+                    new FunctionType(
+                        member,
+                        () => getNamedArguments(this.childNodeParser, member, context),
+                        () => getReturnType(this.childNodeParser, member, context),
                     ),
                     !optional,
                 );
