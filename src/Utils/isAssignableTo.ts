@@ -308,6 +308,19 @@ function isDerefedAssignableTo(
         return combineIntersectingTypes(target).every((type) => isAssignableTo(type, source, inferMap, insideTypes));
     }
 
+    if (target instanceof StringType) {
+        const pattern = target.getPattern();
+        if (pattern && source instanceof LiteralType) {
+            const value = source.getValue();
+            return typeof value === "string" && pattern.test(value);
+        }
+
+        // A template literal type is a string
+        if (!pattern && source instanceof StringType) {
+            return true;
+        }
+    }
+
     // Check literal types
     if (source instanceof LiteralType) {
         return isAssignableTo(target, getPrimitiveType(source.getValue()), inferMap);
