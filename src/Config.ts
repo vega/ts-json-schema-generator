@@ -148,9 +148,20 @@ export interface Config {
      * with this session, or with the default session.
      */
     api?: API;
+
+    /**
+     * Name of a package whose compiler runs instead of the one of `typescript`, for example `"tsrs"`.
+     * The package has to be installed in the project, be published like `typescript` 7, and follow the same minor
+     * version of TypeScript as the generator.
+     * Not used with `tsProgram` or `api`, which already have a compiler.
+     */
+    compiler?: string;
 }
 
-export const DEFAULT_CONFIG: Omit<Required<Config>, "path" | "type" | "schemaId" | "tsconfig" | "tsProgram" | "api"> = {
+export const DEFAULT_CONFIG: Omit<
+    Required<Config>,
+    "path" | "type" | "schemaId" | "tsconfig" | "tsProgram" | "api" | "compiler"
+> = {
     expose: "export",
     topRef: true,
     jsDoc: "extended",

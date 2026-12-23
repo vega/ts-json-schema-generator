@@ -11,7 +11,7 @@ import { createProgram, getDefaultApi } from "./program.js";
  */
 export function createGenerator(config: Config): SchemaGenerator {
     const ownsProgram = !config.tsProgram;
-    const api = config.api ?? (ownsProgram ? getDefaultApi() : undefined);
+    const api = config.api ?? (ownsProgram ? getDefaultApi(config.compiler) : undefined);
     const completedConfig = { ...DEFAULT_CONFIG, ...config, api };
     const program = config.tsProgram || createProgram(completedConfig, api);
 
