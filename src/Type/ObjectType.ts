@@ -30,7 +30,8 @@ export class ObjectType extends BaseType {
         // whether `additionalProperties` is the value type of a `number` index signature
         private numericIndex: boolean = false,
         // Methods stay off the schema, but `keyof` and indexed access still see their names.
-        private methods: readonly ObjectProperty[] = [],
+        // A function collects them only when a caller asks, so building the object does not read every method.
+        private methods: readonly ObjectProperty[] | (() => readonly ObjectProperty[]) = [],
     ) {
         super();
     }
@@ -46,6 +47,9 @@ export class ObjectType extends BaseType {
         return this.properties;
     }
     public getMethods(): readonly ObjectProperty[] {
+        if (typeof this.methods === "function") {
+            this.methods = this.methods();
+        }
         return this.methods;
     }
     public getAdditionalProperties(): BaseType | boolean {

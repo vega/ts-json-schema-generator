@@ -118,7 +118,6 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         }
 
         const properties = this.getProperties(node, context);
-        const methods = this.getMethods(node, context);
 
         if (properties === undefined) {
             return new NeverType();
@@ -144,7 +143,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 additionalProperties,
                 false,
                 hasNumericIndex(node.members, this.childNodeParser, context),
-                methods,
+                () => this.getMethods(node, context),
             ),
         );
     }
