@@ -86,7 +86,7 @@ export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
     }
     if (type instanceof ObjectType) {
         return (
-            type.getProperties().some((property) => property.getName() === value) ||
+            type.getProperties().some((property) => property.getName() === String(value)) ||
             type.getBaseTypes().some((parentType) => hasTypeKey(parentType, value))
         );
     }
@@ -150,7 +150,8 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
     }
     if (type instanceof ObjectType) {
         if (index instanceof LiteralType) {
-            const property = type.getProperties().find((it) => it.getName() === index.getValue());
+            // Property names are strings, so the numeric key `0` is the property `"0"`.
+            const property = type.getProperties().find((it) => it.getName() === String(index.getValue()));
             if (property) {
                 const propertyType = property.getType();
                 let newPropType = derefAnnotatedType(propertyType);
