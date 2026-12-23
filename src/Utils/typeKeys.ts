@@ -23,6 +23,23 @@ function uniqueLiterals(types: LiteralType[]): LiteralType[] {
     return uniqueArray(values).map((value) => new LiteralType(value));
 }
 
+/** Array element access accepts a number, including a numeric literal or its decimal string form. */
+function isArrayElementIndex(index: LiteralType | StringType | NumberType): boolean {
+    if (index instanceof NumberType) {
+        return true;
+    }
+    if (!(index instanceof LiteralType)) {
+        return false;
+    }
+
+    const value = index.getValue();
+    if (typeof value === "number") {
+        return true;
+    }
+
+    return typeof value === "string" && /^-?(0|[1-9]\d*)$/.test(value);
+}
+
 function getTupleLength(type: TupleType): BaseType {
     const types = type.getTypes();
     if (types.some((it) => it instanceof RestType)) {
@@ -145,8 +162,11 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
         }
         return type.getTypes().find((it, idx) => idx === index.getValue());
     }
-    if (type instanceof ArrayType && index instanceof NumberType) {
+    if (type instanceof ArrayType && isArrayElementIndex(index)) {
         return type.getItem();
+    }
+    if (type instanceof ArrayType && index instanceof LiteralType && index.getValue() === "length") {
+        return new NumberType();
     }
     if (type instanceof ObjectType) {
         if (index instanceof LiteralType) {
