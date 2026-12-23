@@ -6,9 +6,20 @@
       "additionalProperties": false,
       "properties": {
         "name": {
+          "$comment": "Later name",
+          "$id": "#name",
+          "contentEncoding": "7bit",
+          "contentMediaType": "text/plain",
+          "default": "Ada",
           "description": "Should override doc comment from A.",
+          "examples": [
+            "Ada"
+          ],
           "pattern": "^[a-zA-Z0-9._]*$",
-          "type": "string"
+          "readOnly": true,
+          "title": "Name",
+          "type": "string",
+          "writeOnly": true
         },
         "package": {
           "enum": [
