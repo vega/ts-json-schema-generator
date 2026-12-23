@@ -6,58 +6,36 @@
       "additionalProperties": false,
       "properties": {
         "data": {
-          "anyOf": [
-            {
-              "items": {
-                "type": "number"
-              },
-              "type": "array"
-            },
-            {
-              "additionalProperties": false,
-              "patternProperties": {
-                "^-?[0-9]+(\\.[0-9]+)?$": {
-                  "type": "number"
-                }
-              },
-              "properties": {
-                "length": {
-                  "type": "number"
-                }
-              },
-              "required": [
-                "length"
-              ],
-              "type": "object"
-            }
-          ]
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
         },
         "named": {
           "$ref": "#/definitions/NamedList"
+        },
+        "plain": {
+          "$ref": "#/definitions/PlainList"
         }
       },
       "type": "object"
     },
     "NamedList": {
-      "additionalProperties": false,
-      "patternProperties": {
-        "^-?[0-9]+(\\.[0-9]+)?$": {
-          "type": "number"
-        }
-      },
       "properties": {
-        "length": {
-          "type": "number"
-        },
         "name": {
           "type": "string"
         }
       },
       "required": [
-        "length",
         "name"
       ],
       "type": "object"
+    },
+    "PlainList": {
+      "items": {
+        "type": "number"
+      },
+      "type": "array"
     }
   }
 }

@@ -42,7 +42,9 @@ export function createTypeFromSymbol(
         return getArguments()[0] ?? new AnyType();
     }
 
-    if (symbol.name === "Array" || symbol.name === "ReadonlyArray") {
+    // ArrayLike is an object in the type library, but JSON writes those values as arrays. Array and ReadonlyArray
+    // already emit an array schema, so ArrayLike uses the same one.
+    if (symbol.name === "Array" || symbol.name === "ReadonlyArray" || symbol.name === "ArrayLike") {
         const type = getArguments()[0];
 
         return type === undefined ? new AnyType() : new ArrayType(type);

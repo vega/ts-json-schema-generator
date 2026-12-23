@@ -101,7 +101,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
 
         const additionalProperties = this.getAdditionalProperties(node, context);
 
-        // When type only extends Array or ReadonlyArray then create an array type instead of an object type
+        // When type only extends Array, ReadonlyArray or ArrayLike then create an array type instead of an object type
         if (properties.length === 0 && additionalProperties === false) {
             const arrayItemType = this.getArrayItemType(node);
             if (arrayItemType) {
@@ -124,7 +124,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
     }
 
     /**
-     * If specified node extends Array or ReadonlyArray and nothing else then this method returns the
+     * If specified node extends Array, ReadonlyArray or ArrayLike and nothing else then this method returns the
      * array item type. In all other cases null is returned to indicate that the node is not a simple array.
      *
      * @param node - The interface or class to check.
@@ -139,7 +139,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                     this.typeChecker,
                     isTypeReferenceNode(type) ? type.typeName : type.expression,
                 );
-                if (symbol && (symbol.name === "Array" || symbol.name === "ReadonlyArray")) {
+                if (
+                    symbol &&
+                    (symbol.name === "Array" || symbol.name === "ReadonlyArray" || symbol.name === "ArrayLike")
+                ) {
                     const typeArguments = type.typeArguments;
                     if (typeArguments?.length === 1) {
                         return typeArguments[0];
