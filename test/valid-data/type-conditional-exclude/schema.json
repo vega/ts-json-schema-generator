@@ -17,6 +17,34 @@
         "noStringAndNumber": {
           "type": "boolean"
         },
+        "noUnderscore": {
+          "enum": [
+            "id",
+            "name",
+            "v1.name",
+            "v1x"
+          ],
+          "type": "string"
+        },
+        "noVersion": {
+          "enum": [
+            "id",
+            "_id",
+            "name",
+            "v1x"
+          ],
+          "type": "string"
+        },
+        "onlyNamed": {
+          "enum": [
+            "name",
+            "v1.name"
+          ],
+          "type": "string"
+        },
+        "prefixed": {
+          "type": "string"
+        },
         "primitives": {
           "$ref": "#/definitions/Primitives"
         }
@@ -25,7 +53,11 @@
         "primitives",
         "noNumber",
         "noNumberAndBoolean",
-        "noStringAndNumber"
+        "noStringAndNumber",
+        "noUnderscore",
+        "noVersion",
+        "onlyNamed",
+        "prefixed"
       ],
       "type": "object"
     },
