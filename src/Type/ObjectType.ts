@@ -29,9 +29,14 @@ export class ObjectType extends BaseType {
         private nonPrimitive: boolean = false,
         // whether `additionalProperties` is the value type of a `number` index signature
         private numericIndex: boolean = false,
+        // Methods stay out of the schema. Assignability still needs them, or an interface whose only
+        // member is a method looks empty and every object matches it.
+        private methods: readonly ObjectProperty[] | (() => readonly ObjectProperty[]) = [],
     ) {
         super();
     }
+
+    private resolvedMethods: readonly ObjectProperty[] | undefined;
 
     public getId(): string {
         return this.id;
@@ -51,5 +56,11 @@ export class ObjectType extends BaseType {
     }
     public hasNumericIndex(): boolean {
         return this.numericIndex;
+    }
+    public getMethods(): readonly ObjectProperty[] {
+        if (!this.resolvedMethods) {
+            this.resolvedMethods = typeof this.methods === "function" ? this.methods() : this.methods;
+        }
+        return this.resolvedMethods;
     }
 }

@@ -3,6 +3,7 @@ import { LogicError } from "../Error/Errors.js";
 import type { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { AnyType } from "../Type/AnyType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { StringType } from "../Type/StringType.js";
 import { UnionType } from "../Type/UnionType.js";
@@ -26,6 +27,11 @@ export class IntrinsicNodeParser implements SubNodeParser {
         // `NoInfer<T>` only blocks inference, which a schema does not have.
         if (methodName === "NoInfer") {
             return argument;
+        }
+
+        // Default lib iterators use this intrinsic. Without `strictBuiltinIteratorReturn` it is `any`.
+        if (methodName === "BuiltinIteratorReturn") {
+            return new AnyType();
         }
 
         const method = intrinsicMethods[methodName];

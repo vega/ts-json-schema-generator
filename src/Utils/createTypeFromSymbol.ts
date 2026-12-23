@@ -35,9 +35,11 @@ export function createTypeFromSymbol(
     symbol: TsSymbol,
     node: Node,
     getArguments: () => BaseType[],
+    context?: Context,
 ): BaseType | undefined {
     // Wraps promise type to avoid resolving to a empty Object type.
-    if (symbol.name === "Promise" || symbol.name === "PromiseLike") {
+    // A conditional has to see the promise itself, or every value extends `PromiseLike<unknown>`.
+    if (!context?.preservesPromises() && (symbol.name === "Promise" || symbol.name === "PromiseLike")) {
         // Promise without type resolves to Promise<any>
         return getArguments()[0] ?? new AnyType();
     }
@@ -48,7 +50,7 @@ export function createTypeFromSymbol(
         return type === undefined ? new AnyType() : new ArrayType(type);
     }
 
-    if (symbol.name === "Date") {
+    if (!context?.preservesPromises() && symbol.name === "Date") {
         return new AnnotatedType(new StringType(), { format: "date-time" }, false);
     }
 
@@ -66,6 +68,7 @@ export function createTypeFromSymbol(
     }
 
     const subContext = new Context(node);
+    subContext.setPreservesPromises(context?.preservesPromises() ?? false);
     for (const argument of getArguments()) {
         subContext.pushArgument(argument);
     }

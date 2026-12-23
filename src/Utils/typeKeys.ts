@@ -56,7 +56,9 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
         return type.getTypes().map((_it, idx) => new LiteralType(idx));
     }
     if (type instanceof ObjectType) {
-        const objectProperties = type.getProperties().map((it) => new LiteralType(it.getName()));
+        const objectProperties = [...type.getProperties(), ...type.getMethods()].map(
+            (it) => new LiteralType(it.getName()),
+        );
         return uniqueLiterals([
             ...objectProperties,
             ...type.getBaseTypes().flatMap((parentType) => getTypeKeys(parentType)),
@@ -87,6 +89,7 @@ export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
     if (type instanceof ObjectType) {
         return (
             type.getProperties().some((property) => property.getName() === value) ||
+            type.getMethods().some((method) => method.getName() === value) ||
             type.getBaseTypes().some((parentType) => hasTypeKey(parentType, value))
         );
     }
@@ -150,7 +153,9 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
     }
     if (type instanceof ObjectType) {
         if (index instanceof LiteralType) {
-            const property = type.getProperties().find((it) => it.getName() === index.getValue());
+            const property =
+                type.getProperties().find((it) => it.getName() === index.getValue()) ??
+                type.getMethods().find((it) => it.getName() === index.getValue());
             if (property) {
                 const propertyType = property.getType();
                 let newPropType = derefAnnotatedType(propertyType);

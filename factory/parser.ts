@@ -57,6 +57,7 @@ import { TypeReferenceNodeParser } from "../src/NodeParser/TypeReferenceNodePars
 import { UndefinedTypeNodeParser } from "../src/NodeParser/UndefinedTypeNodeParser.js";
 import { UnionNodeParser } from "../src/NodeParser/UnionNodeParser.js";
 import { UnknownTypeNodeParser } from "../src/NodeParser/UnknownTypeNodeParser.js";
+import { ThisTypeNodeParser } from "../src/NodeParser/ThisTypeNodeParser.js";
 import { VoidTypeNodeParser } from "../src/NodeParser/VoidTypeNodeParser.js";
 import type { SubNodeParser } from "../src/SubNodeParser.js";
 import { TopRefNodeParser } from "../src/TopRefNodeParser.js";
@@ -106,6 +107,19 @@ export function createParser(program: Program, config: CompletedConfig, augmento
     function withJsDocTypes(parser: TypeParser): TypeParser {
         return annotationsReader ? new AnnotatedTypeParser(parser, annotationsReader) : parser;
     }
+    const interfaceParser = withCircular(
+        withExpose(
+            withJsDoc(
+                new InterfaceAndClassNodeParser(
+                    typeChecker,
+                    withJsDoc(chainNodeParser),
+                    config.additionalProperties,
+                    withJsDocTypes(typeParser),
+                ),
+            ),
+        ),
+    );
+
     if (augmentor) {
         augmentor(chainNodeParser);
     }
@@ -118,6 +132,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new BooleanTypeNodeParser())
         .addNodeParser(new AnyTypeNodeParser())
         .addNodeParser(new UnknownTypeNodeParser())
+        .addNodeParser(new ThisTypeNodeParser())
         .addNodeParser(new VoidTypeNodeParser())
         .addNodeParser(new UndefinedTypeNodeParser())
         .addNodeParser(new NeverTypeNodeParser())
@@ -140,7 +155,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new LiteralNodeParser(chainNodeParser))
         .addNodeParser(new ParenthesizedNodeParser(chainNodeParser))
 
-        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser))
+        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser, chainNodeParser, interfaceParser))
         .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
@@ -166,20 +181,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
 
         .addNodeParser(withCircular(withExpose(withJsDoc(new TypeAliasNodeParser(typeChecker, chainNodeParser)))))
         .addNodeParser(withExpose(withJsDoc(new EnumNodeParser(typeChecker))))
-        .addNodeParser(
-            withCircular(
-                withExpose(
-                    withJsDoc(
-                        new InterfaceAndClassNodeParser(
-                            typeChecker,
-                            withJsDoc(chainNodeParser),
-                            config.additionalProperties,
-                            withJsDocTypes(typeParser),
-                        ),
-                    ),
-                ),
-            ),
-        )
+        .addNodeParser(interfaceParser)
         .addNodeParser(
             withCircular(
                 withExpose(

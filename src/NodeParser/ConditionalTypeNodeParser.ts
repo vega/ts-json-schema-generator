@@ -1,4 +1,11 @@
-import { isTypeReferenceNode, SyntaxKind, type ConditionalTypeNode, type TypeNode } from "typescript/ast";
+import {
+    isTemplateLiteralTypeNode,
+    isTypeReferenceNode,
+    SyntaxKind,
+    type ConditionalTypeNode,
+    type Node,
+    type TypeNode,
+} from "typescript/ast";
 import { SymbolFlags, type Checker } from "typescript/sync";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
@@ -9,6 +16,9 @@ import { narrowType } from "../Utils/narrowType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { matchTemplateLiteral, readTemplateParts } from "../Utils/matchTemplateInfer.js";
+import { derefType } from "../Utils/derefType.js";
+import { LiteralType } from "../Type/LiteralType.js";
 
 class CheckType {
     constructor(
@@ -28,15 +38,29 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
     }
 
     public createType(node: ConditionalTypeNode, context: Context): BaseType {
-        const checkType = this.childNodeParser.createType(node.checkType, context);
-        const extendsType = this.childNodeParser.createType(node.extendsType, context);
+        const compareContext = context.withPreservedPromises();
+        const checkType = this.childNodeParser.createType(node.checkType, compareContext);
+        const extendsType = this.childNodeParser.createType(node.extendsType, compareContext);
         const checkTypeParameterName = this.getTypeParameterName(node.checkType);
 
         const inferMap = new Map<string, BaseType>();
+        const templateMatch = this.templateInferMatcher(node, context);
 
         // If check-type is not a type parameter then condition is very simple, no type narrowing needed
         if (checkTypeParameterName === null) {
-            const result = isAssignableTo(extendsType, checkType, inferMap);
+            let result = templateMatch
+                ? this.matchTemplateCheck(checkType, templateMatch, inferMap, false)
+                : isAssignableTo(extendsType, checkType, inferMap);
+            // `never` matches every type, but it does not bind `infer`. Taking the true branch would leave the
+            // inferred name unknown, and every object would match that result.
+            if (
+                result &&
+                inferMap.size === 0 &&
+                derefType(checkType) instanceof NeverType &&
+                nodeContainsInfer(node.extendsType)
+            ) {
+                result = false;
+            }
             return this.childNodeParser.createType(
                 result ? node.trueType : node.falseType,
                 this.createSubContext(node, context, undefined, result ? inferMap : new Map<string, BaseType>()),
@@ -44,8 +68,16 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
         }
 
         // Narrow down check type for both condition branches
-        const trueCheckType = narrowType(checkType, (type) => isAssignableTo(extendsType, type, inferMap));
-        const falseCheckType = narrowType(checkType, (type) => !isAssignableTo(extendsType, type));
+        const trueCheckType = narrowType(checkType, (type) =>
+            templateMatch
+                ? this.matchTemplateCheck(type, templateMatch, inferMap, true)
+                : isAssignableTo(extendsType, type, inferMap),
+        );
+        const falseCheckType = narrowType(checkType, (type) =>
+            templateMatch
+                ? !this.matchTemplateCheck(type, templateMatch, new Map(), true)
+                : !isAssignableTo(extendsType, type),
+        );
 
         // Follow the relevant branches and return the results from them
         const results: BaseType[] = [];
@@ -84,6 +116,53 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
             }
         }
         return null;
+    }
+
+    private templateInferMatcher(
+        node: ConditionalTypeNode,
+        context: Context,
+    ): ((text: string) => Map<string, BaseType> | undefined) | undefined {
+        if (!isTemplateLiteralTypeNode(node.extendsType)) {
+            return undefined;
+        }
+
+        const parts = readTemplateParts(node.extendsType, this.childNodeParser, context);
+        if (!parts) {
+            return undefined;
+        }
+
+        return (text) => matchTemplateLiteral(text, parts, this.childNodeParser, context);
+    }
+
+    /**
+     * A template conditional only matches string literals. A union matches when every member matches, unless the
+     * check type is a naked type parameter and the caller already split the union.
+     */
+    private matchTemplateCheck(
+        checkType: BaseType,
+        match: (text: string) => Map<string, BaseType> | undefined,
+        inferMap: Map<string, BaseType>,
+        distributiveMember: boolean,
+    ): boolean {
+        const type = derefType(checkType);
+        if (type instanceof UnionType && !distributiveMember) {
+            return type.getTypes().every((member) => this.matchTemplateCheck(member, match, inferMap, false));
+        }
+        const value = type instanceof LiteralType ? type.getValue() : undefined;
+        if (typeof value !== "string") {
+            return false;
+        }
+
+        const matched = match(value);
+        if (!matched) {
+            return false;
+        }
+
+        matched.forEach((inferred, key) => {
+            const previous = inferMap.get(key);
+            inferMap.set(key, previous ? new UnionType([previous, inferred]) : inferred);
+        });
+        return true;
     }
 
     /**
@@ -128,4 +207,18 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
 
         return subContext;
     }
+}
+
+function nodeContainsInfer(node: Node): boolean {
+    if (node.kind === SyntaxKind.InferType) {
+        return true;
+    }
+
+    let found = false;
+    node.forEachChild((child) => {
+        if (!found && nodeContainsInfer(child)) {
+            found = true;
+        }
+    });
+    return found;
 }

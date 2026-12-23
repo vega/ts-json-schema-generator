@@ -1,0 +1,58 @@
+{
+  "$ref": "#/definitions/MyType",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyType": {
+      "additionalProperties": false,
+      "properties": {
+        "first": {
+          "const": "c",
+          "type": "string"
+        },
+        "numeric": {
+          "const": 12,
+          "type": "number"
+        },
+        "plain": {
+          "const": "name",
+          "type": "string"
+        },
+        "rest": {
+          "const": "c1",
+          "type": "string"
+        },
+        "split": {
+          "items": [
+            {
+              "const": "c",
+              "type": "string"
+            },
+            {
+              "const": "c1",
+              "type": "string"
+            }
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "union": {
+          "enum": [
+            "c",
+            "a"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "first",
+        "plain",
+        "rest",
+        "split",
+        "numeric",
+        "union"
+      ],
+      "type": "object"
+    }
+  }
+}

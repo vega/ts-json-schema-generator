@@ -9,9 +9,43 @@ export class Context {
     private parameters: string[] = [];
     private reference?: Node;
     private defaultArgument = new Map<string, BaseType>();
+    private preservePromises = false;
 
     public constructor(reference?: Node) {
         this.reference = reference;
+    }
+
+    /**
+     * Conditionals need the structure of types that schemas unwrap: `Promise`, `PromiseLike`, `Date`, `RegExp`,
+     * and `URL`. Otherwise a mapped type such as `ReadonlyDate` becomes an empty object and every object matches it.
+     */
+    public withPreservedPromises(): Context {
+        const next = this.copy(this.reference);
+        next.preservePromises = true;
+        return next;
+    }
+
+    public preservesPromises(): boolean {
+        return this.preservePromises;
+    }
+
+    public setPreservesPromises(preservePromises: boolean): void {
+        this.preservePromises = preservePromises;
+        this.cacheKey = null;
+    }
+
+    /** A sub-context that keeps the promise mode of this context. */
+    public copy(reference?: Node): Context {
+        const next = new Context(reference);
+        next.preservePromises = this.preservePromises;
+        for (const parameter of this.parameters) {
+            next.pushParameter(parameter);
+        }
+        for (const argument of this.arguments) {
+            next.pushArgument(argument);
+        }
+        this.defaultArgument.forEach((argument, parameter) => next.setDefault(parameter, argument));
+        return next;
     }
 
     public pushArgument(argumentType: BaseType): void {
@@ -41,6 +75,9 @@ export class Context {
             for (const argument of this.arguments) {
                 const id = argument?.getId();
                 key += id === undefined ? "u" : `${id.length}:${id}`;
+            }
+            if (this.preservePromises) {
+                key += "p";
             }
             this.cacheKey = key;
         }

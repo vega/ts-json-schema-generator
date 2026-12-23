@@ -61,7 +61,7 @@ function getObjectProperties(type: BaseType): ObjectProperty[] {
     type = deref(type);
     const properties = [];
     if (type instanceof ObjectType) {
-        properties.push(...type.getProperties());
+        properties.push(...type.getProperties(), ...type.getMethods());
         for (const baseType of type.getBaseTypes()) {
             properties.push(...getObjectProperties(baseType));
         }
@@ -83,7 +83,9 @@ function hasObjectProperties(type: BaseType): boolean {
     type = deref(type);
     return (
         type instanceof ObjectType &&
-        (type.getProperties().length > 0 || type.getBaseTypes().some((baseType) => hasObjectProperties(baseType)))
+        (type.getProperties().length > 0 ||
+            type.getMethods().length > 0 ||
+            type.getBaseTypes().some((baseType) => hasObjectProperties(baseType)))
     );
 }
 
@@ -352,9 +354,15 @@ function isDerefedAssignableTo(
                     if (targetMember === undefined) {
                         return true;
                     }
+                    const targetMemberType = deref(targetMember.getType());
+                    const sourceMemberType = deref(sourceMember.getType());
+                    // Type literals store a method as its return type. The name is enough to match that method.
+                    if (targetMemberType instanceof FunctionType && !(sourceMemberType instanceof FunctionType)) {
+                        return true;
+                    }
                     return isAssignableTo(
-                        targetMember.getType(),
-                        sourceMember.getType(),
+                        targetMemberType,
+                        sourceMemberType,
                         inferMap,
                         new Set(insideTypes).add(source).add(target),
                     );

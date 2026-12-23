@@ -42,8 +42,12 @@ export class TypeReferenceNodeParser implements SubNodeParser {
             return context.getArgument(typeSymbol.name) ?? new UnknownType(true);
         }
 
-        const type = createTypeFromSymbol(this.childNodeParser, typeSymbol, node, () =>
-            (node.typeArguments ?? []).map((typeArg) => this.childNodeParser.createType(typeArg, context)),
+        const type = createTypeFromSymbol(
+            this.childNodeParser,
+            typeSymbol,
+            node,
+            () => (node.typeArguments ?? []).map((typeArg) => this.childNodeParser.createType(typeArg, context)),
+            context,
         );
 
         if (!type) {
@@ -55,6 +59,7 @@ export class TypeReferenceNodeParser implements SubNodeParser {
 
     protected createSubContext(node: TypeReferenceNode, parentContext: Context): Context {
         const subContext = new Context(node);
+        subContext.setPreservesPromises(parentContext.preservesPromises());
 
         if (node.typeArguments?.length) {
             for (const typeArg of node.typeArguments) {

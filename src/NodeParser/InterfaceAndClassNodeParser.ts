@@ -2,6 +2,8 @@ import {
     isConstructorDeclaration,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
+    isMethodDeclaration,
+    isMethodSignatureDeclaration,
     isParameterDeclaration,
     isParameterPropertyDeclaration,
     isPrivateIdentifier,
@@ -13,6 +15,8 @@ import {
     type ClassDeclaration,
     type ClassElement,
     type InterfaceDeclaration,
+    type MethodDeclaration,
+    type MethodSignatureDeclaration,
     type Node,
     type NodeArray,
     type ParameterPropertyDeclaration,
@@ -43,6 +47,8 @@ import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
+import { FunctionType } from "../Type/FunctionType.js";
+import { getNamedArguments, getReturnType } from "./FunctionNodeParser.js";
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -119,6 +125,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 additionalProperties,
                 false,
                 hasNumericIndex(node.members, this.childNodeParser, context),
+                () => this.getMethods(node, context),
             ),
         );
     }
@@ -232,6 +239,32 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         }
 
         return properties;
+    }
+
+    /**
+     * Methods stay out of the schema. Indexed access still needs the function, so `ReturnType<Foo["method"]>`
+     * can read the return type. Assignability only needs the method name when the other side stored a return type.
+     */
+    protected getMethods(node: InterfaceDeclaration | ClassDeclaration, context: Context): ObjectProperty[] {
+        return (node.members as readonly (TypeElement | ClassElement)[])
+            .filter(
+                (member): member is MethodDeclaration | MethodSignatureDeclaration =>
+                    isMethodDeclaration(member) || isMethodSignatureDeclaration(member),
+            )
+            .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => member.name !== undefined && !isPrivateIdentifier(member.name))
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
+            .map((member) => {
+                const name = this.getPropertyName(member.name);
+                const optional = "postfixToken" in member && member.postfixToken?.kind === SyntaxKind.QuestionToken;
+                return new ObjectProperty(
+                    name,
+                    new FunctionType(member, getNamedArguments(this.childNodeParser, member, context), () =>
+                        getReturnType(this.childNodeParser, member, context),
+                    ),
+                    !optional,
+                );
+            });
     }
 
     protected getAdditionalProperties(
