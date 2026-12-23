@@ -2,6 +2,8 @@ import {
     isConstructorDeclaration,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
+    isMethodDeclaration,
+    isMethodSignatureDeclaration,
     isParameterDeclaration,
     isParameterPropertyDeclaration,
     isPrivateIdentifier,
@@ -13,6 +15,8 @@ import {
     type ClassDeclaration,
     type ClassElement,
     type InterfaceDeclaration,
+    type MethodDeclaration,
+    type MethodSignatureDeclaration,
     type Node,
     type NodeArray,
     type ParameterPropertyDeclaration,
@@ -31,6 +35,7 @@ import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import type { LiteralType } from "../Type/LiteralType.js";
+import { FunctionType } from "../Type/FunctionType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -42,6 +47,7 @@ import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../U
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
+import { getReturnType } from "./FunctionNodeParser.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 
 function isOptional(
@@ -86,14 +92,16 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             reference.setName(id);
             reference.setPropertyResolver((key) => {
                 const properties = this.getProperties(node, context, key) ?? [];
+                const methods = this.getMethods(node, context, key);
                 // Inherited members only matter when the member is not declared here.
-                const baseTypes = properties.length ? [] : this.getBaseTypes(node, context);
+                const baseTypes = properties.length || methods.length ? [] : this.getBaseTypes(node, context);
 
-                return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
+                return getTypeByKey(new ObjectType(id, baseTypes, properties, false, false, false, methods), key);
             });
         }
 
         const properties = this.getProperties(node, context);
+        const methods = this.getMethods(node, context);
 
         if (properties === undefined) {
             return new NeverType();
@@ -119,6 +127,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 additionalProperties,
                 false,
                 hasNumericIndex(node.members, this.childNodeParser, context),
+                methods,
             ),
         );
     }
@@ -232,6 +241,47 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         }
 
         return properties;
+    }
+
+    /**
+     * Methods are not schema properties. They are kept so `keyof` and a mapped type can still name them.
+     *
+     * @param key - Creates only the method with this name, which works while the node is still being created.
+     */
+    protected getMethods(
+        node: InterfaceDeclaration | ClassDeclaration,
+        context: Context,
+        key?: LiteralType,
+    ): ObjectProperty[] {
+        const methods = (node.members as NodeArray<TypeElement | ClassElement>)
+            .filter(
+                (member): member is MethodDeclaration | MethodSignatureDeclaration =>
+                    isMethodDeclaration(member) || isMethodSignatureDeclaration(member),
+            )
+            .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => !isPrivateIdentifier(member.name))
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
+            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue());
+
+        const seen = new Set<string>();
+        const result: ObjectProperty[] = [];
+
+        for (const member of methods) {
+            const name = this.getPropertyName(member.name);
+            if (seen.has(strip(name))) {
+                continue;
+            }
+            seen.add(strip(name));
+            result.push(
+                new ObjectProperty(
+                    name,
+                    new FunctionType(member, undefined, () => getReturnType(this.childNodeParser, member, context)),
+                    member.postfixToken?.kind !== SyntaxKind.QuestionToken,
+                ),
+            );
+        }
+
+        return result;
     }
 
     protected getAdditionalProperties(
