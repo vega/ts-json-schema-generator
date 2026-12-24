@@ -22,7 +22,7 @@ import { EnumType } from "../Type/EnumType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { isOnlyDeclaration } from "../Utils/jsDocTags.js";
-import { getDeclarationsOfKinds } from "../Utils/symbolDeclarations.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
 import { symbolAtNode } from "../Utils/symbolAtNode.js";
 
 /**
@@ -30,8 +30,8 @@ import { symbolAtNode } from "../Utils/symbolAtNode.js";
  */
 function getEnumDeclarations(node: EnumDeclaration): EnumDeclaration[] {
     if (!isOnlyDeclaration(node)) {
-        const declarations = getDeclarationsOfKinds(symbolAtNode(node), [SyntaxKind.EnumDeclaration]).filter(
-            (declaration): declaration is EnumDeclaration => isEnumDeclaration(declaration),
+        const declarations = getDeclarations(symbolAtNode(node)).filter((declaration): declaration is EnumDeclaration =>
+            isEnumDeclaration(declaration),
         );
         if (declarations.length > 0) {
             return declarations;

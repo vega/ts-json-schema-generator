@@ -44,7 +44,7 @@ import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 import { isOnlyDeclaration } from "../Utils/jsDocTags.js";
-import { getDeclarationsOfKinds } from "../Utils/symbolDeclarations.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
 import { symbolAtNode } from "../Utils/symbolAtNode.js";
 
 function isOptional(
@@ -61,10 +61,7 @@ type ObjectDeclaration = InterfaceDeclaration | ClassDeclaration;
  */
 function getObjectDeclarations(node: ObjectDeclaration): ObjectDeclaration[] {
     if (!isOnlyDeclaration(node)) {
-        const declarations = getDeclarationsOfKinds(symbolAtNode(node), [
-            SyntaxKind.InterfaceDeclaration,
-            SyntaxKind.ClassDeclaration,
-        ]).filter(
+        const declarations = getDeclarations(symbolAtNode(node)).filter(
             (declaration): declaration is ObjectDeclaration =>
                 isInterfaceDeclaration(declaration) || isClassDeclaration(declaration),
         );
