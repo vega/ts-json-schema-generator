@@ -1,7 +1,13 @@
 import {
+    getJSDocCommentsAndTags,
+    getJSDocTags,
     isConstructorDeclaration,
+    isIdentifier,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
+    isJSDoc,
+    isMethodDeclaration,
+    isMethodSignatureDeclaration,
     isParameterDeclaration,
     isParameterPropertyDeclaration,
     isPrivateIdentifier,
@@ -13,6 +19,8 @@ import {
     type ClassDeclaration,
     type ClassElement,
     type InterfaceDeclaration,
+    type MethodDeclaration,
+    type MethodSignatureDeclaration,
     type Node,
     type NodeArray,
     type ParameterPropertyDeclaration,
@@ -31,6 +39,7 @@ import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import type { LiteralType } from "../Type/LiteralType.js";
+import { FunctionType } from "../Type/FunctionType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -41,8 +50,22 @@ import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../Utils/checkerCache.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
+import { getJsDocText } from "../Utils/jsDocTags.js";
 import { strip } from "../Utils/String.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getReturnType } from "./FunctionNodeParser.js";
+
+/**
+ * `@hidden` on the method declaration itself. Looking the tag up through the symbol asks the compiler once per
+ * method, and a library interface declares many methods that a schema never prints.
+ */
+function isMethodHidden(member: MethodDeclaration | MethodSignatureDeclaration): boolean {
+    if (getJSDocTags(member).some((tag) => tag.tagName.text === "hidden")) {
+        return true;
+    }
+
+    return getJSDocCommentsAndTags(member).some((doc) => isJSDoc(doc) && /(^|\s)@@hidden\b/.test(getJsDocText(doc)));
+}
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -86,10 +109,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             reference.setName(id);
             reference.setPropertyResolver((key) => {
                 const properties = this.getProperties(node, context, key) ?? [];
+                const methods = this.getMethods(node, context, key);
                 // Inherited members only matter when the member is not declared here.
-                const baseTypes = properties.length ? [] : this.getBaseTypes(node, context);
+                const baseTypes = properties.length || methods.length ? [] : this.getBaseTypes(node, context);
 
-                return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
+                return getTypeByKey(new ObjectType(id, baseTypes, properties, false, false, false, methods), key);
             });
         }
 
@@ -119,6 +143,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 additionalProperties,
                 false,
                 hasNumericIndex(node.members, this.childNodeParser, context),
+                () => this.getMethods(node, context),
             ),
         );
     }
@@ -234,6 +259,49 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return properties;
     }
 
+    /**
+     * Methods are not schema properties. They are kept so `keyof` and a mapped type can still name them.
+     *
+     * @param key - Creates only the method with this name, which works while the node is still being created.
+     */
+    protected getMethods(
+        node: InterfaceDeclaration | ClassDeclaration,
+        context: Context,
+        key?: LiteralType,
+    ): ObjectProperty[] {
+        const methods = (node.members as NodeArray<TypeElement | ClassElement>)
+            .filter(
+                (member): member is MethodDeclaration | MethodSignatureDeclaration =>
+                    isMethodDeclaration(member) || isMethodSignatureDeclaration(member),
+            )
+            .filter((member) => isPublic(member) && !isStatic(member) && !isMethodHidden(member))
+            .filter((member) => !isPrivateIdentifier(member.name))
+            .filter((member) => !isSymbolKey(this.getMethodName(member.name)))
+            .filter((member) => !key || strip(this.getMethodName(member.name)) === key.getValue());
+
+        const seen = new Set<string>();
+        const result: ObjectProperty[] = [];
+
+        for (const member of methods) {
+            const name = this.getMethodName(member.name);
+            if (seen.has(strip(name))) {
+                continue;
+            }
+            seen.add(strip(name));
+            // The return type is created only when `ReturnType` asks for it. The method node is
+            // not stored: reading its text is a compiler request, and the schema omits methods.
+            result.push(
+                new ObjectProperty(
+                    name,
+                    new FunctionType(undefined, undefined, () => getReturnType(this.childNodeParser, member, context)),
+                    member.postfixToken?.kind !== SyntaxKind.QuestionToken,
+                ),
+            );
+        }
+
+        return result;
+    }
+
     protected getAdditionalProperties(
         node: InterfaceDeclaration | ClassDeclaration,
         context: Context,
@@ -279,6 +347,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
     protected getTypeId(node: Node, context: Context): string {
         const nodeType = isInterfaceDeclaration(node) ? "interface" : "class";
         return `${nodeType}-${getKey(node, context)}`;
+    }
+
+    protected getMethodName(propertyName: PropertyName): string {
+        return isIdentifier(propertyName) ? propertyName.text : this.getPropertyName(propertyName);
     }
 
     protected getPropertyName(propertyName: PropertyName | BindingName): string {
