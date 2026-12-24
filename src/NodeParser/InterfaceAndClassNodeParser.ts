@@ -1,4 +1,5 @@
 import {
+    isClassDeclaration,
     isConstructorDeclaration,
     isIndexSignatureDeclaration,
     isInterfaceDeclaration,
@@ -14,7 +15,6 @@ import {
     type ClassElement,
     type InterfaceDeclaration,
     type Node,
-    type NodeArray,
     type ParameterPropertyDeclaration,
     type PropertyDeclaration,
     type PropertyName,
@@ -43,12 +43,37 @@ import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
+import { isOnlyDeclaration } from "../Utils/jsDocTags.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import { symbolAtNode } from "../Utils/symbolAtNode.js";
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
 ): boolean {
     const token = isParameterDeclaration(member) ? member.questionToken : member.postfixToken;
     return token?.kind === SyntaxKind.QuestionToken;
+}
+
+type ObjectDeclaration = InterfaceDeclaration | ClassDeclaration;
+
+/**
+ * Declaration merging lets several interface/class declarations share one symbol.
+ */
+function getObjectDeclarations(node: ObjectDeclaration): ObjectDeclaration[] {
+    if (!isOnlyDeclaration(node)) {
+        const declarations = getDeclarations(symbolAtNode(node)).filter(
+            (declaration): declaration is ObjectDeclaration =>
+                isInterfaceDeclaration(declaration) || isClassDeclaration(declaration),
+        );
+        if (declarations.length > 0) {
+            return declarations;
+        }
+    }
+    return [node];
+}
+
+function getMembers(nodes: readonly ObjectDeclaration[]): readonly (TypeElement | ClassElement)[] {
+    return nodes.flatMap((node) => node.members as readonly (TypeElement | ClassElement)[]);
 }
 
 export class InterfaceAndClassNodeParser implements SubNodeParser {
@@ -68,8 +93,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         context: Context,
         reference?: ReferenceType,
     ): BaseType {
-        if (node.typeParameters?.length) {
-            node.typeParameters.forEach((typeParam) => {
+        const declarations = getObjectDeclarations(node);
+        node = declarations[0];
+        const typeParameters = declarations.find((declaration) => declaration.typeParameters?.length)?.typeParameters;
+        if (typeParameters) {
+            typeParameters.forEach((typeParam) => {
                 const name = typeParam.name.text;
                 context.pushParameter(name);
 
@@ -85,40 +113,40 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             reference.setId(id);
             reference.setName(id);
             reference.setPropertyResolver((key) => {
-                const properties = this.getProperties(node, context, key) ?? [];
+                const properties = this.getProperties(declarations, context, key) ?? [];
                 // Inherited members only matter when the member is not declared here.
-                const baseTypes = properties.length ? [] : this.getBaseTypes(node, context);
+                const baseTypes = properties.length ? [] : this.getBaseTypes(declarations, context);
 
                 return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
             });
         }
 
-        const properties = this.getProperties(node, context);
+        const properties = this.getProperties(declarations, context);
 
         if (properties === undefined) {
             return new NeverType();
         }
 
-        const additionalProperties = this.getAdditionalProperties(node, context);
+        const additionalProperties = this.getAdditionalProperties(declarations, context);
 
         // When type only extends Array or ReadonlyArray then create an array type instead of an object type
         if (properties.length === 0 && additionalProperties === false) {
-            const arrayItemType = this.getArrayItemType(node);
+            const arrayItemType = this.getArrayItemType(declarations);
             if (arrayItemType) {
                 return new ArrayType(this.childNodeParser.createType(arrayItemType, context));
             }
         }
 
         return this.withPropertyNamesAnnotation(
-            node,
+            declarations,
             context,
             new ObjectType(
                 id,
-                this.getBaseTypes(node, context),
+                this.getBaseTypes(declarations, context),
                 properties,
                 additionalProperties,
                 false,
-                hasNumericIndex(node.members, this.childNodeParser, context),
+                hasNumericIndex(getMembers(declarations), this.childNodeParser, context),
             ),
         );
     }
@@ -127,12 +155,13 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
      * If specified node extends Array or ReadonlyArray and nothing else then this method returns the
      * array item type. In all other cases null is returned to indicate that the node is not a simple array.
      *
-     * @param node - The interface or class to check.
-     * @return The array item type if node is an array, null otherwise.
+     * @param nodes - The interface or class declarations to check.
+     * @return The array item type if nodes are an array, null otherwise.
      */
-    protected getArrayItemType(node: InterfaceDeclaration | ClassDeclaration): TypeNode | null {
-        if (node.heritageClauses && node.heritageClauses.length === 1) {
-            const clause = node.heritageClauses[0];
+    protected getArrayItemType(nodes: readonly ObjectDeclaration[]): TypeNode | null {
+        const heritageClauses = nodes.flatMap((node) => node.heritageClauses ?? []);
+        if (heritageClauses.length === 1) {
+            const clause = heritageClauses[0];
             if (clause.types.length === 1) {
                 const type = clause.types[0];
                 const symbol = getSymbolAtLocation(
@@ -150,21 +179,19 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return null;
     }
 
-    protected getBaseTypes(node: InterfaceDeclaration | ClassDeclaration, context: Context): BaseType[] {
-        if (!node.heritageClauses) {
-            return [];
-        }
-
-        return node.heritageClauses.flatMap((baseType) =>
-            baseType.types.map((expression) => this.childNodeParser.createType(expression, context)),
-        );
+    protected getBaseTypes(nodes: readonly ObjectDeclaration[], context: Context): BaseType[] {
+        return nodes
+            .flatMap((node) => node.heritageClauses ?? [])
+            .flatMap((baseType) =>
+                baseType.types.map((expression) => this.childNodeParser.createType(expression, context)),
+            );
     }
 
     /**
      * @param key - Creates only the property with this name, which works while the node is still being created.
      */
     protected getProperties(
-        node: InterfaceDeclaration | ClassDeclaration,
+        nodes: readonly ObjectDeclaration[],
         context: Context,
         key?: LiteralType,
     ): ObjectProperty[] | undefined {
@@ -172,7 +199,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
 
         type Member = PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration;
 
-        const selectedMembers = (node.members as NodeArray<TypeElement | ClassElement>)
+        const selectedMembers = getMembers(nodes)
             .reduce((members, member) => {
                 if (isConstructorDeclaration(member)) {
                     const params = member.parameters.filter((param) =>
@@ -195,6 +222,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             selectedMembers.filter((member) => member.type === undefined && member.initializer !== undefined),
         );
 
+        const seenProperties = new Set<string>();
         const properties = selectedMembers
             .reduce<ObjectProperty[]>((entries, member) => {
                 let memberType: BaseType | undefined;
@@ -220,6 +248,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 return entries;
             }, [])
             .filter((prop) => {
+                if (seenProperties.has(prop.getName())) {
+                    return false;
+                }
+                seenProperties.add(prop.getName());
+
                 const type = prop.getType();
                 if (prop.isRequired() && type instanceof NeverType) {
                     hasRequiredNever = true;
@@ -234,11 +267,8 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return properties;
     }
 
-    protected getAdditionalProperties(
-        node: InterfaceDeclaration | ClassDeclaration,
-        context: Context,
-    ): BaseType | boolean {
-        const indexSignature = (node.members as readonly Node[]).find(isIndexSignatureDeclaration);
+    protected getAdditionalProperties(nodes: readonly ObjectDeclaration[], context: Context): BaseType | boolean {
+        const indexSignature = getMembers(nodes).find(isIndexSignatureDeclaration);
         if (!indexSignature) {
             return this.additionalProperties;
         }
@@ -252,11 +282,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
      * mirroring how annotated mapped type keys are handled.
      */
     protected withPropertyNamesAnnotation(
-        node: InterfaceDeclaration | ClassDeclaration,
+        nodes: readonly ObjectDeclaration[],
         context: Context,
         objectType: ObjectType,
     ): BaseType {
-        const indexSignature = (node.members as readonly Node[]).find(isIndexSignatureDeclaration);
+        const indexSignature = getMembers(nodes).find(isIndexSignatureDeclaration);
         const keyType = indexSignature?.parameters[0]?.type;
 
         if (keyType) {

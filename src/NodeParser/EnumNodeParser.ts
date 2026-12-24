@@ -1,5 +1,6 @@
 import {
     isAsExpression,
+    isEnumDeclaration,
     isNumericLiteral,
     isParenthesizedExpression,
     isStringLiteral,
@@ -20,6 +21,24 @@ import type { EnumValue } from "../Type/EnumType.js";
 import { EnumType } from "../Type/EnumType.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
 import { getKey } from "../Utils/nodeKey.js";
+import { isOnlyDeclaration } from "../Utils/jsDocTags.js";
+import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import { symbolAtNode } from "../Utils/symbolAtNode.js";
+
+/**
+ * Declaration merging lets several enum declarations share one symbol.
+ */
+function getEnumDeclarations(node: EnumDeclaration): EnumDeclaration[] {
+    if (!isOnlyDeclaration(node)) {
+        const declarations = getDeclarations(symbolAtNode(node)).filter((declaration): declaration is EnumDeclaration =>
+            isEnumDeclaration(declaration),
+        );
+        if (declarations.length > 0) {
+            return declarations;
+        }
+    }
+    return [node];
+}
 
 export class EnumNodeParser implements SubNodeParser {
     public constructor(protected typeChecker: Checker) {}
@@ -28,13 +47,23 @@ export class EnumNodeParser implements SubNodeParser {
         return node.kind === SyntaxKind.EnumDeclaration || node.kind === SyntaxKind.EnumMember;
     }
     public createType(node: EnumDeclaration | EnumMember, context: Context): BaseType {
-        const members = node.kind === SyntaxKind.EnumDeclaration ? node.members : [node];
+        if (node.kind === SyntaxKind.EnumMember) {
+            const value = this.getConstantValue(node, undefined) ?? this.getMemberValue(node, 0);
+            return new EnumType(`enum-${getKey(node, context)}`, [value]);
+        }
+
+        const declarations = getEnumDeclarations(node);
+        const values = declarations.flatMap((declaration) => this.getDeclarationValues(declaration));
+        return new EnumType(`enum-${getKey(declarations[0], context)}`, values);
+    }
+
+    protected getDeclarationValues(node: EnumDeclaration): EnumValue[] {
         const values: EnumValue[] = [];
         // The value the compiler gives the next member if it has no initializer: 0 for the first member of a declaration
         // and one more after a number. Unknown after a hidden member, which is not read.
-        let autoValue: number | undefined = node.kind === SyntaxKind.EnumDeclaration ? 0 : undefined;
+        let autoValue: number | undefined = 0;
 
-        for (const member of members) {
+        for (const member of node.members) {
             if (isNodeHidden(member)) {
                 autoValue = undefined;
                 continue;
@@ -45,7 +74,7 @@ export class EnumNodeParser implements SubNodeParser {
             values.push(constantValue ?? this.getMemberValue(member, values.length));
         }
 
-        return new EnumType(`enum-${getKey(node, context)}`, values);
+        return values;
     }
 
     /**
