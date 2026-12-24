@@ -263,7 +263,10 @@ export class SchemaGenerator implements Disposable {
                     (Array.isArray(this.config?.expose) &&
                         this.config.expose.includes(this.getFullName(node, typeChecker))))
             ) {
-                allTypes.set(this.getFullName(node, typeChecker), node);
+                const fullTypeName = this.getFullName(node, typeChecker);
+                if (!allTypes.has(fullTypeName)) {
+                    allTypes.set(fullTypeName, node);
+                }
                 return;
             }
             return;
