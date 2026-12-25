@@ -1,0 +1,43 @@
+type FirstKey<Path extends string> = Path extends `${infer Key}.${string}` ? Key : Path;
+type RestPath<Path extends string> = Path extends `${string}.${infer Rest}` ? Rest : never;
+type Split<Path extends string> = Path extends `${infer Head}.${infer Rest}` ? [Head, Rest] : never;
+type Numeric<Text extends string> = Text extends `${infer Value extends number}` ? Value : never;
+type Prefixed<Text extends string> = Text extends `id-${"1"}` ? "yes" : "no";
+type Digits<Text extends string> = Text extends `n${number}` ? "yes" : "no";
+type Pair<Text extends string> = Text extends `${infer Left}${infer Right}` ? [Left, Right] : never;
+type Same<Text extends string> = Text extends `${infer Letter}${infer Letter}` ? Letter : never;
+type Constrained<Text extends string> = Text extends `${infer Name extends string}` ? Name : never;
+type Unsupported<Text extends string> = Text extends `${boolean}` ? "yes" : "no";
+
+export interface MyType {
+    first: FirstKey<"c.c1">;
+    plain: FirstKey<"name">;
+    rest: RestPath<"c.c1">;
+    split: Split<"c.c1">;
+    numeric: Numeric<"12">;
+    union: FirstKey<"a" | "c.c1">;
+    direct: "setX" extends `set${string}` ? "yes" : "no";
+    mismatch: "getX" extends `set${string}` ? "yes" : "no";
+    extra: "abc" extends `ab` ? "yes" : "no";
+    prefixed: Prefixed<"id-1">;
+    digits: Digits<"n12">;
+    digitMiss: Digits<"nx">;
+    emptyDigits: "" extends `${number}` ? "yes" : "no";
+    padded: "01" extends `${infer Value extends number}` ? Value : "no";
+    pair: Pair<"ab">;
+    shortPair: "a" extends `${infer Left}${infer Right}` ? "yes" : "no";
+    same: Same<"aa">;
+    different: "ab" extends `${infer Letter}${infer Letter}` ? "yes" : "no";
+    constrained: Constrained<"ab">;
+    unionMatch: "a" | "ab" extends `a${string}` ? "yes" : "no";
+    unionMiss: "a" | "b" extends `a${string}` ? "yes" : "no";
+    notText: 1 extends `1${string}` ? "yes" : "no";
+    neverInfer: never extends `${infer Key}` ? Key : "no";
+    nestedNever: never extends { item: infer Item } ? Item : "no";
+    unsupported: Unsupported<"true">;
+    unsupportedMiss: Unsupported<"maybe">;
+    emptyPair: "" extends `${infer Left}${infer Right}` ? "yes" : "no";
+    numberPair: "a1" extends `${infer Value extends number}${infer Rest}` ? "yes" : "no";
+    badInfer: "x" extends `${infer Value extends number}` ? "yes" : "no";
+    retry: "a-b" extends `${infer Head}-${infer Tail extends number}` ? "yes" : "no";
+}

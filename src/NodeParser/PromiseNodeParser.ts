@@ -16,7 +16,7 @@ import {
 import type { Checker, Type } from "typescript/sync";
 import type { TypeParser } from "../TypeParser.js";
 import { ExpectationFailedError } from "../Error/Errors.js";
-import { Context } from "../NodeParser.js";
+import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
@@ -31,6 +31,9 @@ export class PromiseNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
         protected typeParser: TypeParser,
+        protected structureParser: NodeParser,
+        protected interfaceParser: NodeParser,
+        protected heritageParser: NodeParser,
     ) {}
 
     /**
@@ -128,6 +131,17 @@ export class PromiseNodeParser implements SubNodeParser {
         node: InterfaceDeclaration | ClassDeclaration | HeritageClauseElement | TypeAliasDeclaration,
         context: Context,
     ): BaseType {
+        if (context.preservesPromises()) {
+            if (isTypeAliasDeclaration(node)) {
+                return this.structureParser.createType(node.type, context);
+            }
+            if (isInterfaceDeclaration(node) || isClassDeclaration(node)) {
+                return this.interfaceParser.createType(node, context);
+            }
+            // The chain would select this parser again for the same heritage node.
+            return this.heritageParser.createType(node, context);
+        }
+
         const awaitedType = this.getAwaitedType(node);
 
         if (!awaitedType) {

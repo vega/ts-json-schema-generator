@@ -241,6 +241,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
 
     protected createMemberContext(context: Context, parameterName: string, member: BaseType): Context {
         const memberContext = new Context(context.getReference());
+        memberContext.setPreservesPromises(context.preservesPromises());
 
         for (const parameter of context.getParameters()) {
             memberContext.pushParameter(parameter);
@@ -338,7 +339,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
         parentContext: Context,
     ): Context {
         const subContext = new Context(node);
-
+        subContext.setPreservesPromises(parentContext.preservesPromises());
         for (const parentParameter of parentContext.getParameters()) {
             subContext.pushParameter(parentParameter);
             subContext.pushArgument(parentContext.getArgument(parentParameter));
