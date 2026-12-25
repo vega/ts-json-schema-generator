@@ -28,16 +28,13 @@ function isArrayElementIndex(index: LiteralType | StringType | NumberType): bool
     if (index instanceof NumberType) {
         return true;
     }
+
     if (!(index instanceof LiteralType)) {
         return false;
     }
 
     const value = index.getValue();
-    if (typeof value === "number") {
-        return true;
-    }
-
-    return typeof value === "string" && /^-?(0|[1-9]\d*)$/.test(value);
+    return typeof value === "number" || (typeof value === "string" && /^-?(0|[1-9]\d*)$/.test(value));
 }
 
 function getTupleLength(type: TupleType): BaseType {
