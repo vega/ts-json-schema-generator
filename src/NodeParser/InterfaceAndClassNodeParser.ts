@@ -293,7 +293,14 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             result.push(
                 new ObjectProperty(
                     name,
-                    new FunctionType(undefined, undefined, () => getReturnType(this.childNodeParser, member, context)),
+                    new FunctionType(
+                        undefined,
+                        undefined,
+                        () => getReturnType(this.childNodeParser, member, context),
+                        undefined,
+                        // Methods omit the node, so the cache id has to come from the member itself.
+                        `function-${getKey(member, context)}`,
+                    ),
                     member.postfixToken?.kind !== SyntaxKind.QuestionToken,
                 ),
             );

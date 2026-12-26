@@ -1,5 +1,6 @@
 export interface Functional {
     fun(): string;
+    other(): number;
 
     /**
      * @hidden
@@ -10,3 +11,5 @@ export interface Functional {
 export type MyType = {
     [Key in keyof Functional]: ReturnType<Functional[Key]>;
 };
+
+export type ReadonlyFunctional = Readonly<Functional>;

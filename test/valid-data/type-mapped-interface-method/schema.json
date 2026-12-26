@@ -1,17 +1,28 @@
 {
-  "$ref": "#/definitions/MyType",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "Functional": {
+      "additionalProperties": false,
+      "type": "object"
+    },
     "MyType": {
       "additionalProperties": false,
       "properties": {
         "fun": {
           "type": "string"
+        },
+        "other": {
+          "type": "number"
         }
       },
       "required": [
-        "fun"
+        "fun",
+        "other"
       ],
+      "type": "object"
+    },
+    "ReadonlyFunctional": {
+      "additionalProperties": false,
       "type": "object"
     }
   }
