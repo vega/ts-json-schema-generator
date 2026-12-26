@@ -10,6 +10,7 @@ import {
     isIdentifier,
     isImportSpecifier,
     isInterfaceDeclaration,
+    isNamespaceExport,
     isTypeAliasDeclaration,
     isVariableDeclaration,
     InternalSymbolName,
@@ -309,15 +310,14 @@ export class SchemaGenerator implements Disposable {
         }
 
         if (isExportDeclaration(node)) {
-            if (node.exportClause) {
+            if (node.exportClause && !isNamespaceExport(node.exportClause)) {
                 // export { Foo } from './lib' or export { Foo };
-                // export * as Foo from './lib' should not import all exports
                 node.exportClause.forEachChild((subnode) => this.inspectNode(subnode, typeChecker, allTypes, fullName));
                 return;
             }
 
-            // export * from './lib', the only export declaration without a clause
-            const symbol = typeChecker.getSymbolAtLocation(node.moduleSpecifier!);
+            // export * from './lib', and export * as Foo from './lib'
+            const symbol = node.moduleSpecifier ? typeChecker.getSymbolAtLocation(node.moduleSpecifier) : undefined;
 
             // should never hit this (maybe type error in user's code)
             if (!symbol) {
