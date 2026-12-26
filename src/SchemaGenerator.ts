@@ -317,7 +317,7 @@ export class SchemaGenerator implements Disposable {
             }
 
             // export * from './lib', and export * as Foo from './lib'
-            const symbol = node.moduleSpecifier ? typeChecker.getSymbolAtLocation(node.moduleSpecifier) : undefined;
+            const symbol = typeChecker.getSymbolAtLocation(node.moduleSpecifier!);
 
             // should never hit this (maybe type error in user's code)
             if (!symbol) {
