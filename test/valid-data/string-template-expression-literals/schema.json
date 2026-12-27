@@ -13,11 +13,21 @@
           ],
           "type": "string"
         },
+        "anyText": {
+          "type": "string"
+        },
+        "big": {
+          "type": "string"
+        },
         "bool": {
           "enum": [
             "true!",
             "false!"
           ],
+          "type": "string"
+        },
+        "dotted": {
+          "pattern": "^[\\s\\S]*\\.id$",
           "type": "string"
         },
         "foo": {
@@ -28,12 +38,20 @@
           ],
           "type": "string"
         },
+        "mode": {
+          "pattern": "^[\\s\\S]*-(?:on|off)$",
+          "type": "string"
+        },
         "num": {
           "pattern": "^\\s*[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)\\s*%$",
           "type": "string"
         },
         "ok": {
           "const": "id_ok",
+          "type": "string"
+        },
+        "one": {
+          "pattern": "^[\\s\\S]*-on$",
           "type": "string"
         },
         "wifi": {
@@ -57,7 +75,12 @@
         "num",
         "bool",
         "wifi",
-        "wifiMap"
+        "wifiMap",
+        "mode",
+        "one",
+        "anyText",
+        "big",
+        "dotted"
       ],
       "type": "object"
     }
