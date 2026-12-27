@@ -6,6 +6,7 @@ import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { NeverType } from "../Type/NeverType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
+import { UnknownType } from "../Type/UnknownType.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getTypeByKey } from "../Utils/typeKeys.js";
 
@@ -28,6 +29,11 @@ export class TypeAliasNodeParser implements SubNodeParser {
                 if (typeParam.defaultType) {
                     const type = this.childNodeParser.createType(typeParam.defaultType, context);
                     context.setDefault(name, type);
+                } else if (typeParam.constraint) {
+                    const type = this.childNodeParser.createType(typeParam.constraint, context);
+                    context.setDefault(name, type);
+                } else {
+                    context.setDefault(name, new UnknownType());
                 }
             }
         }

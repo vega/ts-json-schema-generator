@@ -33,6 +33,7 @@ import { DefinitionType } from "../Type/DefinitionType.js";
 import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
+import { UnknownType } from "../Type/UnknownType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import type { TypeParser } from "../TypeParser.js";
 import { isNodeHidden } from "../Utils/isHidden.js";
@@ -76,6 +77,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
                 if (typeParam.defaultType) {
                     const type = this.childNodeParser.createType(typeParam.defaultType, context);
                     context.setDefault(name, type);
+                } else if (typeParam.constraint) {
+                    const type = this.childNodeParser.createType(typeParam.constraint, context);
+                    context.setDefault(name, type);
+                } else {
+                    context.setDefault(name, new UnknownType());
                 }
             });
         }

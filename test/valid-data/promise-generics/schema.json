@@ -1,9 +1,15 @@
 {
-  "$ref": "#/definitions/ConcreteHasPromise",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "ConcreteHasPromise": {
       "$ref": "#/definitions/HasPromise%3Cstring%3E"
+    },
+    "HasPromise": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {}
+      },
+      "type": "object"
     },
     "HasPromise<string>": {
       "additionalProperties": false,

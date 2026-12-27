@@ -257,7 +257,6 @@ export class SchemaGenerator implements Disposable {
         ) {
             if (
                 !this.hasOtherName(node, fullName) &&
-                (isEnumDeclaration(node) || !this.isGenericType(node)) &&
                 (this.config?.expose === "all" ||
                     this.isExportType(node) ||
                     (Array.isArray(this.config?.expose) &&
@@ -384,10 +383,6 @@ export class SchemaGenerator implements Disposable {
         }
 
         return isOtherName(symbol.name, fullName);
-    }
-
-    protected isGenericType(node: InterfaceDeclaration | ClassDeclaration | TypeAliasDeclaration): boolean {
-        return !!(node.typeParameters && node.typeParameters.length > 0);
     }
 
     protected getFullName(node: Declaration, typeChecker: Checker): string {
