@@ -4,6 +4,7 @@ type PrivateResultId = `__${Result}_id`;
 type OK_ID = `id_${OK}`;
 type Num = `${number}%`;
 type Bool = `${boolean}!`;
+type Wifi = `wifi${number}`;
 
 export interface MyObject {
     foo: Result;
@@ -11,4 +12,6 @@ export interface MyObject {
     ok: OK_ID;
     num: Num;
     bool: Bool;
+    wifi: Wifi;
+    wifiMap: Record<Wifi, number>;
 }

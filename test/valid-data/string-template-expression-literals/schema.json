@@ -29,11 +29,25 @@
           "type": "string"
         },
         "num": {
+          "pattern": "^\\s*[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)\\s*%$",
           "type": "string"
         },
         "ok": {
           "const": "id_ok",
           "type": "string"
+        },
+        "wifi": {
+          "pattern": "^wifi\\s*[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)\\s*$",
+          "type": "string"
+        },
+        "wifiMap": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "propertyNames": {
+            "pattern": "^wifi\\s*[+-]?(?:0[xX][0-9a-fA-F]+|0[bB][01]+|0[oO][0-7]+|(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][+-]?\\d+)?)\\s*$"
+          },
+          "type": "object"
         }
       },
       "required": [
@@ -41,7 +55,9 @@
         "_foo",
         "ok",
         "num",
-        "bool"
+        "bool",
+        "wifi",
+        "wifiMap"
       ],
       "type": "object"
     }

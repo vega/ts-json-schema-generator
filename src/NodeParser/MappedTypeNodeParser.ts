@@ -3,6 +3,7 @@ import { ExpectationFailedError } from "../Error/Errors.js";
 import type { NodeParser } from "../NodeParser.js";
 import { Context } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
+import { AliasType } from "../Type/AliasType.js";
 import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";
@@ -26,6 +27,14 @@ import { getKey } from "../Utils/nodeKey.js";
 import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
+
+function keyAnnotations(type: BaseType | undefined) {
+    let current = type;
+    while (current instanceof AliasType || current instanceof DefinitionType) {
+        current = current.getType();
+    }
+    return current instanceof AnnotatedType ? current.getAnnotations() : undefined;
+}
 
 function isDistributable(type: BaseType): boolean {
     return (
@@ -102,16 +111,7 @@ export class MappedTypeNodeParser implements SubNodeParser {
             // const resultType = type instanceof NeverType ? new NeverType() : new ObjectType(id, [], [], type);
             const resultType = new ObjectType(id, [], [], type, false, keyListType instanceof NumberType);
             if (resultType) {
-                let annotations;
-
-                if (constraintType instanceof AnnotatedType) {
-                    annotations = constraintType.getAnnotations();
-                } else if (constraintType instanceof DefinitionType) {
-                    const childType = constraintType.getType();
-                    if (childType instanceof AnnotatedType) {
-                        annotations = childType.getAnnotations();
-                    }
-                }
+                const annotations = keyAnnotations(constraintType);
                 if (annotations) {
                     return new AnnotatedType(resultType, { propertyNames: annotations }, false);
                 }
