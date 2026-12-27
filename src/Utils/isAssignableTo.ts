@@ -14,6 +14,7 @@ import { UnionType } from "../Type/UnionType.js";
 import { UnknownType } from "../Type/UnknownType.js";
 import { VoidType } from "../Type/VoidType.js";
 import { derefType } from "./derefType.js";
+import { PreservedType } from "../Type/PreservedType.js";
 import type { LiteralValue } from "../Type/LiteralType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { StringType } from "../Type/StringType.js";
@@ -151,12 +152,20 @@ export function isAssignableTo(
     inferMap: Map<string, BaseType> = new Map(),
     insideTypes: Set<BaseType> = new Set(),
 ): boolean {
-    // Dereference source and target
+    // Two preserved promises are assignable when their awaited types are. The declared interface keeps the type
+    // argument inside methods, and comparing those methods does not bind `infer`.
+    if (target instanceof PreservedType && source instanceof PreservedType) {
+        return isAssignableTo(target.getSchema(), source.getSchema(), inferMap, insideTypes);
+    }
+
+    // Dereference source and target. `infer` keeps a preserved `Date` or `Promise`, because the schema form is
+    // restored only after the conditional has finished comparing the declared types.
+    const inferredSource = source instanceof PreservedType ? source : deref(source);
     source = deref(source);
     target = deref(target);
 
     if (insideTypes.size > 0) {
-        return isDerefedAssignableTo(target, source, inferMap, insideTypes);
+        return isDerefedAssignableTo(target, source, inferMap, insideTypes, inferredSource);
     }
 
     let resultsOfTarget = results.get(target);
@@ -166,7 +175,7 @@ export function isAssignableTo(
     }
 
     const eventsBefore = uncacheableEvents;
-    const result = isDerefedAssignableTo(target, source, inferMap, insideTypes);
+    const result = isDerefedAssignableTo(target, source, inferMap, insideTypes, inferredSource);
     if (uncacheableEvents === eventsBefore) {
         if (resultsOfTarget === undefined) {
             resultsOfTarget = new WeakMap();
@@ -182,6 +191,7 @@ function isDerefedAssignableTo(
     source: BaseType,
     inferMap: Map<string, BaseType>,
     insideTypes: Set<BaseType>,
+    inferredSource: BaseType,
 ): boolean {
     // Type "never" can be assigned to anything
     if (source instanceof NeverType) {
@@ -200,9 +210,9 @@ function isDerefedAssignableTo(
         const infer = inferMap.get(key);
 
         if (infer === undefined) {
-            inferMap.set(key, source);
+            inferMap.set(key, inferredSource);
         } else {
-            inferMap.set(key, new UnionType([infer, source]));
+            inferMap.set(key, new UnionType([infer, inferredSource]));
         }
 
         return true;
@@ -356,12 +366,28 @@ function isDerefedAssignableTo(
                     }
                     const targetMemberType = deref(targetMember.getType());
                     const sourceMemberType = deref(sourceMember.getType());
-                    // Type literals store a method as its return type. The name is enough to match that method.
-                    if (targetMemberType instanceof FunctionType && !(sourceMemberType instanceof FunctionType)) {
-                        return true;
+                    // Type literals store a method as its return type. Only a method signature uses that form.
+                    if (
+                        targetMemberType instanceof FunctionType &&
+                        targetMemberType.isMethod() &&
+                        !(sourceMemberType instanceof FunctionType)
+                    ) {
+                        const returned = targetMemberType.getReturnType();
+                        return returned
+                            ? isAssignableTo(
+                                  returned,
+                                  sourceMemberType,
+                                  inferMap,
+                                  new Set(insideTypes).add(source).add(target),
+                              )
+                            : true;
                     }
                     // The other direction still has to match the return type stored by the type literal.
-                    if (sourceMemberType instanceof FunctionType && !(targetMemberType instanceof FunctionType)) {
+                    if (
+                        sourceMemberType instanceof FunctionType &&
+                        sourceMemberType.isMethod() &&
+                        !(targetMemberType instanceof FunctionType)
+                    ) {
                         const returned = sourceMemberType.getReturnType();
                         return returned
                             ? isAssignableTo(
@@ -370,11 +396,11 @@ function isDerefedAssignableTo(
                                   inferMap,
                                   new Set(insideTypes).add(source).add(target),
                               )
-                            : true;
+                            : false;
                     }
                     return isAssignableTo(
-                        targetMemberType,
-                        sourceMemberType,
+                        targetMember.getType(),
+                        sourceMember.getType(),
                         inferMap,
                         new Set(insideTypes).add(source).add(target),
                     );

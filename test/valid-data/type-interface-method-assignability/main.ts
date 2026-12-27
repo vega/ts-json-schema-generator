@@ -35,4 +35,13 @@ export interface MyType {
     iteratorNext: RegExpStringIterator<string> extends { next(): infer Result } ? Result : never;
     seesHidden: Named extends { hidden(): void } ? "yes" : "no";
     seesAlsoHidden: Named extends { alsoHidden(): void } ? "yes" : "no";
+    isDate: Date extends Date ? "yes" : "no";
+    genericDate: IsDate<Date>;
+    unwrap: Unwrap<Promise<string>>;
+    inferredDate: { d: Date } extends { d: infer D } ? D : never;
+    functionProperty: { fn: string } extends { fn: () => number } ? "yes" : "no";
+    methodAsString: { run: () => string } extends { run: string } ? "yes" : "no";
 }
+
+type IsDate<T> = T extends Date ? "yes" : "no";
+type Unwrap<T> = T extends Promise<infer U> ? U : never;

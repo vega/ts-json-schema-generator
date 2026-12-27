@@ -5,7 +5,9 @@ import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AnyType } from "../Type/AnyType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { PreservedType } from "../Type/PreservedType.js";
 import { StringType } from "../Type/StringType.js";
+import { unwrapPreserved } from "./unwrapPreserved.js";
 
 const invalidTypes: Record<number, boolean> = {
     [SyntaxKind.ModuleDeclaration]: true,
@@ -39,9 +41,19 @@ export function createTypeFromSymbol(
 ): BaseType | undefined {
     // Wraps promise type to avoid resolving to a empty Object type.
     // A conditional has to see the promise itself, or every value extends `PromiseLike<unknown>`.
-    if (!context?.preservesPromises() && (symbol.name === "Promise" || symbol.name === "PromiseLike")) {
+    if (symbol.name === "Promise" || symbol.name === "PromiseLike") {
         // Promise without type resolves to Promise<any>
-        return getArguments()[0] ?? new AnyType();
+        const schema = unwrapPreserved(getArguments()[0] ?? new AnyType());
+        if (!context?.preservesPromises()) {
+            return schema;
+        }
+
+        const declaration = getTypeDeclaration(symbol);
+        if (!declaration) {
+            return schema;
+        }
+
+        return new PreservedType(parseDeclaration(childNodeParser, declaration, node, getArguments, context), schema);
     }
 
     if (symbol.name === "Array" || symbol.name === "ReadonlyArray") {
@@ -50,8 +62,18 @@ export function createTypeFromSymbol(
         return type === undefined ? new AnyType() : new ArrayType(type);
     }
 
-    if (!context?.preservesPromises() && symbol.name === "Date") {
-        return new AnnotatedType(new StringType(), { format: "date-time" }, false);
+    if (symbol.name === "Date") {
+        const schema = new AnnotatedType(new StringType(), { format: "date-time" }, false);
+        if (!context?.preservesPromises()) {
+            return schema;
+        }
+
+        const declaration = getTypeDeclaration(symbol);
+        if (!declaration) {
+            return schema;
+        }
+
+        return new PreservedType(parseDeclaration(childNodeParser, declaration, node, getArguments, context), schema);
     }
 
     if (symbol.name === "RegExp") {
@@ -67,6 +89,16 @@ export function createTypeFromSymbol(
         return undefined;
     }
 
+    return parseDeclaration(childNodeParser, declaration, node, getArguments, context);
+}
+
+function parseDeclaration(
+    childNodeParser: NodeParser,
+    declaration: Declaration,
+    node: Node,
+    getArguments: () => BaseType[],
+    context?: Context,
+): BaseType {
     const subContext = new Context(node);
     subContext.setPreservesPromises(context?.preservesPromises() ?? false);
     for (const argument of getArguments()) {

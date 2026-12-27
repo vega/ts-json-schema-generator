@@ -44,6 +44,10 @@
           },
           "type": "object"
         },
+        "readonly": {
+          "additionalProperties": false,
+          "type": "object"
+        },
         "typeofMethod": {
           "$comment": "(...values: number[]) => number",
           "properties": {
@@ -69,6 +73,7 @@
           "type": "number"
         },
         "typeofStaticMethod": {
+          "format": "date-time",
           "type": "string"
         }
       },
@@ -80,7 +85,8 @@
         "typeofMethodSignature",
         "typeofStaticMethod",
         "method",
-        "typeofMethod"
+        "typeofMethod",
+        "readonly"
       ],
       "type": "object"
     }

@@ -22,6 +22,11 @@ export class AnnotatedType extends BaseType {
     public getType(): BaseType {
         return this.type;
     }
+
+    public setType(type: BaseType): void {
+        this.type = type;
+        this.id = undefined;
+    }
     public getAnnotations(): Annotations {
         return this.annotations;
     }

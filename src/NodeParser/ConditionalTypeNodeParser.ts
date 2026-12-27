@@ -48,9 +48,7 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
 
         // If check-type is not a type parameter then condition is very simple, no type narrowing needed
         if (checkTypeParameterName === null) {
-            let result = templateMatch
-                ? this.matchTemplateCheck(checkType, templateMatch, inferMap, false)
-                : isAssignableTo(extendsType, checkType, inferMap);
+            let result = this.matchesExtends(checkType, extendsType, templateMatch, inferMap, false);
             // `never` matches every type, but it does not bind `infer`. Taking the true branch would leave the
             // inferred name unknown, and every object would match that result.
             if (
@@ -69,12 +67,10 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
 
         // Narrow down check type for both condition branches
         const trueCheckType = narrowType(checkType, (type) =>
-            templateMatch
-                ? this.matchTemplateCheck(type, templateMatch, inferMap, true)
-                : isAssignableTo(extendsType, type, inferMap),
+            this.matchesExtends(type, extendsType, templateMatch, inferMap, true),
         );
         const falseCheckType = narrowType(checkType, (type) =>
-            templateMatch
+            templateMatch && this.canMatchTemplate(type)
                 ? !this.matchTemplateCheck(type, templateMatch, new Map(), true)
                 : !isAssignableTo(extendsType, type),
         );
@@ -132,6 +128,37 @@ export class ConditionalTypeNodeParser implements SubNodeParser {
         }
 
         return (text) => matchTemplateLiteral(text, parts, this.childNodeParser, context);
+    }
+
+    /**
+     * String literals are matched against the template, so `infer` can bind a piece of the text. Other check types,
+     * such as `string`, `never`, and `any`, keep the ordinary assignability check.
+     */
+    private matchesExtends(
+        checkType: BaseType,
+        extendsType: BaseType,
+        templateMatch: ((text: string) => Map<string, BaseType> | undefined) | undefined,
+        inferMap: Map<string, BaseType>,
+        distributiveMember: boolean,
+    ): boolean {
+        if (templateMatch && this.canMatchTemplate(checkType)) {
+            return this.matchTemplateCheck(checkType, templateMatch, inferMap, distributiveMember);
+        }
+        return isAssignableTo(extendsType, checkType, inferMap);
+    }
+
+    private canMatchTemplate(checkType: BaseType): boolean {
+        const type = derefType(checkType);
+        if (type instanceof LiteralType) {
+            return typeof type.getValue() === "string";
+        }
+        return (
+            type instanceof UnionType &&
+            type.getTypes().every((member) => {
+                const derefed = derefType(member);
+                return derefed instanceof LiteralType && typeof derefed.getValue() === "string";
+            })
+        );
     }
 
     /**

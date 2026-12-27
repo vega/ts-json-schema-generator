@@ -13,6 +13,22 @@
           "const": "yes",
           "type": "string"
         },
+        "functionProperty": {
+          "const": "no",
+          "type": "string"
+        },
+        "genericDate": {
+          "const": "yes",
+          "type": "string"
+        },
+        "inferredDate": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "isDate": {
+          "const": "yes",
+          "type": "string"
+        },
         "iterator": {
           "additionalProperties": false,
           "properties": {},
@@ -65,6 +81,10 @@
           "const": "yes",
           "type": "string"
         },
+        "methodAsString": {
+          "const": "no",
+          "type": "string"
+        },
         "named": {
           "$comment": "(value: string) => void",
           "properties": {
@@ -102,6 +122,9 @@
         "self": {
           "const": "yes",
           "type": "string"
+        },
+        "unwrap": {
+          "type": "string"
         }
       },
       "required": [
@@ -117,7 +140,13 @@
         "iterator",
         "iteratorNext",
         "seesHidden",
-        "seesAlsoHidden"
+        "seesAlsoHidden",
+        "isDate",
+        "genericDate",
+        "unwrap",
+        "inferredDate",
+        "functionProperty",
+        "methodAsString"
       ],
       "type": "object"
     }

@@ -57,6 +57,19 @@ export class ObjectType extends BaseType {
     public hasNumericIndex(): boolean {
         return this.numericIndex;
     }
+    public replaceMembers(
+        baseTypes: readonly BaseType[],
+        properties: readonly ObjectProperty[],
+        additionalProperties: BaseType | boolean,
+        methods: readonly ObjectProperty[],
+    ): void {
+        this.baseTypes = baseTypes;
+        this.properties = properties;
+        this.additionalProperties = additionalProperties;
+        this.methods = methods;
+        this.resolvedMethods = [...methods];
+    }
+
     public getMethods(): readonly ObjectProperty[] {
         if (!this.resolvedMethods) {
             this.resolvedMethods = typeof this.methods === "function" ? this.methods() : this.methods;

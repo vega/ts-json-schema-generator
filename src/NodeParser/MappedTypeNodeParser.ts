@@ -10,6 +10,7 @@ import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import type { EnumValue } from "../Type/EnumType.js";
 import { EnumType } from "../Type/EnumType.js";
+import { FunctionType } from "../Type/FunctionType.js";
 import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
@@ -292,6 +293,12 @@ export class MappedTypeNodeParser implements SubNodeParser {
                     const { newType: newType_, numRemoved } = removeUndefined(newType);
                     hasUndefined = numRemoved > 0;
                     newType = newType_;
+                }
+
+                // Methods stay out of the schema. A mapped type still visits their keys, and keeping the function
+                // would publish `Readonly<T>` methods as required properties.
+                if (newType instanceof FunctionType && newType.isMethod()) {
+                    return result;
                 }
 
                 const objectProperty = new ObjectProperty(

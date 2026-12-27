@@ -3,6 +3,7 @@ import { EnumType } from "../Type/EnumType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { derefType } from "./derefType.js";
+import { PreservedType } from "../Type/PreservedType.js";
 
 /**
  * Narrows the given type by passing all variants to the given predicate function. So when type is a union type then
@@ -17,12 +18,18 @@ import { derefType } from "./derefType.js";
  * @return The narrowed down type.
  */
 export function narrowType(type: BaseType, predicate: (type: BaseType) => boolean): BaseType {
+    // A preserved `Date` or `Promise` has to reach the predicate intact. Dereferencing it drops the schema form
+    // that `infer` and promise comparisons use.
+    if (type instanceof PreservedType) {
+        return predicate(type) ? type : new NeverType();
+    }
+
     const derefed = derefType(type);
     if (derefed instanceof UnionType || derefed instanceof EnumType) {
         let changed = false;
         const types: BaseType[] = [];
         for (const sub of derefed.getTypes()) {
-            const derefedSub = derefType(sub);
+            const derefedSub = sub instanceof PreservedType ? sub : derefType(sub);
 
             // Recursively narrow down all types within the union
             const narrowed = narrowType(derefedSub, predicate);

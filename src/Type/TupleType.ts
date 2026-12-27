@@ -37,4 +37,9 @@ export class TupleType extends BaseType {
     public getTypes(): readonly BaseType[] {
         return this.types;
     }
+
+    public setTypes(types: readonly BaseType[]): void {
+        this.types = types;
+        this.id = undefined;
+    }
 }

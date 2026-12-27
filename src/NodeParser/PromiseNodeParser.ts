@@ -34,6 +34,7 @@ export class PromiseNodeParser implements SubNodeParser {
         protected structureParser: NodeParser,
         protected interfaceParser: NodeParser,
         protected heritageParser: NodeParser,
+        protected typeAliasParser: NodeParser,
     ) {}
 
     /**
@@ -133,7 +134,7 @@ export class PromiseNodeParser implements SubNodeParser {
     ): BaseType {
         if (context.preservesPromises()) {
             if (isTypeAliasDeclaration(node)) {
-                return this.structureParser.createType(node.type, context);
+                return this.typeAliasParser.createType(node, context);
             }
             if (isInterfaceDeclaration(node) || isClassDeclaration(node)) {
                 return this.interfaceParser.createType(node, context);

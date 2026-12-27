@@ -5,6 +5,10 @@
     "MyType": {
       "additionalProperties": false,
       "properties": {
+        "anyTemplate": {
+          "const": "yes",
+          "type": "string"
+        },
         "badInfer": {
           "const": "no",
           "type": "string"
@@ -57,6 +61,10 @@
           "const": "no",
           "type": "string"
         },
+        "neverTemplate": {
+          "const": "yes",
+          "type": "string"
+        },
         "notText": {
           "const": "no",
           "type": "string"
@@ -89,6 +97,10 @@
         },
         "plain": {
           "const": "name",
+          "type": "string"
+        },
+        "plainString": {
+          "const": "yes",
           "type": "string"
         },
         "prefixed": {
@@ -148,6 +160,10 @@
         "unsupportedMiss": {
           "const": "no",
           "type": "string"
+        },
+        "widened": {
+          "const": "yes",
+          "type": "string"
         }
       },
       "required": [
@@ -180,7 +196,11 @@
         "emptyPair",
         "numberPair",
         "badInfer",
-        "retry"
+        "retry",
+        "plainString",
+        "widened",
+        "neverTemplate",
+        "anyTemplate"
       ],
       "type": "object"
     }

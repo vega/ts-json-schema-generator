@@ -111,6 +111,8 @@ export function createParser(program: Program, config: CompletedConfig, augmento
     const expressionWithTypeArgumentsParser = new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser);
     const heritageParser = new ChainNodeParser(typeChecker, [expressionWithTypeArgumentsParser, typeReferenceParser]);
 
+    const typeAliasParser = withCircular(withExpose(withJsDoc(new TypeAliasNodeParser(typeChecker, chainNodeParser))));
+
     const interfaceParser = withCircular(
         withExpose(
             withJsDoc(
@@ -159,7 +161,16 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new LiteralNodeParser(chainNodeParser))
         .addNodeParser(new ParenthesizedNodeParser(chainNodeParser))
 
-        .addNodeParser(new PromiseNodeParser(typeChecker, typeParser, chainNodeParser, interfaceParser, heritageParser))
+        .addNodeParser(
+            new PromiseNodeParser(
+                typeChecker,
+                typeParser,
+                chainNodeParser,
+                interfaceParser,
+                heritageParser,
+                typeAliasParser,
+            ),
+        )
         .addNodeParser(typeReferenceParser)
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(expressionWithTypeArgumentsParser)
@@ -183,7 +194,7 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new NewExpressionParser(typeChecker, chainNodeParser, typeParser))
         .addNodeParser(new PropertyAccessExpressionParser(typeChecker, chainNodeParser))
 
-        .addNodeParser(withCircular(withExpose(withJsDoc(new TypeAliasNodeParser(typeChecker, chainNodeParser)))))
+        .addNodeParser(typeAliasParser)
         .addNodeParser(withExpose(withJsDoc(new EnumNodeParser(typeChecker))))
         .addNodeParser(interfaceParser)
         .addNodeParser(

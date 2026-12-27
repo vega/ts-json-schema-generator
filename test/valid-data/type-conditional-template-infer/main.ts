@@ -40,4 +40,8 @@ export interface MyType {
     numberPair: "a1" extends `${infer Value extends number}${infer Rest}` ? "yes" : "no";
     badInfer: "x" extends `${infer Value extends number}` ? "yes" : "no";
     retry: "a-b" extends `${infer Head}-${infer Tail extends number}` ? "yes" : "no";
+    plainString: string extends `${string}` ? "yes" : "no";
+    widened: `id-${string}` extends `id-${string}` ? "yes" : "no";
+    neverTemplate: never extends `a${string}` ? "yes" : "no";
+    anyTemplate: any extends `a${string}` ? "yes" : "no";
 }

@@ -11,6 +11,7 @@ import { removeUndefined } from "../Utils/removeUndefined.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { AnyType } from "../Type/AnyType.js";
+import { unwrapPreserved } from "../Utils/unwrapPreserved.js";
 
 export class AnnotatedNodeParser implements SubNodeParser {
     /**
@@ -61,6 +62,9 @@ export class AnnotatedNodeParser implements SubNodeParser {
             // Special case for Exclude<T, U>: use the annotation of T.
             if (isTypeAliasDeclaration(node) && node.name.text === "Exclude") {
                 let t = context.getArgument("T");
+                if (t && !context.preservesPromises()) {
+                    t = unwrapPreserved(t);
+                }
 
                 // Handle optional properties.
                 if (t instanceof UnionType) {
