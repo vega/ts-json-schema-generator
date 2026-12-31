@@ -1,7 +1,113 @@
 {
-  "$ref": "#/definitions/NestedIntersection",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
+    "NestedArrayIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "properties": {
+            "fixed": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "fixed"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    },
+    "NestedConflictingLiterals": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "additionalProperties": false,
+          "properties": {
+            "b": {
+              "not": {}
+            }
+          },
+          "required": [
+            "b"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    },
+    "NestedConstrainedIndex": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "additionalProperties": {
+            "enum": [
+              "x",
+              "y"
+            ],
+            "type": "string"
+          },
+          "properties": {
+            "fixed": {
+              "const": "x",
+              "type": "string"
+            }
+          },
+          "required": [
+            "fixed"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    },
+    "NestedHasOwnProperty": {
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "additionalProperties": false,
+          "properties": {
+            "c": {
+              "type": "number"
+            },
+            "hasOwnProperty": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "c",
+            "hasOwnProperty"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "a"
+      ],
+      "type": "object"
+    },
     "NestedIntersection": {
       "additionalProperties": false,
       "properties": {
@@ -11,11 +117,16 @@
             "b": {},
             "c": {}
           },
-          "required": ["b", "c"],
+          "required": [
+            "b",
+            "c"
+          ],
           "type": "object"
         }
       },
-      "required": ["a"],
+      "required": [
+        "a"
+      ],
       "type": "object"
     }
   }

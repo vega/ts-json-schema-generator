@@ -44,13 +44,18 @@ export function deepMerge(
                 "type" in elementB
             ) {
                 if (elementA.type === "object" && elementB.type === "object") {
-                    output[key] = mergeObjectDefinitions(merged, elementA);
+                    mergeObjectDefinitions(merged, elementA);
                 }
                 if (elementA.type === elementB.type) {
                     const enums = mergeConstsAndEnums(elementA, elementB);
                     if (enums) {
                         if (enums.length === 0) {
-                            output[key] = { not: {} };
+                            Object.defineProperty(output, key, {
+                                value: { not: {} },
+                                enumerable: true,
+                                writable: true,
+                                configurable: true,
+                            });
                         } else if (enums.length === 1) {
                             merged.const = enums[0];
                             delete merged.enum;

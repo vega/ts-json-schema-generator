@@ -20573,6 +20573,27 @@
             "$ref": "#/definitions/RangeScheme"
           },
           {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
+          {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          {
+            "items": {
+              "$ref": "#/definitions/SymbolShape"
+            },
             "type": "array"
           }
         ]
