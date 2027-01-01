@@ -38,6 +38,7 @@ export class BasicAnnotationsReader implements AnnotationsReader {
 
         "minProperties",
         "maxProperties",
+        "additionalProperties",
 
         "minItems",
         "maxItems",
