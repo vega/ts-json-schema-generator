@@ -5,14 +5,121 @@
     "MyObject": {
       "additionalProperties": false,
       "properties": {
+        "a": {},
+        "aliased": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
         "b": {
           "type": "number"
+        },
+        "documented": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "indexed": {
+          "$ref": "#/definitions/Selection%3CDictionary%3E"
+        },
+        "intersection": {
+          "additionalProperties": false,
+          "properties": {
+            "select": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "mixed": {
+          "additionalProperties": false,
+          "properties": {
+            "select": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "narrow": {
+          "additionalProperties": false,
+          "properties": {
+            "select": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "neutral": {},
+        "select": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "type": "string"
+            },
+            "disabled": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        },
+        "union": {
+          "additionalProperties": false,
+          "properties": {
+            "select": {
+              "additionalProperties": false,
+              "properties": {
+                "color": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
         }
       },
       "required": [
         "b"
       ],
       "type": "object"
+    },
+    "Selection<Dictionary>": {
+      "type": "string"
     }
   }
 }
