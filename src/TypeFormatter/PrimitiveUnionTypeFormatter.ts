@@ -15,8 +15,9 @@ export class PrimitiveUnionTypeFormatter implements SubTypeFormatter {
         return type instanceof UnionType && type.getTypes().length > 0 && this.isPrimitiveUnion(type);
     }
     public getDefinition(type: UnionType): Definition {
+        const types = uniqueArray(type.getTypes().map((item) => this.getPrimitiveType(item)));
         return {
-            type: uniqueArray(type.getTypes().map((item) => this.getPrimitiveType(item))),
+            type: types.length === 1 ? types[0] : types,
         };
     }
     public getChildren(type: UnionType): BaseType[] {
