@@ -309,7 +309,7 @@ function isOnlyTopLevelDeclaration(node: TopLevelDeclaration): boolean {
  * which is a request to the compiler. All declarations of a symbol contribute to its documentation, so this must not
  * be true for a node whose symbol has other declarations.
  */
-function isOnlyDeclaration(node: Node): boolean {
+export function isOnlyDeclaration(node: Node): boolean {
     // Most nodes are not declarations, so the kind is checked first.
     const kind = node.kind;
 
