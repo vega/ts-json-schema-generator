@@ -17,7 +17,7 @@ import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
-import type { LiteralType } from "../Type/LiteralType.js";
+import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -46,6 +46,16 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             reference.setName(id);
             reference.setPropertyResolver((key) =>
                 getTypeByKey(new ObjectType(id, [], this.getProperties(node, context, key) ?? [], false), key),
+            );
+            reference.setKeyResolver(() =>
+                node.members
+                    .filter(
+                        (element): element is PropertySignatureDeclaration | MethodSignatureDeclaration =>
+                            isPropertySignatureDeclaration(element) || isMethodSignatureDeclaration(element),
+                    )
+                    .filter((propertyNode) => !isNodeHidden(propertyNode))
+                    .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
+                    .map((propertyNode) => new LiteralType(strip(this.getPropertyName(propertyNode.name)))),
             );
         }
 

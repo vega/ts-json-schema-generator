@@ -30,7 +30,6 @@ import { AliasType } from "../Type/AliasType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
-import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -42,7 +41,8 @@ import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../U
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
+import { LiteralType } from "../Type/LiteralType.js";
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -91,6 +91,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
 
                 return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
             });
+            reference.setKeyResolver(() => this.getKeys(node, context));
         }
 
         const properties = this.getProperties(node, context);
@@ -158,6 +159,43 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         return node.heritageClauses.flatMap((baseType) =>
             baseType.types.map((expression) => this.childNodeParser.createType(expression, context)),
         );
+    }
+
+    /**
+     * Property names of this declaration and its bases, without creating the property types. `Omit` asks for these
+     * while the declaration is still being created.
+     */
+    protected getKeys(node: InterfaceDeclaration | ClassDeclaration, context: Context): LiteralType[] {
+        type Member = PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration;
+
+        const names = (node.members as NodeArray<TypeElement | ClassElement>)
+            .reduce((members, member) => {
+                if (isConstructorDeclaration(member)) {
+                    const params = member.parameters.filter((param) =>
+                        isParameterPropertyDeclaration(param, param.parent),
+                    );
+                    members.push(...params);
+                } else if (isPropertySignatureDeclaration(member) || isPropertyDeclaration(member)) {
+                    members.push(member);
+                }
+                return members;
+            }, [] as Member[])
+            .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
+            .filter((member) => !isPrivateIdentifier(member.name))
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
+            .map((member) => new LiteralType(strip(this.getPropertyName(member.name))));
+
+        const inherited = this.getBaseTypes(node, context).flatMap((baseType) => getTypeKeys(baseType));
+        const seen = new Set<string>();
+        const keys: LiteralType[] = [];
+        for (const key of [...names, ...inherited]) {
+            const value = String(key.getValue());
+            if (!seen.has(value)) {
+                seen.add(value);
+                keys.push(key);
+            }
+        }
+        return keys;
     }
 
     /**

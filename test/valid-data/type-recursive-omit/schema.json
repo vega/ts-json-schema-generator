@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Comment": {
+      "additionalProperties": false,
+      "properties": {
+        "reply": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "reply"
+      ],
+      "type": "object"
+    },
+    "Root": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "left": {
+              "type": "number"
+            },
+            "textContent": {
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "left": {
+                  "type": "number"
+                },
+                "type": {
+                  "const": "text",
+                  "type": "string"
+                },
+                "z": {
+                  "type": "number"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "TextOption": {
+      "additionalProperties": false,
+      "properties": {
+        "clipPath": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "left": {
+          "type": "number"
+        },
+        "type": {
+          "const": "text",
+          "type": "string"
+        },
+        "z": {
+          "type": "number"
+        }
+      },
+      "type": "object"
+    }
+  }
+}

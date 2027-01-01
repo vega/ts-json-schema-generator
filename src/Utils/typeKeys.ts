@@ -8,6 +8,7 @@ import { NumberType } from "../Type/NumberType.js";
 import { ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
+
 import { RestType } from "../Type/RestType.js";
 import type { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
@@ -63,6 +64,11 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
         ]);
     }
 
+    // The declaration is still being created, so its keys come from the resolver instead of an empty object.
+    if (type instanceof ReferenceType) {
+        return [...(type.getKeys() ?? [])];
+    }
+
     return [];
 }
 
@@ -89,6 +95,10 @@ export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
             type.getProperties().some((property) => property.getName() === value) ||
             type.getBaseTypes().some((parentType) => hasTypeKey(parentType, value))
         );
+    }
+
+    if (type instanceof ReferenceType) {
+        return type.getKeys()?.some((key) => key.getValue() === value) ?? false;
     }
 
     return false;
