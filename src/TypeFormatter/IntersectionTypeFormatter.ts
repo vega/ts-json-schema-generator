@@ -32,7 +32,7 @@ export class IntersectionTypeFormatter implements SubTypeFormatter {
         if (nonArrayLikeTypes.length) {
             // There are non array (mergeable requirements)
             dependencies.push(
-                nonArrayLikeTypes.reduce(getAllOfDefinitionReducer(this.childTypeFormatter), {
+                nonArrayLikeTypes.reduce(getAllOfDefinitionReducer(this.childTypeFormatter, true), {
                     type: "object",
                     additionalProperties: false,
                 }),
