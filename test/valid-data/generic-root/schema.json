@@ -1,0 +1,49 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "BaseExample": {
+      "additionalProperties": false,
+      "properties": {
+        "results": {}
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "BaseExampleWithConstraint": {
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/definitions/Record%3Cstring%2Cunknown%3E"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "BaseExampleWithDefault": {
+      "additionalProperties": false,
+      "properties": {
+        "results": {
+          "items": {
+            "$ref": "#/definitions/Record%3Cstring%2Cunknown%3E"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "type": "object"
+    },
+    "Record<string,unknown>": {
+      "additionalProperties": {},
+      "type": "object"
+    }
+  }
+}
