@@ -1,0 +1,124 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "EmptyRecord": {
+      "additionalProperties": {
+        "not": {}
+      },
+      "type": "object"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "date": {
+          "description": "Format: date-time",
+          "type": "string"
+        },
+        "genericShadow": {
+          "additionalProperties": false,
+          "properties": {
+            "innerValue": {
+              "type": "number"
+            },
+            "outerValue": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "innerValue",
+            "outerValue"
+          ],
+          "type": "object"
+        },
+        "inherited": {
+          "type": "number"
+        },
+        "neverSiblingItem": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "description": "Item id",
+              "type": "number"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "optionalProp": {
+          "description": "Optional note",
+          "type": "string"
+        },
+        "record": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "$ref": "#/definitions/EmptyRecord"
+            },
+            "b": {
+              "additionalProperties": {
+                "not": {}
+              },
+              "type": "object"
+            },
+            "c": {
+              "$ref": "#/definitions/EmptyRecord"
+            },
+            "d": {
+              "description": "Format: date-time",
+              "type": "string"
+            }
+          },
+          "required": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "type": "object"
+        },
+        "unionMember": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "a",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "const": "b",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "required": [
+        "record",
+        "date",
+        "unionMember",
+        "neverSiblingItem",
+        "inherited",
+        "genericShadow"
+      ],
+      "type": "object"
+    }
+  }
+}
