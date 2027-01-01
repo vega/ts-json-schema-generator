@@ -100,7 +100,7 @@ Examples:
 const tsj = require("ts-json-schema-generator");
 const fs = require("fs");
 
-/** @type {import('ts-json-schema-generator/dist/src/Config').Config} */
+/** @type {import('ts-json-schema-generator').Config} */
 const config = {
     path: "path/to/source/file",
     tsconfig: "path/to/tsconfig.json",
@@ -326,6 +326,49 @@ const schema = generator.createSchema("MyType");
 - `tsc.wasm` of TypeScript 7.1 is 54 MB, or 14 MB with gzip.
 - The API is synchronous. Run it in a web worker to keep the page responsive.
 - TypeScript may change the WebAssembly build and `typescript/wasm` without notice.
+
+## Macro for Vite, Rollup, Rolldown, webpack, Rspack and Node.js
+
+`jsonSchema<T>()` is a macro. The call is replaced with the schema of `T` when the code is bundled or loaded, so there is no generation step.
+
+```ts
+import { jsonSchema } from "ts-json-schema-generator/macro";
+import type { User } from "./types";
+
+export const userSchema = jsonSchema<User>();
+```
+
+`userSchema` is a `TypedSchema<User>`, and `InferSchema<typeof userSchema>` is `User`.
+
+Vite, Rollup and Rolldown use the plugin. It does not work with `@rollup/plugin-typescript`, which gives the other plugins JavaScript.
+
+```ts
+import { jsonSchemaPlugin } from "ts-json-schema-generator/plugin";
+
+export default { plugins: [jsonSchemaPlugin()] };
+```
+
+webpack and Rspack use the loader:
+
+```js
+module.exports = {
+    module: {
+        rules: [{ test: /\.[cm]?tsx?$/, enforce: "pre", loader: "ts-json-schema-generator/loader" }],
+    },
+};
+```
+
+Node.js 22.18 or newer uses the hook, when Node.js itself removes the types. It does not work with `tsx`.
+
+```sh
+node --import ts-json-schema-generator/register app.ts
+```
+
+The plugin and the loader take the options of the generator, like `jsonSchemaPlugin({ tsconfig: "tsconfig.app.json" })`. By default, `tsconfig` is the nearest `tsconfig.json` of each file, or the project that it refers to and that has the file.
+
+- Import `jsonSchema` by name and call it directly, in a `.ts`, `.tsx`, `.mts` or `.cts` file. `.vue` and `.svelte` files are not supported.
+- `T` cannot be a type parameter: `function schemaOf<T>() { return jsonSchema<T>(); }` is an error.
+- A call that was not replaced throws.
 
 ## Current state
 

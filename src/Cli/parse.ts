@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import type { Config } from "../Config.js";
+import { findConfigFile } from "./findConfigFile.js";
 import { options } from "./options.js";
 
 /**
@@ -10,20 +9,6 @@ import { options } from "./options.js";
 export class UsageError extends Error {}
 
 export type Command = { action: "help" } | { action: "version" } | { action: "generate"; config: Config; out?: string };
-
-function findConfigFile(searchPath: string): string | undefined {
-    for (let directory = searchPath; ; directory = dirname(directory)) {
-        const fileName = join(directory, "tsconfig.json");
-
-        if (existsSync(fileName)) {
-            return fileName;
-        }
-
-        if (dirname(directory) === directory) {
-            return undefined;
-        }
-    }
-}
 
 function choice<T extends string>(name: string, value: string, choices: readonly T[]): T {
     const match = choices.find((item) => item === value);
