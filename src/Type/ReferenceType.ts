@@ -2,6 +2,11 @@ import { JsonTypeError } from "../Error/Errors.js";
 import { BaseType } from "./BaseType.js";
 import type { LiteralType } from "./LiteralType.js";
 
+interface PropertyKeys {
+    keys: LiteralType[];
+    indexType?: () => BaseType | boolean;
+}
+
 export class ReferenceType extends BaseType {
     private type: BaseType | null = null;
 
@@ -10,6 +15,8 @@ export class ReferenceType extends BaseType {
     private name: string | null = null;
 
     private propertyResolver: ((key: LiteralType) => BaseType | undefined) | null = null;
+
+    private keyResolver?: () => PropertyKeys;
 
     public getId(): string {
         if (this.id === null || this.id === undefined) {
@@ -48,6 +55,10 @@ export class ReferenceType extends BaseType {
     }
 
     public setType(type: BaseType): void {
+        if (this.keyResolver) {
+            this.keyResolver = undefined;
+            this.propertyResolver = null;
+        }
         this.type = type;
         this.setId(type.getId());
         this.setName(type.getName());
@@ -59,6 +70,16 @@ export class ReferenceType extends BaseType {
      */
     public setPropertyResolver(resolver: (key: LiteralType) => BaseType | undefined): void {
         this.propertyResolver = resolver;
+    }
+
+    /** `keyof` can read the member names before their types have been created. */
+    public setKeyResolver(resolver: () => PropertyKeys): void {
+        let keys: PropertyKeys | undefined;
+        this.keyResolver = () => (keys ??= resolver());
+    }
+
+    public getPropertyKeys(): PropertyKeys | undefined {
+        return this.keyResolver?.();
     }
 
     public getPropertyType(key: LiteralType): BaseType | undefined {

@@ -30,7 +30,6 @@ import { AliasType } from "../Type/AliasType.js";
 import { ArrayType } from "../Type/ArrayType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
-import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -42,7 +41,7 @@ import { getSymbolAtLocation, getTypeAtLocation, getTypesAtLocation } from "../U
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { strip } from "../Utils/String.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { setObjectResolvers } from "../Utils/typeKeys.js";
 
 function isOptional(
     member: PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration,
@@ -68,6 +67,11 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         context: Context,
         reference?: ReferenceType,
     ): BaseType {
+        // A default type argument can refer back to this declaration.
+        const id = this.getTypeId(node, context);
+        reference?.setId(id);
+        reference?.setName(id);
+
         if (node.typeParameters?.length) {
             node.typeParameters.forEach((typeParam) => {
                 const name = typeParam.name.text;
@@ -80,20 +84,21 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             });
         }
 
-        const id = this.getTypeId(node, context);
+        const members = this.getMembers(node);
         if (reference) {
-            reference.setId(id);
-            reference.setName(id);
-            reference.setPropertyResolver((key) => {
-                const properties = this.getProperties(node, context, key) ?? [];
-                // Inherited members only matter when the member is not declared here.
-                const baseTypes = properties.length ? [] : this.getBaseTypes(node, context);
-
-                return getTypeByKey(new ObjectType(id, baseTypes, properties, false), key);
-            });
+            setObjectResolvers(
+                reference,
+                members,
+                (member) => strip(this.getPropertyName(member.name)),
+                (selected) => this.getProperties(node, context, selected),
+                () => this.getBaseTypes(node, context),
+                (node.members as readonly Node[]).some(isIndexSignatureDeclaration)
+                    ? () => this.getAdditionalProperties(node, context)
+                    : undefined,
+            );
         }
 
-        const properties = this.getProperties(node, context);
+        const properties = this.getProperties(node, context, members);
 
         if (properties === undefined) {
             return new NeverType();
@@ -160,19 +165,10 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
         );
     }
 
-    /**
-     * @param key - Creates only the property with this name, which works while the node is still being created.
-     */
-    protected getProperties(
-        node: InterfaceDeclaration | ClassDeclaration,
-        context: Context,
-        key?: LiteralType,
-    ): ObjectProperty[] | undefined {
-        let hasRequiredNever = false;
-
+    private getMembers(node: InterfaceDeclaration | ClassDeclaration) {
         type Member = PropertyDeclaration | PropertySignatureDeclaration | ParameterPropertyDeclaration;
 
-        const selectedMembers = (node.members as NodeArray<TypeElement | ClassElement>)
+        return (node.members as NodeArray<TypeElement | ClassElement>)
             .reduce((members, member) => {
                 if (isConstructorDeclaration(member)) {
                     const params = member.parameters.filter((param) =>
@@ -186,8 +182,15 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             }, [] as Member[])
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
             .filter((member) => !isPrivateIdentifier(member.name))
-            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
-            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue());
+            .filter((member) => !isSymbolKey(this.getPropertyName(member.name)));
+    }
+
+    protected getProperties(
+        node: InterfaceDeclaration | ClassDeclaration,
+        context: Context,
+        selectedMembers = this.getMembers(node),
+    ): ObjectProperty[] | undefined {
+        let hasRequiredNever = false;
 
         // The type of every member without a type annotation is needed, so they are looked up with one request.
         getTypesAtLocation(

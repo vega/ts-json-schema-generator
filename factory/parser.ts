@@ -144,10 +144,12 @@ export function createParser(program: Program, config: CompletedConfig, augmento
         .addNodeParser(new TypeReferenceNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ImportTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new ExpressionWithTypeArgumentsNodeParser(typeChecker, chainNodeParser))
-        .addNodeParser(new IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser), typeParser))
+        .addNodeParser(
+            withCircular(new IndexedAccessTypeNodeParser(typeChecker, withJsDoc(chainNodeParser), typeParser)),
+        )
         .addNodeParser(new InferTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new TypeofNodeParser(typeChecker, chainNodeParser, typeParser))
-        .addNodeParser(new MappedTypeNodeParser(chainNodeParser, config.additionalProperties))
+        .addNodeParser(withCircular(new MappedTypeNodeParser(chainNodeParser, config.additionalProperties)))
         .addNodeParser(new ConditionalTypeNodeParser(typeChecker, chainNodeParser))
         .addNodeParser(new TypeOperatorNodeParser(chainNodeParser))
 

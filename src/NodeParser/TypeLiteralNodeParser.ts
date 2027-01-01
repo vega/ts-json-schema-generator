@@ -17,7 +17,6 @@ import { AnnotatedType } from "../Type/AnnotatedType.js";
 import { AliasType } from "../Type/AliasType.js";
 import type { BaseType } from "../Type/BaseType.js";
 import { DefinitionType } from "../Type/DefinitionType.js";
-import type { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
@@ -27,7 +26,7 @@ import { hasNumericIndex } from "../Utils/hasNumericIndex.js";
 import { getKey } from "../Utils/nodeKey.js";
 import { getSymbolAtLocation } from "../Utils/checkerCache.js";
 import { strip } from "../Utils/String.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { setObjectResolvers } from "../Utils/typeKeys.js";
 
 export class TypeLiteralNodeParser implements SubNodeParser {
     public constructor(
@@ -41,15 +40,23 @@ export class TypeLiteralNodeParser implements SubNodeParser {
     }
     public createType(node: TypeLiteralNode, context: Context, reference?: ReferenceType): BaseType {
         const id = this.getTypeId(node, context);
+        const members = this.getMembers(node);
         if (reference) {
             reference.setId(id);
             reference.setName(id);
-            reference.setPropertyResolver((key) =>
-                getTypeByKey(new ObjectType(id, [], this.getProperties(node, context, key) ?? [], false), key),
+            setObjectResolvers(
+                reference,
+                members,
+                (member) => strip(this.getPropertyName(member.name)),
+                (selected) => this.getProperties(node, context, selected),
+                () => [],
+                node.members.some(isIndexSignatureDeclaration)
+                    ? () => this.getAdditionalProperties(node, context)
+                    : undefined,
             );
         }
 
-        const properties = this.getProperties(node, context);
+        const properties = this.getProperties(node, context, members);
 
         if (properties === undefined) {
             return new NeverType();
@@ -69,20 +76,24 @@ export class TypeLiteralNodeParser implements SubNodeParser {
         );
     }
 
-    /**
-     * @param key - Creates only the property with this name, which works while the node is still being created.
-     */
-    protected getProperties(node: TypeLiteralNode, context: Context, key?: LiteralType): ObjectProperty[] | undefined {
-        let hasRequiredNever = false;
-
-        const properties = node.members
+    private getMembers(node: TypeLiteralNode) {
+        return node.members
             .filter(
                 (element): element is PropertySignatureDeclaration | MethodSignatureDeclaration =>
                     isPropertySignatureDeclaration(element) || isMethodSignatureDeclaration(element),
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
-            .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
-            .filter((propertyNode) => !key || strip(this.getPropertyName(propertyNode.name)) === key.getValue())
+            .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)));
+    }
+
+    protected getProperties(
+        node: TypeLiteralNode,
+        context: Context,
+        selectedMembers = this.getMembers(node),
+    ): ObjectProperty[] | undefined {
+        let hasRequiredNever = false;
+
+        const properties = selectedMembers
             .map(
                 (propertyNode) =>
                     new ObjectProperty(

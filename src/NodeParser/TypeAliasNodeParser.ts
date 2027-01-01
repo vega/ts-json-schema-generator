@@ -7,7 +7,7 @@ import type { BaseType } from "../Type/BaseType.js";
 import { NeverType } from "../Type/NeverType.js";
 import type { ReferenceType } from "../Type/ReferenceType.js";
 import { getKey } from "../Utils/nodeKey.js";
-import { getTypeByKey } from "../Utils/typeKeys.js";
+import { getIndexType, getTypeByKey, getTypeKeys } from "../Utils/typeKeys.js";
 
 export class TypeAliasNodeParser implements SubNodeParser {
     public constructor(
@@ -20,6 +20,11 @@ export class TypeAliasNodeParser implements SubNodeParser {
     }
 
     public createType(node: TypeAliasDeclaration, context: Context, reference?: ReferenceType): BaseType {
+        // A default type argument can refer back to this declaration.
+        const id = this.getTypeId(node, context);
+        reference?.setId(id);
+        reference?.setName(this.getTypeName(node, context));
+
         if (node.typeParameters?.length) {
             for (const typeParam of node.typeParameters) {
                 const name = typeParam.name.text;
@@ -32,19 +37,16 @@ export class TypeAliasNodeParser implements SubNodeParser {
             }
         }
 
-        const id = this.getTypeId(node, context);
-        const name = this.getTypeName(node, context);
-        if (reference) {
-            reference.setId(id);
-            reference.setName(name);
-
-            // A type literal has a reference of its own, and creating it again while it is being created gives that
-            // reference instead of parsing the members a second time.
-            if (isTypeLiteralNode(node.type)) {
-                reference.setPropertyResolver((key) =>
-                    getTypeByKey(this.childNodeParser.createType(node.type, context), key),
-                );
-            }
+        // A type literal has a reference of its own, and creating it again while it is being created gives that
+        // reference instead of parsing the members a second time.
+        if (reference && isTypeLiteralNode(node.type)) {
+            reference.setKeyResolver(() => {
+                const literal = this.childNodeParser.createType(node.type, context);
+                return { keys: getTypeKeys(literal), indexType: getIndexType(literal) };
+            });
+            reference.setPropertyResolver((key) =>
+                getTypeByKey(this.childNodeParser.createType(node.type, context), key),
+            );
         }
 
         const type = this.childNodeParser.createType(node.type, context);
