@@ -96,6 +96,12 @@ export class TypeofNodeParser implements SubNodeParser {
             );
         }
 
+        // Module, namespace and `export =` declarations are not value shapes the cases above read.
+        // The checker still knows the type of the query, including the exported members.
+        if (this.typeParser) {
+            return this.typeParser.createType(getTypeAtLocation(this.typeChecker, node.exprName), node, context);
+        }
+
         throw new LogicError(valueDec, `Invalid type query for this declaration. (ts.SyntaxKind = ${valueDec.kind})`);
     }
 }

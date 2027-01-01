@@ -3,12 +3,15 @@ import { SymbolFlags, type Checker } from "typescript/sync";
 import { Context, type NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { getTypeAtLocation } from "../Utils/checkerCache.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
+import type { TypeParser } from "../TypeParser.js";
 
 export class ImportTypeNodeParser implements SubNodeParser {
     public constructor(
         protected typeChecker: Checker,
         protected childNodeParser: NodeParser,
+        protected typeParser?: TypeParser,
     ) {}
 
     public supportsNode(node: ImportTypeNode): boolean {
@@ -16,6 +19,11 @@ export class ImportTypeNodeParser implements SubNodeParser {
     }
 
     public createType(node: ImportTypeNode, context: Context): BaseType {
+        // `typeof import("mod")` names the module itself. Its declaration is the source file, which has no node parser.
+        if (node.isTypeOf && !node.qualifier && this.typeParser) {
+            return this.typeParser.createType(getTypeAtLocation(this.typeChecker, node), node, context);
+        }
+
         // Resolve the symbol from the qualifier (e.g., `MyType` in `import("./module").MyType`)
         const symbolLocation = node.qualifier ?? node;
         const typeSymbol = this.typeChecker.getSymbolAtLocation(symbolLocation)!;
