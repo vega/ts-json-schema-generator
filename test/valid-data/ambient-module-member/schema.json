@@ -1,0 +1,30 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "AmbientMember": {
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "type": "object"
+    },
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "member": {
+          "$ref": "#/definitions/AmbientMember"
+        }
+      },
+      "required": [
+        "member"
+      ],
+      "type": "object"
+    }
+  }
+}
