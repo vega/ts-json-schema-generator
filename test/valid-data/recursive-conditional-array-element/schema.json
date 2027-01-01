@@ -1,0 +1,27 @@
+{
+  "$ref": "#/definitions/Model",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "Model": {
+      "properties": {
+        "items": {
+          "properties": {
+            "items": {
+              "$ref": "#/definitions/alias-1672908068-356-447-1672908068-0-479%3Cunknown%3E"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "alias-1672908068-356-447-1672908068-0-479<unknown>": {
+      "properties": {
+        "items": {
+          "$ref": "#/definitions/alias-1672908068-356-447-1672908068-0-479%3Cunknown%3E"
+        }
+      },
+      "type": "object"
+    }
+  }
+}
