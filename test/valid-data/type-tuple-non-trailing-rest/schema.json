@@ -1,0 +1,134 @@
+{
+  "$ref": "#/definitions/MyObject",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "MyObject": {
+      "additionalProperties": false,
+      "properties": {
+        "leading": {
+          "items": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "middle": {
+          "additionalItems": {
+            "type": [
+              "number",
+              "boolean"
+            ]
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "type": "array"
+        },
+        "named": {
+          "additionalItems": {
+            "anyOf": [
+              {
+                "title": "rest",
+                "type": "number"
+              },
+              {
+                "title": "last",
+                "type": "boolean"
+              }
+            ]
+          },
+          "items": [
+            {
+              "title": "first",
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "type": "array"
+        },
+        "restRef": {
+          "additionalItems": {
+            "type": [
+              "number",
+              "boolean"
+            ]
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "type": "array"
+        },
+        "sameAsRest": {
+          "additionalItems": {
+            "type": "number"
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 2,
+          "type": "array"
+        },
+        "severalTrailing": {
+          "additionalItems": {
+            "type": [
+              "number",
+              "boolean",
+              "null"
+            ]
+          },
+          "items": [
+            {
+              "type": "string"
+            }
+          ],
+          "minItems": 3,
+          "type": "array"
+        },
+        "trailingRest": {
+          "additionalItems": {
+            "type": "boolean"
+          },
+          "items": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 1,
+          "type": "array"
+        },
+        "uniform": {
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "type": "array"
+        }
+      },
+      "required": [
+        "middle",
+        "leading",
+        "severalTrailing",
+        "named",
+        "restRef",
+        "sameAsRest",
+        "uniform",
+        "trailingRest"
+      ],
+      "type": "object"
+    }
+  }
+}
