@@ -21,6 +21,7 @@ import { NumberType } from "../Type/NumberType.js";
 import { ReferenceType } from "../Type/ReferenceType.js";
 import { StringType } from "../Type/StringType.js";
 import { TupleType } from "../Type/TupleType.js";
+import { EnumType } from "../Type/EnumType.js";
 import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
@@ -53,7 +54,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
                     isPropertySignatureDeclaration(m) &&
                     Boolean(m.type) &&
                     isIdentifier(m.name) &&
-                    m.name.text === indexType.getValue(),
+                    m.name.text === String(indexType.getValue()),
             );
 
             return member && this.childNodeParser.createType(member.type, context);
@@ -113,7 +114,7 @@ export function createIndexedAccessType(object: BaseType, index: BaseType, node:
         return new NeverType();
     }
 
-    const indexTypes = indexType instanceof UnionType ? indexType.getTypes() : [indexType];
+    const indexTypes = indexMembers(indexType);
     const propertyTypes = indexTypes.map((type) => {
         if (!(type instanceof LiteralType || type instanceof StringType || type instanceof NumberType)) {
             throw new LogicError(
@@ -145,4 +146,15 @@ export function createIndexedAccessType(object: BaseType, index: BaseType, node:
         return propertyType;
     });
     return propertyTypes.length === 1 ? propertyTypes[0] : new UnionType(propertyTypes);
+}
+
+/** An enum index is the union of its members, and a union index is each member in turn. */
+function indexMembers(indexType: BaseType): BaseType[] {
+    if (indexType instanceof UnionType) {
+        return indexType.getTypes().flatMap((member) => indexMembers(derefType(member)));
+    }
+    if (indexType instanceof EnumType) {
+        return indexType.getTypes();
+    }
+    return [indexType];
 }

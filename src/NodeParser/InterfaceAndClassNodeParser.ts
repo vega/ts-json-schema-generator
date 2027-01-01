@@ -187,7 +187,7 @@ export class InterfaceAndClassNodeParser implements SubNodeParser {
             .filter((member) => isPublic(member) && !isStatic(member) && !isNodeHidden(member))
             .filter((member) => !isPrivateIdentifier(member.name))
             .filter((member) => !isSymbolKey(this.getPropertyName(member.name)))
-            .filter((member) => !key || strip(this.getPropertyName(member.name)) === key.getValue());
+            .filter((member) => !key || strip(this.getPropertyName(member.name)) === String(key.getValue()));
 
         // The type of every member without a type annotation is needed, so they are looked up with one request.
         getTypesAtLocation(

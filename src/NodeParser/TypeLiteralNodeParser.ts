@@ -82,7 +82,7 @@ export class TypeLiteralNodeParser implements SubNodeParser {
             )
             .filter((propertyNode) => !isNodeHidden(propertyNode))
             .filter((propertyNode) => !isSymbolKey(this.getPropertyName(propertyNode.name)))
-            .filter((propertyNode) => !key || strip(this.getPropertyName(propertyNode.name)) === key.getValue())
+            .filter((propertyNode) => !key || strip(this.getPropertyName(propertyNode.name)) === String(key.getValue()))
             .map(
                 (propertyNode) =>
                     new ObjectProperty(

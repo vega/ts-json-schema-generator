@@ -1,0 +1,38 @@
+{
+  "$ref": "#/definitions/Root",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "EnumValue": {
+      "type": [
+        "boolean",
+        "number"
+      ]
+    },
+    "Root": {
+      "additionalProperties": false,
+      "properties": {
+        "enumerated": {
+          "$ref": "#/definitions/EnumValue"
+        },
+        "numeric": {
+          "type": "boolean"
+        },
+        "value": {
+          "$ref": "#/definitions/Value"
+        }
+      },
+      "required": [
+        "value",
+        "numeric",
+        "enumerated"
+      ],
+      "type": "object"
+    },
+    "Value": {
+      "type": [
+        "boolean",
+        "number"
+      ]
+    }
+  }
+}
