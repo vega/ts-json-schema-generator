@@ -53,9 +53,9 @@ export class AnnotatedNodeParser implements SubNodeParser {
 
         const baseType = this.childNodeParser.createType(node, context, reference);
 
-        // Don't return annotations for lib types such as Exclude.
+        // Don't return annotations for lib types such as Exclude, but keep those of the members of lib types.
         // Sourceless nodes may not have a fileName, just ignore them.
-        if (this.isDefaultLibraryFile(node)) {
+        if (annotatedNode === node && this.isDefaultLibraryFile(node)) {
             let specialCase = false;
 
             // Special case for Exclude<T, U>: use the annotation of T.
