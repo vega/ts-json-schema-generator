@@ -12,6 +12,7 @@ import {
 import type { CompletedConfig, Config } from "../src/Config.js";
 import { BuildError } from "../src/Error/Errors.js";
 import { nodeFs, nodePath } from "../src/Utils/node.js";
+import { resolveCompilerPath } from "../src/Utils/resolveCompilerPath.js";
 
 /**
  * Paths and tsconfig files are read from the file system, so only a program that is passed as `tsProgram` works
@@ -29,34 +30,44 @@ function getFileSystem(): { fs: NonNullable<typeof nodeFs>; path: NonNullable<ty
     return { fs: nodeFs, path: nodePath };
 }
 
-let defaultApi: API | undefined;
+const defaultApis = new Map<string | undefined, API>();
 
-export function getDefaultApi(): API {
-    if (!defaultApi) {
+/**
+ * There is one shared session for the compiler of `typescript`, and one for each `compiler` package.
+ */
+export function getDefaultApi(compiler?: string): API {
+    let api = defaultApis.get(compiler);
+
+    if (!api) {
+        const tsserverPath = compiler ? resolveCompilerPath(compiler) : undefined;
+
         try {
-            defaultApi = new API();
+            api = new API({ tsserverPath });
         } catch (error) {
             throw new BuildError({
                 messageText: `Cannot start the TypeScript compiler: ${error instanceof Error ? error.message : String(error)}`,
             });
         }
+
+        defaultApis.set(compiler, api);
     }
 
-    return defaultApi;
+    return api;
 }
 
 /**
- * Programs that were created from the shared session cannot be used afterwards.
+ * Programs that were created from the shared sessions cannot be used afterwards.
  */
 export function closeDefaultApi(): void {
-    const api = defaultApi;
-    defaultApi = undefined;
-
-    try {
-        api?.close();
-    } catch {
-        // The compiler process is already gone.
+    for (const api of defaultApis.values()) {
+        try {
+            api.close();
+        } catch {
+            // The compiler process is already gone.
+        }
     }
+
+    defaultApis.clear();
 }
 
 function loadTsConfigFile(configFile: string, api: API): ParsedCommandLine {
@@ -150,7 +161,7 @@ function getRootNamesFromPath(patterns: string | string[]): string[] {
  * Errors in the tsconfig are reported together with the type check, so `skipTypeCheck` skips them as well. They are
  * only reported if the files come from the tsconfig and not from `path`.
  */
-export function createProgram(config: CompletedConfig, api: API = getDefaultApi()): Program {
+export function createProgram(config: CompletedConfig, api: API = getDefaultApi(config.compiler)): Program {
     const rootNamesFromPath = config.path ? getRootNamesFromPath(config.path) : [];
     const tsconfig = getTsConfig(config, api);
     const rootNames = rootNamesFromPath.length ? rootNamesFromPath : tsconfig.fileNames;

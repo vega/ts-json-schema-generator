@@ -106,6 +106,7 @@ export function parse(argv: string[]): Command {
             minify: values.minify,
             path: values.path,
             tsconfig: values.tsconfig ?? findConfigFile(process.cwd()),
+            compiler: values.compiler,
             type,
             schemaId: values.id,
             expose: parseExpose(values.expose),

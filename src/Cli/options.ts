@@ -40,6 +40,11 @@ export const options = {
         value: "path",
         description: "Custom tsconfig.json path",
     },
+    compiler: {
+        type: "string",
+        value: "package",
+        description: "Installed package whose TypeScript compiler runs instead, like tsrs",
+    },
     expose: {
         type: "string",
         short: "e",

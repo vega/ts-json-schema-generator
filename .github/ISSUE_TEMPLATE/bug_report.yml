@@ -8,6 +8,8 @@ body:
       value: |
         If you find the same bug in [existing issues](https://github.com/vega/ts-json-schema-generator/issues), add your example there.
 
+        If you use `--compiler` or the `compiler` option, reproduce the bug without it first. A bug that only happens with another compiler is a bug of that compiler, so report it to its maintainers.
+
   - type: input
     id: version
     attributes:
