@@ -14,6 +14,7 @@ import { IntersectionType } from "../Type/IntersectionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
+import { FunctionType } from "../Type/FunctionType.js";
 import { ObjectProperty, ObjectType } from "../Type/ObjectType.js";
 import { OptionalType } from "../Type/OptionalType.js";
 import { RestType } from "../Type/RestType.js";
@@ -26,6 +27,11 @@ import { getKey } from "../Utils/nodeKey.js";
 import { preserveAnnotation } from "../Utils/preserveAnnotation.js";
 import { removeUndefined } from "../Utils/removeUndefined.js";
 import { uniqueTypeArray } from "../Utils/uniqueTypeArray.js";
+
+function isOmittedMethod(type: BaseType): boolean {
+    const value = derefType(derefAnnotatedType(type));
+    return value instanceof FunctionType && value.getComment() === undefined && value.getNamedArguments() === undefined;
+}
 
 function isDistributable(type: BaseType): boolean {
     return (
@@ -293,6 +299,11 @@ export class MappedTypeNodeParser implements SubNodeParser {
                     newType = newType_;
                 }
 
+                // A method stays available to `keyof` and `ReturnType`, and stays out of the object schema.
+                if (isOmittedMethod(propertyType)) {
+                    return result;
+                }
+
                 const objectProperty = new ObjectProperty(
                     mappedKey.getValue().toString(),
                     preserveAnnotation(propertyType, newType),
@@ -314,8 +325,13 @@ export class MappedTypeNodeParser implements SubNodeParser {
                     this.createSubContext(node, new LiteralType(value), context),
                 );
 
+                if (isOmittedMethod(type)) {
+                    return undefined;
+                }
+
                 return new ObjectProperty(value.toString(), type, this.isMappedPropertyRequired(node, false));
-            });
+            })
+            .filter((property): property is ObjectProperty => property !== undefined);
     }
 
     protected getAdditionalProperties(

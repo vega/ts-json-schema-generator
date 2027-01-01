@@ -25,7 +25,7 @@ import { UnionType } from "../Type/UnionType.js";
 import { isErroredUnknownType } from "../Type/UnknownType.js";
 import { derefType } from "../Utils/derefType.js";
 import { getDeclarations } from "../Utils/symbolDeclarations.js";
-import { getTypeByKey, hasTypeKey } from "../Utils/typeKeys.js";
+import { getTypeByKey, hasPropertyKey } from "../Utils/typeKeys.js";
 import { getSymbolAtLocation, getTypeAtLocation } from "../Utils/checkerCache.js";
 import type { TypeParser } from "../TypeParser.js";
 
@@ -79,9 +79,9 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
     }
 
     /**
-     * Methods of interfaces and classes are left out of the object types, because they are not part of the schema.
-     * The type checker still knows them, so that `ReturnType<Foo["method"]>` can be resolved. It is only asked when
-     * the key is not a property, which keeps the requests to the compiler low.
+     * Methods of interfaces and classes are left out of the schema properties. `keyof` still lists them.
+     * Indexed access asks the type checker for the method, so `ReturnType<Foo["method"]>` keeps the same
+     * function type as before. The checker is only asked when the key is not a data property.
      */
     private createMethodType(
         node: IndexedAccessTypeNode,
@@ -93,7 +93,7 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
             return undefined;
         }
 
-        if (hasTypeKey(objectType, indexType.getValue())) {
+        if (hasPropertyKey(objectType, indexType.getValue())) {
             return undefined;
         }
 

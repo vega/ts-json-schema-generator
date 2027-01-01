@@ -57,8 +57,10 @@ export function getTypeKeys(type: BaseType): LiteralType[] {
     }
     if (type instanceof ObjectType) {
         const objectProperties = type.getProperties().map((it) => new LiteralType(it.getName()));
+        const methodKeys = type.getMethods().map((it) => new LiteralType(it.getName()));
         return uniqueLiterals([
             ...objectProperties,
+            ...methodKeys,
             ...type.getBaseTypes().flatMap((parentType) => getTypeKeys(parentType)),
         ]);
     }
@@ -87,7 +89,33 @@ export function hasTypeKey(type: BaseType, value: LiteralValue): boolean {
     if (type instanceof ObjectType) {
         return (
             type.getProperties().some((property) => property.getName() === value) ||
+            type.getMethods().some((method) => method.getName() === value) ||
             type.getBaseTypes().some((parentType) => hasTypeKey(parentType, value))
+        );
+    }
+
+    return false;
+}
+
+/**
+ * Returns whether the object has a data property with this name. Methods are not data properties.
+ */
+export function hasPropertyKey(type: BaseType, value: LiteralValue): boolean {
+    type = derefType(type);
+
+    if (type instanceof IntersectionType) {
+        return type.getTypes().some((subType) => hasPropertyKey(subType, value));
+    }
+
+    if (type instanceof UnionType) {
+        const types = type.getTypes();
+        return types.length > 0 && types.every((subType) => hasPropertyKey(subType, value));
+    }
+
+    if (type instanceof ObjectType) {
+        return (
+            type.getProperties().some((property) => property.getName() === value) ||
+            type.getBaseTypes().some((parentType) => hasPropertyKey(parentType, value))
         );
     }
 
@@ -150,7 +178,9 @@ export function getTypeByKey(type: BaseType, index: LiteralType | StringType | N
     }
     if (type instanceof ObjectType) {
         if (index instanceof LiteralType) {
-            const property = type.getProperties().find((it) => it.getName() === index.getValue());
+            const property =
+                type.getProperties().find((it) => it.getName() === index.getValue()) ??
+                type.getMethods().find((it) => it.getName() === index.getValue());
             if (property) {
                 const propertyType = property.getType();
                 let newPropType = derefAnnotatedType(propertyType);
