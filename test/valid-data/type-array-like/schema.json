@@ -1,0 +1,41 @@
+{
+  "$ref": "#/definitions/DataOption",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "DataOption": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "items": {
+            "type": "number"
+          },
+          "type": "array"
+        },
+        "named": {
+          "$ref": "#/definitions/NamedList"
+        },
+        "plain": {
+          "$ref": "#/definitions/PlainList"
+        }
+      },
+      "type": "object"
+    },
+    "NamedList": {
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    },
+    "PlainList": {
+      "items": {
+        "type": "number"
+      },
+      "type": "array"
+    }
+  }
+}
