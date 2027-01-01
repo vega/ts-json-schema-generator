@@ -8,6 +8,7 @@ import type { BaseType } from "../Type/BaseType.js";
 import { UnknownType } from "../Type/UnknownType.js";
 import { createTypeFromSymbol, getTypeDeclaration } from "../Utils/createTypeFromSymbol.js";
 import { getAliasedSymbol, getSymbolAtLocation } from "../Utils/checkerCache.js";
+import { unwrapPreserved } from "../Utils/unwrapPreserved.js";
 
 export class TypeReferenceNodeParser implements SubNodeParser {
     public constructor(
@@ -39,11 +40,18 @@ export class TypeReferenceNodeParser implements SubNodeParser {
         }
 
         if (typeSymbol.flags & SymbolFlags.TypeParameter) {
-            return context.getArgument(typeSymbol.name) ?? new UnknownType(true);
+            const argument = context.getArgument(typeSymbol.name) ?? new UnknownType(true);
+            return context.preservesPromises() ? argument : unwrapPreserved(argument);
         }
 
-        const type = createTypeFromSymbol(this.childNodeParser, typeSymbol, node, () =>
-            (node.typeArguments ?? []).map((typeArg) => this.childNodeParser.createType(typeArg, context)),
+        const argumentContext = context.withPreservedPromises();
+        const type = createTypeFromSymbol(
+            this.childNodeParser,
+            typeSymbol,
+            node,
+            () =>
+                (node.typeArguments ?? []).map((typeArg) => this.childNodeParser.createType(typeArg, argumentContext)),
+            context,
         );
 
         if (!type) {
@@ -55,10 +63,12 @@ export class TypeReferenceNodeParser implements SubNodeParser {
 
     protected createSubContext(node: TypeReferenceNode, parentContext: Context): Context {
         const subContext = new Context(node);
+        subContext.setPreservesPromises(parentContext.preservesPromises());
 
         if (node.typeArguments?.length) {
+            const argumentContext = parentContext.withPreservedPromises();
             for (const typeArg of node.typeArguments) {
-                subContext.pushArgument(this.childNodeParser.createType(typeArg, parentContext));
+                subContext.pushArgument(this.childNodeParser.createType(typeArg, argumentContext));
             }
         }
 

@@ -49,7 +49,11 @@ export function createIntersectionType(types: BaseType[]): BaseType {
 function isEmptyObject(x: BaseType) {
     const t = derefType(x);
     return (
-        t instanceof ObjectType && !t.getAdditionalProperties() && !t.getProperties().length && !t.getBaseTypes().length
+        t instanceof ObjectType &&
+        !t.getAdditionalProperties() &&
+        !t.getProperties().length &&
+        !t.getMethods().length &&
+        !t.getBaseTypes().length
     );
 }
 

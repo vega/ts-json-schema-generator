@@ -54,6 +54,7 @@ import { getKey } from "../Utils/nodeKey.js";
 import { notNever } from "../Utils/notNever.js";
 import { isSymbolKey } from "../Utils/isSymbolKey.js";
 import { getValueDeclaration } from "../Utils/symbolDeclarations.js";
+import { unwrapPreserved } from "../Utils/unwrapPreserved.js";
 
 /**
  * Named types, such as interfaces, classes, type aliases and enums, are created from their declarations by the node
@@ -134,7 +135,8 @@ export class CheckerTypeParser implements TypeParser {
 
         if (type.isTypeParameter()) {
             const name = type.getSymbol()?.name;
-            return (name !== undefined ? context.getArgument(name) : undefined) ?? new UnknownType(true);
+            const argument = (name !== undefined ? context.getArgument(name) : undefined) ?? new UnknownType(true);
+            return context.preservesPromises() ? argument : unwrapPreserved(argument);
         } else if (type.isIndexType()) {
             const target = this.createType(type.getTarget(), node, context);
             if (!isErroredUnknownType(target)) {

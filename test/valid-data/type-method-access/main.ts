@@ -22,4 +22,5 @@ export interface MyObject {
     typeofStaticMethod: ReturnType<typeof Client.now>;
     method: Service["start"];
     typeofMethod: typeof Math.max;
+    readonly: Readonly<Service>;
 }

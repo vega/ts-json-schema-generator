@@ -4,7 +4,7 @@ import { NeverType } from "./NeverType.js";
 import { derefAliasedType, derefType, isHiddenType } from "../Utils/derefType.js";
 
 export class UnionType extends BaseType {
-    private readonly types: BaseType[];
+    private types: BaseType[];
     private id: string | undefined;
 
     public constructor(types: readonly BaseType[]) {
@@ -31,6 +31,11 @@ export class UnionType extends BaseType {
 
     public getTypes(): BaseType[] {
         return this.types;
+    }
+
+    public setTypes(types: BaseType[]): void {
+        this.types = types;
+        this.id = undefined;
     }
 
     public normalize(): BaseType {

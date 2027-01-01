@@ -15,6 +15,7 @@ import { LogicError } from "../Error/Errors.js";
 import type { Context, NodeParser } from "../NodeParser.js";
 import type { SubNodeParser } from "../SubNodeParser.js";
 import type { BaseType } from "../Type/BaseType.js";
+import { FunctionType } from "../Type/FunctionType.js";
 import { LiteralType } from "../Type/LiteralType.js";
 import { NeverType } from "../Type/NeverType.js";
 import { NumberType } from "../Type/NumberType.js";
@@ -94,7 +95,17 @@ export class IndexedAccessTypeNodeParser implements SubNodeParser {
         }
 
         if (hasTypeKey(objectType, indexType.getValue())) {
-            return undefined;
+            const member = getTypeByKey(objectType, indexType);
+            const memberType = member ? derefType(member) : undefined;
+            // A method without a written return type still needs the checker. The stored function leaves `infer`
+            // unbound, and `ReturnType<Client["connect"]>` becomes unknown.
+            if (!(
+                memberType instanceof FunctionType &&
+                memberType.isMethod() &&
+                memberType.getReturnType() === undefined
+            )) {
+                return undefined;
+            }
         }
 
         const type = getTypeAtLocation(this.typeChecker, node);

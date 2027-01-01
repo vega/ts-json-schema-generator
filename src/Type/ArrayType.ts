@@ -14,4 +14,9 @@ export class ArrayType extends BaseType {
     public getItem(): BaseType {
         return this.item;
     }
+
+    public setItem(item: BaseType): void {
+        this.item = item;
+        this.id = undefined;
+    }
 }

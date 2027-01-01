@@ -34,6 +34,7 @@ export class ImportTypeNodeParser implements SubNodeParser {
 
     protected createSubContext(node: ImportTypeNode, parentContext: Context): Context {
         const subContext = new Context(node);
+        subContext.setPreservesPromises(parentContext.preservesPromises());
         if (node.typeArguments?.length) {
             for (const typeArg of node.typeArguments) {
                 subContext.pushArgument(this.childNodeParser.createType(typeArg, parentContext));

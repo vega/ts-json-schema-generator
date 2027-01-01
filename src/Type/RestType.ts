@@ -24,4 +24,9 @@ export class RestType extends BaseType {
     public getType(): BaseType {
         return this.item;
     }
+
+    public setType(type: BaseType): void {
+        this.item = type;
+        this.id = undefined;
+    }
 }

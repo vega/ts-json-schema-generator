@@ -14,4 +14,9 @@ export class IntersectionType extends BaseType {
     public getTypes(): BaseType[] {
         return this.types;
     }
+
+    public setTypes(types: BaseType[]): void {
+        this.types = types;
+        this.id = undefined;
+    }
 }

@@ -34,6 +34,7 @@ export class ExpressionWithTypeArgumentsNodeParser implements SubNodeParser {
 
     protected createSubContext(node: ExpressionWithTypeArguments, parentContext: Context): Context {
         const subContext = new Context(node);
+        subContext.setPreservesPromises(parentContext.preservesPromises());
         if (node.typeArguments?.length) {
             node.typeArguments.forEach((typeArg) => {
                 const type = this.childNodeParser.createType(typeArg, parentContext);

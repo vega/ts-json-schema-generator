@@ -1,19 +1,23 @@
-import type {
-    ArrowFunction,
-    FunctionDeclaration,
-    FunctionExpression,
-    FunctionTypeNode,
-    MethodDeclaration,
-    MethodSignatureDeclaration,
+import {
+    SyntaxKind,
+    type ArrowFunction,
+    type FunctionDeclaration,
+    type FunctionExpression,
+    type FunctionTypeNode,
+    type MethodDeclaration,
+    type MethodSignatureDeclaration,
 } from "typescript/ast";
 import { BaseType } from "./BaseType.js";
-import type { InferType } from "./InferType.js";
-import type { ObjectType } from "./ObjectType.js";
+import { InferType } from "./InferType.js";
+import { ObjectType } from "./ObjectType.js";
 
 export class FunctionType extends BaseType {
     private comment: string | undefined;
+    private method = false;
+    protected namedArguments?: ObjectType | InferType;
     protected returnType: BaseType | undefined;
     private resolveReturnType: (() => BaseType | undefined) | undefined;
+    private resolveNamedArguments: (() => ObjectType | InferType | undefined) | undefined;
 
     /**
      * @param namedArguments An inferred type for `(...args: infer T)`, an object with the parameters otherwise.
@@ -31,13 +35,19 @@ export class FunctionType extends BaseType {
             | ArrowFunction
             | MethodSignatureDeclaration
             | MethodDeclaration,
-        protected namedArguments?: ObjectType | InferType,
+        namedArguments?: ObjectType | InferType | (() => ObjectType | InferType | undefined),
         returnType?: BaseType | (() => BaseType | undefined),
         comment?: string,
     ) {
         super();
 
         this.comment = comment;
+
+        if (typeof namedArguments === "function") {
+            this.resolveNamedArguments = namedArguments;
+        } else {
+            this.namedArguments = namedArguments;
+        }
 
         if (typeof returnType === "function") {
             this.resolveReturnType = returnType;
@@ -47,7 +57,16 @@ export class FunctionType extends BaseType {
 
         if (node) {
             this.comment = `(${node.parameters.map((p) => p.getFullText()).join(",")}) =>${node.type?.getFullText()}`;
+            this.method = node.kind === SyntaxKind.MethodDeclaration || node.kind === SyntaxKind.MethodSignature;
         }
+    }
+
+    public isMethod(): boolean {
+        return this.method;
+    }
+
+    public markMethod(): void {
+        this.method = true;
     }
 
     public getId(): string {
@@ -61,6 +80,11 @@ export class FunctionType extends BaseType {
     }
 
     public getNamedArguments(): ObjectType | InferType | undefined {
+        if (this.resolveNamedArguments) {
+            const resolve = this.resolveNamedArguments;
+            this.resolveNamedArguments = undefined;
+            this.namedArguments = resolve();
+        }
         return this.namedArguments;
     }
 
@@ -72,4 +96,39 @@ export class FunctionType extends BaseType {
         }
         return this.returnType;
     }
+
+    /**
+     * Copies this function and maps argument and return types that are already known. A return type that has not
+     * been created yet stays lazy, so a recursive return such as `() => Box<T[]>` is not created while unwrapping.
+     */
+    public mapKnownTypes(map: (type: BaseType) => BaseType): FunctionType {
+        const namedArguments = this.resolveNamedArguments
+            ? () => {
+                  const resolved = this.resolveNamedArguments?.();
+                  return resolved ? namedType(map(resolved)) : undefined;
+              }
+            : this.namedArguments
+              ? namedType(map(this.namedArguments))
+              : undefined;
+        const returnType = this.resolveReturnType
+            ? () => {
+                  const resolved = this.resolveReturnType?.();
+                  return resolved ? map(resolved) : undefined;
+              }
+            : this.returnType
+              ? map(this.returnType)
+              : undefined;
+        const func = new FunctionType(undefined, namedArguments, returnType, this.comment);
+        if (this.method) {
+            func.markMethod();
+        }
+        return func;
+    }
+}
+
+function namedType(type: BaseType): ObjectType | InferType {
+    if (type instanceof ObjectType || type instanceof InferType) {
+        return type;
+    }
+    throw new Error(`Unexpected function argument type "${type.getId()}"`);
 }
