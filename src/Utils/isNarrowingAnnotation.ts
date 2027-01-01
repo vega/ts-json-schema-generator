@@ -23,7 +23,7 @@ export function isNarrowingAnnotation(type: AnnotatedType, formatter: TypeFormat
         discriminator === undefined ? type.getType() : new AnnotatedType(type.getType(), { discriminator }, false),
     );
 
-    const replaceable = Object.keys(definition);
+    const replaceable = typeof definition === "object" ? Object.keys(definition) : [];
 
     // A type that refers to itself is still being formatted here, so its keywords are not known yet.
     if (replaceable.length === 0) {
@@ -31,7 +31,7 @@ export function isNarrowingAnnotation(type: AnnotatedType, formatter: TypeFormat
     }
 
     // A `$ref` replaces the keywords next to it, and a `type` removes the `$ref` next to it.
-    if ("$ref" in keywords || ("$ref" in definition && "type" in keywords)) {
+    if ("$ref" in keywords || (typeof definition === "object" && "$ref" in definition && "type" in keywords)) {
         return false;
     }
 

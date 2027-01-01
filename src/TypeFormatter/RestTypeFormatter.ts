@@ -15,7 +15,12 @@ export class RestTypeFormatter implements SubTypeFormatter {
         const definition = this.childTypeFormatter.getDefinition(type.getType());
         const title = type.getTitle();
 
-        if (title !== null && typeof definition.items === "object" && !Array.isArray(definition.items)) {
+        if (
+            title !== null &&
+            typeof definition === "object" &&
+            typeof definition.items === "object" &&
+            !Array.isArray(definition.items)
+        ) {
             return { ...definition, items: { ...definition.items, title } };
         }
 

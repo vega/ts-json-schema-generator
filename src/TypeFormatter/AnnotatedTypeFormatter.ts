@@ -12,6 +12,11 @@ import type { TypeFormatter } from "../TypeFormatter.js";
 import { derefType } from "../Utils/derefType.js";
 
 export function makeNullable(def: Definition): Definition {
+    if (typeof def !== "object") {
+        // `true` already accepts `null`. `false` accepts nothing, so the nullable form is only `null`.
+        return def ? true : { anyOf: [false, { type: "null" }] };
+    }
+
     // A sibling `type: "object"` rejects `null` whatever the union lists, so that definition is wrapped instead.
     const union = def.type === "object" ? undefined : def.oneOf || def.anyOf;
     if (union && union.filter((d) => typeof d === "object" && d.type === "null").length === 0) {
@@ -66,8 +71,15 @@ export class AnnotatedTypeFormatter implements SubTypeFormatter {
             delete annotations.discriminator;
         }
 
-        const def: Definition = {
-            ...this.childTypeFormatter.getDefinition(this.getAnnotatedType(type)),
+        const child = this.childTypeFormatter.getDefinition(this.getAnnotatedType(type));
+        if (typeof child !== "object" && Object.keys(annotations).length === 0) {
+            return type.isNullable() ? makeNullable(child) : child;
+        }
+
+        // A boolean schema cannot carry keywords, so annotations are written on the equivalent object form.
+        const annotated = typeof child === "object" ? child : child ? {} : { not: {} };
+        const def = {
+            ...annotated,
             ...annotations,
         };
 

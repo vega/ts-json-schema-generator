@@ -110,7 +110,12 @@ export class SchemaGenerator implements Disposable {
         return {
             ...(this.config?.schemaId ? { $id: this.config.schemaId } : null),
             $schema: "http://json-schema.org/draft-07/schema#",
-            ...(rootTypeDefinition ?? {}),
+            // The root document stays an object, because it also carries `$schema` and `definitions`.
+            ...(rootTypeDefinition === undefined || rootTypeDefinition === true
+                ? null
+                : typeof rootTypeDefinition === "object"
+                  ? rootTypeDefinition
+                  : { not: {} }),
             definitions: reachableDefinitions,
         };
     }

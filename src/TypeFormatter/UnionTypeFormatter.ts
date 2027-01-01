@@ -24,7 +24,7 @@ export class UnionTypeFormatter implements SubTypeFormatter {
 
         // Flatten anyOf inside anyOf unless the anyOf has an annotation
         for (const def of definitions) {
-            if (def.anyOf && Object.keys(def).length === 1) {
+            if (typeof def === "object" && def.anyOf && Object.keys(def).length === 1) {
                 flattenedDefinitions.push(...def.anyOf);
             } else {
                 flattenedDefinitions.push(def);
